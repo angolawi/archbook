@@ -1,0 +1,192 @@
+---
+slug: "observability"
+title: "Observability: Logs, Metrics & Traces"
+subtitle: "Correlate Spring Boot requests across Kafka and Redis with OpenTelemetry trace context and RED metrics."
+moduleId: "resilience"
+tradeoffs:
+  - approach: "Metrics (RED/USE + Exemplars)"
+    strengths: "Ultra-cheap time-series aggregation at high traffic; ideal for real-time SLO burn-rate alerting, dashboards, and jumping straight to a trace via Exemplars."
+    weaknesses: "Cannot hold unbounded identifiers (userId, orderId) without causing TSDB cardinality explosions; shows what degraded, not which exact code path or payload failed."
+    bestFor: "Always-on fleet health monitoring, p95/p99 latency SLO tracking, HikariCP/Kafka saturation dashboards, and automated paging."
+  - approach: "Structured JSON Logs (MDC traceId)"
+    strengths: "Captures rich high-cardinality domain context (orderId, tenantId, stack traces, validation reasons) searchable by traceId across every pod."
+    weaknesses: "Expensive to ingest and index at high volume; useless for reconstructing cross-service latency waterfalls without traceId correlation."
+    bestFor: "Pinpointing why a specific request or business rule failed after metrics and traces narrow the incident to a single service hop."
+  - approach: "Distributed Traces (Head Sampling 1%)"
+    strengths: "Minimal CPU, network, and storage overhead because 99% of traces are dropped at the edge before spans are serialized or shipped."
+    weaknesses: "Decisions happen before the request outcome is known, so rare HTTP 500s and p99.9 latency spikes are silently discarded 99% of the time."
+    bestFor: "Very high-throughput edge services where steady-state latency profiling matters more than capturing every infrequent error."
+  - approach: "Distributed Traces (OTel Tail Sampling)"
+    strengths: "Inspects completed traces in the OpenTelemetry Collector to retain 100% of errors and slow outliers (> 1 s) while keeping only 1% of healthy baseline traffic."
+    weaknesses: "Adds Collector memory buffering (~5–30 s) and requires trace-ID-consistent routing (load-balancing exporter) so all spans of a trace hit the same Collector instance."
+    bestFor: "Production microservices and payment/checkout flows where capturing every rare failure and tail-latency spike is critical without paying for 100% retention."
+failureModes:
+  - name: "High-Cardinality Metric Label Explosion OOMing Prometheus"
+    symptom: "A developer tags a Micrometer timer with user_id, order_id, or raw unparameterized URLs (/orders/f8a1...); active time series jump from 10k to 5M+, exhausting Prometheus RAM and OOM-killing alerting during an outage."
+    mitigation: "Enforce strictly bounded low-cardinality labels (route template, status class, region) via Micrometer lowCardinalityKeyValue() and MeterFilter cardinality limits, moving IDs to structured JSON logs and trace span attributes."
+  - name: "Missing traceparent Propagation Across Kafka / Async Thread Pools Breaking Traces"
+    symptom: "HTTP requests produce clean traces up to Checkout, but downstream Kafka consumers or @Async executors start brand-new root traceIds — leaving engineers blind to the 3.8-second Billing DB query inside the consumer."
+    mitigation: "Enable KafkaTemplate and ConcurrentKafkaListenerContainerFactory observation (setObservationEnabled(true)) so W3C traceparent travels in Kafka record headers, and wrap async executors with Micrometer ContextPropagatingTaskDecorator."
+  - name: "Logging Sensitive PII/Tokens Into Unredacted Log Aggregators"
+    symptom: "Verbose request/response logging dumps Authorization JWTs, credit card PANs, emails, or CPF/SSNs into Loki/Elasticsearch, creating severe compliance violations (GDPR/LGPD/PCI-DSS) and credential leaks."
+    mitigation: "Never log raw request bodies or auth headers in application code, mask sensitive fields in structured serializers, and run central OTel Collector redaction/attributes processors as a mandatory defense-in-depth gate before export."
+  - name: "Alert Fatigue From CPU Alerts Instead of SLO Burn-Rate Alerts"
+    symptom: "On-call receives 40 pages a week for transient 85% CPU spikes on healthy autoscaling pods while real customer-facing checkout errors get buried in noisy Slack channels."
+    mitigation: "Page humans only on user-impacting symptoms — multi-window, multi-burn-rate SLO alerts derived from RED error rate and p99 latency — and relegate USE resource metrics (CPU, memory, disk) to diagnostic dashboards or low-urgency tickets."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — Micrometer Observation API, Bounded Tags & Kafka W3C traceparent Propagation"
+  language: "java"
+  summary: "Separates low-cardinality Prometheus metric tags from high-cardinality OpenTelemetry span attributes using Micrometer's Observation API, while enabling automatic W3C traceparent propagation across Spring Kafka headers."
+  code: |
+    package com.archbook.observability;
+
+    import io.micrometer.common.KeyValue;
+    import io.micrometer.observation.Observation;
+    import io.micrometer.observation.ObservationRegistry;
+    import org.slf4j.Logger;
+    import org.slf4j.LoggerFactory;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.context.annotation.Configuration;
+    import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+    import org.springframework.kafka.core.ConsumerFactory;
+    import org.springframework.kafka.core.KafkaTemplate;
+    import org.springframework.kafka.core.ProducerFactory;
+    import org.springframework.stereotype.Service;
+
+    record CheckoutCommand(String orderId, String userId, String paymentMethod, long amountCents) {}
+
+    @Configuration
+    class KafkaObservabilityConfig {
+
+        // 1. Producer injects W3C `traceparent` into Kafka record headers automatically
+        @Bean
+        KafkaTemplate<String, Object> kafkaTemplate(ProducerFactory<String, Object> producerFactory) {
+            KafkaTemplate<String, Object> template = new KafkaTemplate<>(producerFactory);
+            template.setObservationEnabled(true);
+            return template;
+        }
+
+        // 2. Consumer extracts `traceparent` from Kafka headers and restores trace + SLF4J MDC
+        @Bean
+        ConcurrentKafkaListenerContainerFactory<String, Object> kafkaListenerContainerFactory(
+            ConsumerFactory<String, Object> consumerFactory
+        ) {
+            var factory = new ConcurrentKafkaListenerContainerFactory<String, Object>();
+            factory.setConsumerFactory(consumerFactory);
+            factory.getContainerProperties().setObservationEnabled(true);
+            return factory;
+        }
+    }
+
+    @Service
+    public class ObservedCheckoutService {
+
+        private static final Logger log = LoggerFactory.getLogger(ObservedCheckoutService.class);
+
+        private final ObservationRegistry observations;
+        private final KafkaTemplate<String, Object> kafkaTemplate;
+
+        public ObservedCheckoutService(
+            ObservationRegistry observations,
+            KafkaTemplate<String, Object> kafkaTemplate
+        ) {
+            this.observations = observations;
+            this.kafkaTemplate = kafkaTemplate;
+        }
+
+        public void submitCheckout(CheckoutCommand cmd) {
+            // Single Observation emits BOTH Prometheus RED timer AND an OpenTelemetry span
+            Observation.createNotStarted("checkout.submit", observations)
+                // LOW cardinality -> exported to Prometheus metrics AND trace span
+                .lowCardinalityKeyValue(KeyValue.of("payment.method", cmd.paymentMethod()))
+                .lowCardinalityKeyValue(KeyValue.of("route", "/api/v1/checkout"))
+                // HIGH cardinality -> ONLY attached to trace span (never explodes Prometheus!)
+                .highCardinalityKeyValue(KeyValue.of("order.id", cmd.orderId()))
+                .highCardinalityKeyValue(KeyValue.of("user.id", cmd.userId()))
+                .observe(() -> {
+                    // SLF4J MDC automatically contains traceId + spanId here (JSON logback)
+                    log.info("Publishing checkout event orderId={} amountCents={}",
+                        cmd.orderId(), cmd.amountCents());
+
+                    // KafkaTemplate attaches W3C `traceparent` header to this record
+                    kafkaTemplate.send("orders.checkout", cmd.orderId(), cmd);
+                });
+        }
+    }
+
+    /* application.yaml (OTLP export + Prometheus Exemplars + MDC correlation)
+     * management:
+     *   tracing:
+     *     sampling:
+     *       probability: 1.0 # Ship spans to OTel Collector where Tail Sampling decides
+     *   otlp:
+     *     tracing:
+     *       endpoint: http://otel-collector:4318/v1/traces
+     *   metrics:
+     *     distribution:
+     *       percentiles-histogram:
+     *         http.server.requests: true
+     * logging:
+     *   pattern:
+     *     correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+     */
+quiz:
+  - id: "obs-q1"
+    question: "An engineer adds `user_id` as a Prometheus label on `http_server_requests_seconds` to debug a slow checkout for one VIP customer. What happens in production across 5 million users?"
+    options:
+      - "Prometheus automatically hashes user_id into 10 buckets with zero memory impact."
+      - "Spring Boot rejects the metric at compile time."
+      - "Latency drops because Prometheus caches each user's response."
+      - "Active time series explode to millions of unique combinations, exhausting Prometheus TSDB RAM and OOM-killing monitoring — high-cardinality IDs belong in structured logs and trace span attributes instead."
+    correctIndex: 3
+    explanation: "Prometheus indexes every unique label-value tuple as a distinct time series in memory. Unbounded labels like user_id, order_id, or raw UUID paths create a cardinality explosion; keep metric labels bounded (route template, status) and put IDs in JSON logs or span attributes."
+  - id: "obs-q2"
+    question: "Your Checkout service publishes an event to Kafka, and the Billing consumer hits a 3.8-second SQL lock. In Grafana Tempo, Checkout and Billing appear as two completely separate traces. What is missing?"
+    options:
+      - "Increasing Prometheus scrape interval from 15 s to 60 s."
+      - "Propagating the W3C `traceparent` context across Kafka record headers (e.g., enabling observation on both KafkaTemplate and the Kafka listener container factory)."
+      - "Switching logs from JSON to plain text."
+      - "Setting Kafka replication factor to 1."
+    correctIndex: 1
+    explanation: "Distributed tracing stays connected across async message brokers only when the producer injects W3C `traceparent` into Kafka record headers and the consumer extracts it to start a child span."
+  - id: "obs-q3"
+    question: "At 50,000 req/s, storing 100% of traces exceeds your observability budget, yet 1% head sampling keeps missing an intermittent 0.2% HTTP 500 bug. Which strategy solves both problems?"
+    options:
+      - "Disable tracing completely and rely solely on CPU graphs."
+      - "Lower head sampling further to 0.01% so costs drop even more."
+      - "Use Tail Sampling in the OpenTelemetry Collector to buffer spans briefly and keep 100% of error and slow (> 1 s) traces while sampling only ~1% of healthy traffic."
+      - "Store full stack traces inside Prometheus gauge labels."
+    correctIndex: 2
+    explanation: "Head sampling decides at request entry before knowing if the request will fail or stall. Tail sampling waits until the trace finishes in the OTel Collector so every error and latency outlier is preserved at a fraction of full-trace cost."
+  - id: "obs-q4"
+    question: "During a p99 latency spike in Prometheus, what connects the latency graph directly to the specific distributed trace and its exact pod error logs?"
+    options:
+      - "Prometheus Exemplars attach a sample traceId to histogram buckets, linking directly to the Trace waterfall, and SLF4J MDC injects that same traceId into structured JSON logs across all pods."
+      - "Running `ssh` and `grep` manually across every Kubernetes pod until timestamps roughly match."
+      - "Restarting all Spring Boot pods so metrics reset to zero."
+      - "Disabling histograms and watching average (mean) latency only."
+    correctIndex: 0
+    explanation: "Exemplars bridge Metrics → Traces by recording a concrete traceId alongside a latency observation, and SLF4J MDC bridges Traces → Logs by stamping traceId and spanId onto every structured JSON log line."
+interviewQuestions:
+  - prompt: "Users report intermittent 4-second checkouts across a 20-microservice Spring Boot + Kafka + Redis platform, and your current stack only has unstructured logs. How do you design production observability from scratch?"
+    strongAnswerHint: "Establish the three correlated pillars on OpenTelemetry: (1) RED metrics (Rate, Errors, Duration histograms with bounded labels like route/status) plus USE resource metrics (DB CPU, HikariCP, Kafka lag) with Prometheus Exemplars; (2) W3C traceparent propagation across HTTP, Kafka headers, and async thread pools; (3) structured JSON logs with SLF4J MDC traceId/spanId. Route everything via OTLP through an OpenTelemetry Collector handling batching, PII redaction, and tail sampling (100% errors/slow + 1% healthy)."
+  - prompt: "Walk through how OpenTelemetry Tail Sampling works at scale across a fleet of multiple Collector pods — what subtle routing bug breaks it if you just put a round-robin load balancer in front?"
+    strongAnswerHint: "Tail sampling buffers spans for a trace before deciding keep/drop. If round-robin spreads spans of the same traceId across different Collector instances, no single Collector sees the full trace or its downstream 500 error, producing partial traces and wrong sampling decisions. Fix it with a two-tier OTel Collector topology: a stateless gateway tier using the loadbalancing exporter (consistent hashing by traceID) routing every span of a trace to the same tail-sampling Collector pod."
+  - prompt: "How do you prevent observability itself from becoming a runaway cloud bill or a compliance incident as traffic grows 10x?"
+    strongAnswerHint: "Control all three pillars: enforce bounded metric labels and MeterFilter cardinality caps (never userId/UUID in Prometheus); move from 100% tracing to OTel Tail Sampling (~2% volume capturing 100% of errors/slow outliers); sample or drop noisy DEBUG/health-check logs while keeping structured INFO/ERROR logs; and enforce central OTel Collector redaction processors to strip JWTs, PANs, and PII before data reaches storage."
+furtherReading:
+  - title: "OpenTelemetry — Observability Primer"
+    url: "https://opentelemetry.io/docs/concepts/observability-primer/"
+    note: "Vendor-neutral foundation covering signals (metrics, logs, traces), context propagation, and how OpenTelemetry unifies instrumentation."
+  - title: "W3C Recommendation — Trace Context (`traceparent`)"
+    url: "https://www.w3.org/TR/trace-context/"
+    note: "Official specification defining the `traceparent` and `tracestate` headers used to propagate distributed trace context across HTTP and messaging boundaries."
+  - title: "Micrometer Reference — The Observation API"
+    url: "https://docs.micrometer.io/micrometer/reference/observation.html"
+    note: "Detailed guide to instrumenting once for both metrics and traces while strictly separating lowCardinalityKeyValue and highCardinalityKeyValue."
+  - title: "Spring Boot Reference — Actuator Observability"
+    url: "https://docs.spring.io/spring-boot/reference/actuator/observability.html"
+    note: "Production Spring Boot 3 configuration for Micrometer Tracing, OTLP exporters, Prometheus Exemplars, and SLF4J MDC log correlation."
+---
+
+Observability is not collecting three disconnected dashboards — it is correlating bounded **RED/USE Metrics**, **W3C Distributed Traces**, and **MDC JSON Logs** through a vendor-neutral **OpenTelemetry Collector** so any rare production failure can be isolated in seconds.

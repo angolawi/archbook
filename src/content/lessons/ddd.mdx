@@ -1,0 +1,121 @@
+---
+slug: "ddd"
+title: "Domain-Driven Design"
+subtitle: "Draw bounded contexts, enforce invariants inside aggregates, and integrate via domain events."
+moduleId: "code-design"
+tradeoffs:
+  - approach: "Small Aggregates (Reference by ID) vs Large Object-Graph Aggregates"
+    strengths: "Small aggregates minimize lock contention, cut memory/query overhead, and scale horizontally."
+    weaknesses: "Cross-aggregate business rules become eventually consistent via domain events."
+    bestFor: "High-concurrency transactional systems (orders, ledgers, appointments)."
+  - approach: "Anti-Corruption Layer (ACL) vs Conformist Integration"
+    strengths: "ACL insulates your core domain from external vendor/legacy schema churn."
+    weaknesses: "Requires writing and maintaining translation mappers."
+    bestFor: "Integrating legacy ERPs, clearing houses, or volatile third-party APIs; skip only when adopting an open standard you intentionally conform to."
+failureModes:
+  - name: "Multi-Aggregate Transaction Coupling"
+    symptom: "Updating Order, Inventory, and Customer Loyalty inside one transaction causes deadlocks and blocks future service extraction."
+    mitigation: "Modify one aggregate per transaction and propagate side effects asynchronously via Outbox + Domain Events."
+  - name: "Shared Database Integration Across Bounded Contexts"
+    symptom: "Billing directly queries Sales’s internal `order_items` table; when Sales normalizes its schema, Billing breaks in production."
+    mitigation: "Treat each Bounded Context’s tables as private; expose integration strictly via versioned APIs or published Domain Events."
+codeExample:
+  title: "Java 21 — Self-Validating Value Object + Small Aggregate Root"
+  language: "java"
+  summary: "Models an immutable Money Value Object and a small Order Aggregate referencing CustomerId by value while enforcing state invariants."
+  code: |
+    package com.archbook.sales.domain;
+
+    import java.util.*;
+
+    // Value Object: immutable, self-validating, compared by value
+    public record Money(long cents, Currency currency) {
+        public Money {
+            if (cents < 0) throw new IllegalArgumentException("Amount cannot be negative");
+            Objects.requireNonNull(currency);
+        }
+
+        public Money add(Money other) {
+            if (!currency.equals(other.currency)) {
+                throw new IllegalArgumentException("Currency mismatch: " + currency + " vs " + other.currency);
+            }
+            return new Money(cents + other.cents, currency);
+        }
+    }
+
+    public record CustomerId(UUID value) {}
+
+    // Small Aggregate Root: references Customer by ID, guards its own invariant
+    public class Order {
+        private final UUID id;
+        private final CustomerId customerId;
+        private final List<OrderLine> lines = new ArrayList<>();
+        private OrderStatus status = OrderStatus.DRAFT;
+        private long version; // Optimistic concurrency token
+
+        public Order(UUID id, CustomerId customerId) {
+            this.id = Objects.requireNonNull(id);
+            this.customerId = Objects.requireNonNull(customerId);
+        }
+
+        public void addLine(String sku, int qty, Money unitPrice) {
+            if (status != OrderStatus.DRAFT) {
+                throw new IllegalStateException("Cannot modify lines after order confirmation");
+            }
+            lines.add(new OrderLine(sku, qty, unitPrice));
+        }
+
+        public OrderPlacedEvent confirm(Money creditLimit) {
+            Money total = lines.stream()
+                .map(OrderLine::subtotal)
+                .reduce(new Money(0, creditLimit.currency()), Money::add);
+            if (total.cents() > creditLimit.cents()) {
+                throw new CreditLimitExceededException(total, creditLimit);
+            }
+            this.status = OrderStatus.CONFIRMED;
+            return new OrderPlacedEvent(id, customerId, total);
+        }
+    }
+quiz:
+  - id: "ddd-q1"
+    question: "Why does Domain-Driven Design recommend keeping Aggregates small and referencing other Aggregates by ID rather than JPA object graphs?"
+    options:
+      - "Because an Aggregate is a transactional lock boundary — loading and locking huge graphs causes severe optimistic/pessimistic lock contention under concurrency."
+      - "Because Java cannot serialize nested classes."
+      - "Because Postgres forbids foreign keys between tables."
+      - "Because Value Objects cannot hold UUID fields."
+    correctIndex: 0
+    explanation: "Sizing an Aggregate around only its true transactional invariants prevents unrelated concurrent writes from locking the same rows."
+  - id: "ddd-q2"
+    question: "What is the purpose of an Anti-Corruption Layer (ACL) between your Billing context and a legacy ERP system?"
+    options:
+      - "It translates the legacy system’s messy schema and terminology at the boundary so external quirks never pollute your core domain model."
+      - "It encrypts Postgres backups at rest."
+      - "It replaces Kafka with synchronous SOAP calls."
+      - "It automatically merges two Bounded Contexts into one table."
+    correctIndex: 0
+    explanation: "An ACL acts as a translation firewall: when the legacy partner renames fields or error codes, only the ACL adapter changes."
+  - id: "ddd-q3"
+    question: "In DDD, what distinguishes a Value Object (like Money or Email) from an Entity (like Order)?"
+    options:
+      - "A Value Object has no unique identity, is immutable, and two instances with identical attributes are interchangeable; an Entity has a persistent identity tracked across state changes."
+      - "Value Objects must always be stored in Redis, while Entities live in Postgres."
+      - "Entities are immutable Java records whereas Value Objects are mutable JPA beans."
+      - "Value Objects cannot contain validation logic."
+    correctIndex: 0
+    explanation: "Two Money(500, BRL) instances are identical and interchangeable; two Order entities with the same items are still distinct orders with different IDs."
+interviewQuestions:
+  - prompt: "How do Bounded Contexts help you decide microservice boundaries — and when should two Bounded Contexts stay in one modular monolith?"
+    strongAnswerHint: "Align each Bounded Context with a cohesive Ubiquitous Language and team ownership. Keep contexts in one modular monolith (e.g., Spring Modulith) when team size and scale don't justify network/deployment overhead — split along those exact boundaries later if needed."
+  - prompt: "What should you do when a business invariant appears to span two different Aggregates?"
+    strongAnswerHint: "First question whether the business truly requires strict immediate consistency (often eventual consistency + compensating action/notification is acceptable, e.g., overdraft alert). Only merge into one Aggregate if strict atomic consistency is non-negotiable and contention is manageable."
+furtherReading:
+  - title: "Martin Fowler — Bounded Context"
+    url: "https://martinfowler.com/bliki/BoundedContext.html"
+    note: "Concise explanation of why large domains split into multiple models with explicit boundaries."
+  - title: "Martin Fowler — DDD Aggregate"
+    url: "https://martinfowler.com/bliki/DDD_Aggregate.html"
+    note: "Clear guide to Aggregate Roots as transactional consistency units."
+---
+
+Strategic DDD (Bounded Contexts, Ubiquitous Language, Anti-Corruption Layers) and tactical DDD (small Aggregates, Value Objects, Domain Events) give backend teams a shared blueprint for taming domain complexity.

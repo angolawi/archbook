@@ -1,0 +1,246 @@
+---
+slug: "case-medical-appointments"
+title: "Design Medical Appointment Scheduling"
+subtitle: "Preventing double-booked slots, timezone/DST rules, waitlist notifications, and HIPAA-grade auditing."
+moduleId: "case-studies"
+tradeoffs:
+  - approach: "PostgreSQL GiST tstzrange Exclusion Constraint"
+    strengths: "Mathematically enforces zero overlapping bookings for arbitrary 15/30/60-min durations inside the database engine (SQLSTATE 23P01), surviving app crashes, multi-pod concurrency, and stale caches."
+    weaknesses: "GiST index maintenance adds slight write overhead compared to plain B-Trees and requires the btree_gist extension plus careful partial-index predicates (WHERE status IN ('HELD','CONFIRMED'))."
+    bestFor: "Variable-duration clinical appointments, operating room scheduling, and any system where two overlapping intervals for one resource must never commit."
+  - approach: "Pre-Generated Discrete Slot Rows + UNIQUE"
+    strengths: "Simple B-Tree UNIQUE(doctor_id, slot_start) lookups and fast availability queries when every single appointment has an identical fixed duration (e.g., always 15 minutes)."
+    weaknesses: "Explodes table size across 50k doctors × months of future calendars, requires multi-row locking for 30/60-min visits, and makes schedule rule changes or clinic hour edits painful to backfill."
+    bestFor: "Fixed-length vaccination drives, DMV queues, or rigid 15-minute walk-in slots where visit duration never varies."
+  - approach: "App-Level Redis Lock Alone"
+    strengths: "Low latency and trivial to prototype around a single doctor_id key while keeping database schema changes minimal."
+    weaknesses: "Cannot guarantee mutual exclusion across GC pauses, lock TTL expiry, or Redis failover; a stale holder can still commit an overlapping INSERT and silently double-book the doctor."
+    bestFor: "Best-effort traffic shaping or deduplicating noisy UI clicks in front of a real database constraint — never as the sole source of truth for booking correctness."
+  - approach: "Wall-Clock + IANA Zone vs UTC-Only Storage"
+    strengths: "Persisting (local_start, duration, clinic_tz) alongside the derived UTC tstzrange preserves the clinic's human intent ('09:00 local') across government DST law changes while still letting GiST index absolute instants."
+    weaknesses: "Requires storing two time representations and running a background tzdata recomputation job whenever IANA updates offset rules for future dates."
+    bestFor: "Any future-scheduled domain (healthcare, flights, court hearings, recurring calendars) where human wall-clock time must survive DST policy shifts."
+failureModes:
+  - name: "Double-Booking Variable-Length Slots via Write Skew Under App Checks"
+    symptom: "Two patients simultaneously book Dr. Silva for 10:00–10:30 and 10:15–10:45. Both transactions run SELECT COUNT(*) ... WHERE overlap under READ COMMITTED or REPEATABLE READ, read 0, and commit overlapping rows."
+    mitigation: "Remove check-then-act overlap logic as the primary guard. Enforce EXCLUDE USING gist (doctor_id WITH =, slot_range WITH &&) WHERE (status IN ('HELD', 'CONFIRMED')) in PostgreSQL and translate SQLSTATE 23P01 into HTTP 409 Conflict."
+  - name: "Abandoned Intake Holds Permanently Locking Doctor Slots Without Expiry Sweeper"
+    symptom: "Patients click a slot (creating a HELD row) and close the browser mid-insurance form. Because HELD is included in the GiST constraint, prime morning slots stay permanently blocked while the clinic sits empty."
+    mitigation: "Stamp every HELD row with expires_at = NOW() + INTERVAL '5 minutes', run a resilient expiry sweeper (or Zeebe timer) to transition expired holds to EXPIRED, and require WHERE status = 'HELD' AND expires_at > NOW() on final confirmation."
+  - name: "DST Rule Change Shifting Future UTC-Only Appointments by 1 Hour"
+    symptom: "An appointment booked six months ahead for 09:00 São Paulo time is stored strictly as 12:00Z. When Brazil adjusts Daylight Saving Time rules before the visit, the app renders 12:00Z as 10:00 local — causing missed consultations and cascading delays."
+    mitigation: "Store wall-clock LocalDateTime + canonical IANA ZoneId (e.g., America/Sao_Paulo) as the scheduling truth alongside the computed UTC tstzrange, and trigger an automated recomputation job on every tzdata update."
+  - name: "PHI Leakage via Unredacted Logs or Missing BOLA Checks"
+    symptom: "An authenticated caller enumerates GET /api/v1/appointments/8821 to view another patient's diagnosis, or structured exception logs dump patient names, CPF/SSN, and clinical notes into plaintext observability pipelines."
+    mitigation: "Enforce tenant + patient/doctor BOLA authorization on every read/write, encrypt clinical notes with KMS field-level envelope encryption (AES-GCM), redact logs to opaque UUIDs only, and append every PHI access to a tamper-evident WORM Audit Log."
+codeExample:
+  title: "PostgreSQL GiST Exclusion DDL + Spring Boot 3 (Java 21) Two-Phase Booking, IANA Storage & HIPAA Audit"
+  language: "java"
+  summary: "Enforces zero overlapping 15/30/60-min appointments with a PostgreSQL btree_gist exclusion constraint, catches SQLSTATE 23P01 as HTTP 409 Conflict, stores wall-clock LocalDateTime + IANA ZoneId alongside UTC tstzrange, and writes an immutable HIPAA WORM audit row."
+  code: |
+    /* ============================================================================
+     * 1. PostgreSQL Schema — Zero-Overlap GiST Exclusion + Dual Time + WORM Audit
+     * ============================================================================
+     * CREATE EXTENSION IF NOT EXISTS btree_gist;
+     *
+     * CREATE TABLE appointments (
+     *     id           UUID PRIMARY KEY,
+     *     tenant_id    UUID NOT NULL,
+     *     doctor_id    UUID NOT NULL,
+     *     patient_id   UUID NOT NULL,
+     *     local_start  TIMESTAMP NOT NULL,       -- Wall-clock intent: 2027-03-20 09:00
+     *     clinic_tz    TEXT NOT NULL,            -- Canonical IANA ID: America/Sao_Paulo
+     *     duration_min SMALLINT NOT NULL,        -- 15, 30, or 60 minutes
+     *     slot_range   TSTZRANGE NOT NULL,       -- Derived UTC range [start, end)
+     *     status       TEXT NOT NULL,            -- HELD | CONFIRMED | CANCELLED | EXPIRED
+     *     expires_at   TIMESTAMPTZ,              -- NOW() + 5 min for HELD rows
+     *     enc_notes    BYTEA,                    -- KMS envelope-encrypted clinical notes
+     *     CONSTRAINT no_doctor_overlap
+     *       EXCLUDE USING gist (
+     *         doctor_id  WITH =,
+     *         slot_range WITH &&
+     *       ) WHERE (status IN ('HELD', 'CONFIRMED'))
+     * );
+     *
+     * CREATE TABLE phi_audit_log (
+     *     audit_id     BIGSERIAL PRIMARY KEY,
+     *     occurred_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+     *     tenant_id    UUID NOT NULL,
+     *     actor_id     UUID NOT NULL,
+     *     action       TEXT NOT NULL,            -- HOLD_SLOT | CONFIRM_BOOKING | READ_PHI
+     *     resource_id  UUID NOT NULL,
+     *     reason_code  TEXT NOT NULL             -- TREATMENT | PATIENT_SELF_SERVICE
+     * ); -- REVOKE UPDATE, DELETE ON phi_audit_log FROM app_role; (WORM)
+     */
+
+    package com.archbook.medical;
+
+    import java.sql.SQLException;
+    import java.time.*;
+    import java.util.UUID;
+    import org.slf4j.Logger;
+    import org.slf4j.LoggerFactory;
+    import org.springframework.dao.DataIntegrityViolationException;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.jdbc.core.JdbcTemplate;
+    import org.springframework.stereotype.Service;
+    import org.springframework.transaction.annotation.Transactional;
+    import org.springframework.web.server.ResponseStatusException;
+
+    record HoldSlotCommand(
+        UUID tenantId,
+        UUID actorId,
+        UUID doctorId,
+        UUID patientId,
+        LocalDateTime localStart,
+        String clinicIanaTz,
+        int durationMinutes,
+        byte[] kmsEncryptedNotes
+    ) {}
+
+    record HeldAppointment(UUID appointmentId, Instant utcStart, Instant utcEnd, Instant expiresAt) {}
+
+    @Service
+    public class MedicalBookingService {
+
+        private static final Logger log = LoggerFactory.getLogger(MedicalBookingService.class);
+        private static final String PG_EXCLUSION_VIOLATION = "23P01";
+        private static final Duration HOLD_TTL = Duration.ofMinutes(5);
+
+        private final JdbcTemplate jdbc;
+
+        public MedicalBookingService(JdbcTemplate jdbc) {
+            this.jdbc = jdbc;
+        }
+
+        @Transactional
+        public HeldAppointment createTemporaryHold(HoldSlotCommand cmd) {
+            // 1. Zero-Trust BOLA check: caller must match patient (or authorized clinic staff)
+            if (!cmd.actorId().equals(cmd.patientId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "BOLA authorization denied");
+            }
+
+            // 2. Derive absolute UTC [start, end) from wall-clock local time + canonical IANA zone
+            ZoneId zone = ZoneId.of(cmd.clinicIanaTz());
+            ZonedDateTime zonedStart = cmd.localStart().atZone(zone);
+            Instant utcStart = zonedStart.toInstant();
+            Instant utcEnd = zonedStart.plusMinutes(cmd.durationMinutes()).toInstant();
+            Instant expiresAt = Instant.now().plus(HOLD_TTL);
+            UUID appointmentId = UUID.randomUUID();
+
+            try {
+                // 3. Atomic INSERT guarded by PostgreSQL GiST exclusion constraint
+                jdbc.update(
+                    """
+                    INSERT INTO appointments
+                      (id, tenant_id, doctor_id, patient_id, local_start, clinic_tz,
+                       duration_min, slot_range, status, expires_at, enc_notes)
+                    VALUES
+                      (?, ?, ?, ?, ?, ?, ?, tstzrange(?, ?, '[)'), 'HELD', ?, ?)
+                    """,
+                    appointmentId,
+                    cmd.tenantId(),
+                    cmd.doctorId(),
+                    cmd.patientId(),
+                    cmd.localStart(),
+                    zone.getId(),
+                    cmd.durationMinutes(),
+                    utcStart,
+                    utcEnd,
+                    expiresAt,
+                    cmd.kmsEncryptedNotes()
+                );
+            } catch (DataIntegrityViolationException ex) {
+                if (hasSqlState(ex, PG_EXCLUSION_VIOLATION)) {
+                    // Redacted structured log: opaque UUIDs only, zero PHI!
+                    log.info("Slot conflict doctorId={} tenantId={}", cmd.doctorId(), cmd.tenantId());
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Doctor slot already reserved");
+                }
+                throw ex;
+            }
+
+            // 4. Append immutable HIPAA/LGPD WORM audit record in the same transaction
+            jdbc.update(
+                """
+                INSERT INTO phi_audit_log (tenant_id, actor_id, action, resource_id, reason_code)
+                VALUES (?, ?, 'HOLD_SLOT', ?, 'PATIENT_SELF_SERVICE')
+                """,
+                cmd.tenantId(),
+                cmd.actorId(),
+                appointmentId
+            );
+
+            // 5. Log IDs only — never patient name, diagnosis, or CPF/SSN
+            log.info("Slot held appointmentId={} doctorId={} tz={}", appointmentId, cmd.doctorId(), zone.getId());
+            return new HeldAppointment(appointmentId, utcStart, utcEnd, expiresAt);
+        }
+
+        private static boolean hasSqlState(Throwable ex, String targetState) {
+            for (Throwable cur = ex; cur != null; cur = cur.getCause()) {
+                if (cur instanceof SQLException sqlEx && targetState.equals(sqlEx.getSQLState())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+quiz:
+  - id: "med-q1"
+    question: "Why does an application-level SELECT COUNT(*) overlap check followed by an INSERT (even under REPEATABLE READ) fail to prevent double-booking Dr. Silva across variable 15/30/60-minute slots?"
+    options:
+      - "Because PostgreSQL does not support COUNT(*) queries inside transactions."
+      - "Because two concurrent transactions each snapshot 0 overlapping rows and both INSERT cleanly (write skew), whereas a PostgreSQL GiST tstzrange Exclusion Constraint enforces non-overlapping intervals atomically inside the index (SQLSTATE 23P01)."
+      - "Because REPEATABLE READ automatically cancels all INSERT statements after 5 milliseconds."
+      - "Because a UNIQUE(doctor_id, start_time) index already prevents overlapping 10:00–10:30 and 10:15–10:45 bookings."
+    correctIndex: 1
+    explanation: "Under MVCC Snapshot Isolation (REPEATABLE READ), concurrent transactions do not see each other's uncommitted inserts, so both overlap checks return 0 and both commit (classic write skew). A GiST exclusion constraint with slot_range WITH && rejects any overlapping interval atomically regardless of visit duration."
+  - id: "med-q2"
+    question: "A clinic books a patient six months in advance for 09:00 local time in America/Sao_Paulo. How should the appointment timestamp be stored so a future Daylight Saving Time law change never shifts the doctor's schedule by an hour?"
+    options:
+      - "Store only a raw UTC epoch millisecond integer and never save the timezone."
+      - "Store the UTC timestamp plus the numeric offset '-03:00' as a string."
+      - "Store the patient's browser local clock string without any server-side UTC range."
+      - "Store wall-clock LocalDateTime + canonical IANA ZoneId (e.g., America/Sao_Paulo) alongside the derived UTC tstzrange, and recompute future UTC ranges whenever tzdata rules update."
+    correctIndex: 3
+    explanation: "Future human appointments represent local wall-clock intent, not a fixed astronomical instant. Storing (local_start, clinic_tz) preserves 09:00 local across DST law changes while the derived UTC tstzrange powers the GiST exclusion index and gets recomputed cleanly if IANA tzdata changes."
+  - id: "med-q3"
+    question: "Patients need 3–5 minutes to fill out insurance and consent forms during checkout, and sometimes close the tab halfway through. What is the cleanest pattern to prevent slot sniping without permanently blocking the doctor's calendar?"
+    options:
+      - "Hold an open PostgreSQL database transaction and row lock for the entire 5-minute HTTP session."
+      - "Skip holding entirely and only check availability after the patient finishes typing their insurance form."
+      - "Use a two-phase booking flow: insert a HELD row with expires_at = NOW() + 5m guarded by the same GiST constraint, and expire abandoned holds automatically via a sweeper or Zeebe timer while checking expires_at > NOW() on confirm."
+      - "Store the hold solely in browser localStorage and trust the client to release it."
+    correctIndex: 2
+    explanation: "Holding a DB transaction open for 5 minutes exhausts connection pools, while skipping holds causes frustrating form-submit failures. A short-TTL HELD row protected by the GiST exclusion constraint prevents sniping, and an expiry timer reclaims abandoned slots reliably."
+  - id: "med-q4"
+    question: "What combination of safeguards properly protects Protected Health Information (PHI) under HIPAA and LGPD in a medical scheduling backend?"
+    options:
+      - "Enforce tenant + patient/doctor BOLA checks on every endpoint, encrypt clinical notes with KMS field-level envelope encryption, log opaque UUIDs only (zero PHI in logs), and record every PHI read/write in an append-only WORM Audit Log."
+      - "Verify only the JWT signature at the API Gateway and log full request payloads to Datadog for faster debugging."
+      - "Encrypt the database disk with EBS encryption alone and allow any authenticated user to query GET /appointments/{id}."
+      - "Store patient diagnoses in Redis with a 24-hour TTL and disable audit logging to save database IOPS."
+    correctIndex: 0
+    explanation: "HIPAA and LGPD require defense in depth: object-level authorization (BOLA) prevents cross-patient access, field-level KMS encryption protects clinical notes at rest, log redaction keeps PHI out of observability tools, and a WORM audit log proves who accessed what PHI, when, and why."
+interviewQuestions:
+  - prompt: "How would you design the availability search ('Cardiologists open next Tuesday in São Paulo') across 50,000 doctors with recurring weekly schedules, holidays, PTO overrides, and live bookings without overloading PostgreSQL?"
+    strongAnswerHint: "Separate writes from reads (CQRS): keep PostgreSQL + GiST exclusion as the authoritative booking store, and publish booking/schedule/PTO changes via a Transactional Outbox to Kafka. A Slot Projector materializes pre-computed open slot windows (recurring rules minus PTO minus HELD/CONFIRMED ranges) into Redis/Elasticsearch keyed by (specialty, city, date) for ~12 ms search. Accept 100–300 ms eventual consistency on search because the actual booking click always validates strictly against PostgreSQL's GiST constraint."
+  - prompt: "A high-demand specialist has 40 patients on the waitlist and a 10:00 slot cancels 6 hours before the visit. Should you notify all 40 patients at once or offer sequentially — and how do you avoid race conditions and wasted slots?"
+    strongAnswerHint: "Blasting 40 patients simultaneously creates a thundering herd and 39 frustrated HTTP 409 errors. Instead, emit AppointmentCancelled via Outbox → Kafka to a Waitlist Matcher that creates a short-TTL exclusive offer (e.g., 15 minutes via Zeebe timer) for the top FIFO/priority patient — or small waves of 2–3 patients if the visit is <2 hours away. When the offer expires or is declined, cascade cleanly to the next patient; acceptance still goes through the same GiST-guarded booking path."
+  - prompt: "What happens if a clinic switches doctors between rooms or a patient reschedules a confirmed appointment — how do you keep reminders, availability caches, and HIPAA audit logs completely consistent?"
+    strongAnswerHint: "Execute the reschedule inside a single PostgreSQL transaction: insert/update the new slot_range (re-verified by the GiST exclusion constraint), cancel the old slot (or update in place), write a HIPAA WORM audit row, and append an AppointmentRescheduled Outbox event in the same commit. Downstream consumers react idempotently: the Slot Projector refreshes both old and new doctor-day keys in Redis, and Zeebe cancels the old 24h/2h reminder timers and schedules fresh timers for the new UTC instant."
+furtherReading:
+  - title: "PostgreSQL Documentation — Exclusion Constraints"
+    url: "https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION"
+    note: "Official reference on EXCLUDE USING gist constraints, operator classes, partial WHERE predicates, and how PostgreSQL enforces non-overlapping invariants atomically."
+  - title: "PostgreSQL Documentation — Range Types (tstzrange & btree_gist)"
+    url: "https://www.postgresql.org/docs/current/rangetypes.html"
+    note: "Deep dive into tstzrange bounds ('[)'), overlap operators (&&), and GiST indexing for high-performance temporal interval queries."
+  - title: "IANA Time Zone Database (tzdata)"
+    url: "https://www.iana.org/time-zones"
+    note: "Authoritative registry of canonical IANA timezone identifiers and historical/future Daylight Saving Time transition rules used by OSes, PostgreSQL, and the JVM."
+  - title: "HHS — HIPAA Security Rule & Technical Safeguards"
+    url: "https://www.hhs.gov/hipaa/for-professionals/security/laws-regulations/index.html"
+    note: "Official U.S. Department of Health & Human Services guidance covering access control, audit controls, integrity, and encryption requirements for electronic PHI."
+---
+
+Medical appointment scheduling looks simple on the surface, but production excellence hinges on four hard engineering guarantees: **zero double-booking via PostgreSQL GiST exclusion constraints**, **two-phase 5-minute holds**, **wall-clock + IANA timezone safety across DST changes**, and **Zero-Trust HIPAA/LGPD PHI isolation with immutable WORM audit logs**.

@@ -1,0 +1,195 @@
+---
+slug: "api-security"
+title: "API Security & Zero Trust"
+subtitle: "Gateway defense-in-depth, BOLA/IDOR prevention, webhook HMAC signatures, and secrets rotation."
+moduleId: "security"
+tradeoffs:
+  - approach: "Perimeter-Only Auth vs Zero-Trust Per-Service Authz"
+    strengths: "Perimeter-only checks are quick to configure at the WAF/API Gateway; Zero-Trust per-service authz validates JWT, mTLS, and ownership at every hop to stop lateral movement."
+    weaknesses: "Perimeter-only fails catastrophically once a single pod or token leaks; Zero-Trust adds small per-hop verification overhead and requires consistent identity propagation."
+    bestFor: "Zero-Trust per-service authorization for all production microservice and multi-tenant APIs; perimeter WAF only as the first outer filter."
+  - approach: "Query-Scoped Tenant/Owner Filtering vs Post-Fetch @PostAuthorize"
+    strengths: "Query-scoped predicates (WHERE id=? AND tenant_id=? AND owner_id=?) prevent unauthorized rows from ever leaving Postgres and naturally support pagination and counts; @PostAuthorize expresses rich SpEL rules on loaded aggregates."
+    weaknesses: "Post-fetch @PostAuthorize loads sensitive rows into JVM memory first, breaks SQL LIMIT/OFFSET pagination, and leaks existence via timing or 403-vs-404 discrepancies if misused."
+    bestFor: "Query-scoped filtering (plus Postgres RLS) as the primary guard for every repository read/write, complemented by @PreAuthorize/@PostAuthorize for complex role or workflow rules."
+  - approach: "HMAC-SHA256 + Timestamp Window vs IP Allowlisting for Webhooks"
+    strengths: "Raw-body HMAC-SHA256 with a ±5 min timestamp window proves cryptographic sender authenticity, payload integrity, and replay resistance regardless of cloud egress NAT changes."
+    weaknesses: "IP allowlisting breaks whenever a PSP rotates CDN/egress IPs and fails completely on shared cloud NAT ranges; HMAC requires careful raw-byte reading before JSON parsing and dual-key rotation."
+    bestFor: "HMAC-SHA256 + timestamp window (+ event ID dedup) as the mandatory primary verification for Stripe/Pix webhooks, with IP allowlisting optional as defense-in-depth."
+  - approach: "Dynamic Vault Leases vs Static Env Secrets"
+    strengths: "Dynamic short-lived DB leases and dual-key webhook secrets in Vault / AWS Secrets Manager eliminate hardcoded credentials, shrink blast radius to minutes/hours, and enable zero-downtime rollover."
+    weaknesses: "Static .env secrets are trivial to wire up locally but leak into Git history, CI logs, and laptops — and rotating them causes immediate 401/DB outages across fleets."
+    bestFor: "Vault / AWS Secrets Manager with automated leases and dual-key overlap in staging and production; static env files strictly limited to ephemeral local Docker dev."
+failureModes:
+  - name: "Broken Object Level Authorization (BOLA/IDOR) Behind a Valid JWT"
+    symptom: "User A authenticates with a valid JWT (sub=user-101) and requests GET /api/invoices/9042; the API Gateway validates the token signature and forwards it, and the controller calls findById(9042) returning User B's invoice with HTTP 200."
+    mitigation: "Never treat gateway authentication as resource authorization. Extract tenantId and sub exclusively from the verified SecurityContext JWT and enforce findByIdAndTenantIdAndOwnerId(id, tenantId, sub) (plus Postgres RLS) on every read and mutation."
+  - name: "Non-Constant-Time String .equals() Enabling HMAC Timing Attacks"
+    symptom: "A webhook verifier computes the expected hex HMAC-SHA256 and checks expectedHex.equals(headerSig) — standard string comparison short-circuits on the first differing character, letting an attacker statistically infer valid signature bytes via timing measurements."
+    mitigation: "Decode both signatures to raw byte arrays and compare them with MessageDigest.isEqual(expectedBytes, providedBytes), which executes in constant time regardless of where bytes differ."
+  - name: "Mass Assignment Binding HTTP Payloads Into JPA Entities"
+    symptom: "A Spring controller accepts @RequestBody UserEntity directly so Jackson binds extra attacker-supplied fields like {\"role\":\"ADMIN\",\"approved\":true} straight into the database — while returning the entity leaks passwordHash and internal flags."
+    mitigation: "Decouple HTTP contracts from persistence completely using immutable Java record DTOs (UpdateProfileRequest / ProfileResponse), Bean Validation (@Valid), and spring.jackson.deserialization.fail-on-unknown-properties=true."
+  - name: "Replaying Captured Valid Webhooks Without Timestamp + Nonce Check"
+    symptom: "An attacker captures a legitimate signed payment.succeeded webhook from a proxy log and replays it 20 minutes later — HMAC-SHA256 still validates because the signature never covered a timestamp, causing the Payments service to credit the customer twice."
+    mitigation: "Sign timestamp + \".\" + rawBody, reject requests whose timestamp skew exceeds ±5 minutes (300 s), and store processed webhook event IDs in a unique database constraint / Redis set for strict idempotency."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — BOLA-Safe Scoped Invoice API & Constant-Time Webhook HMAC Verifier"
+  language: "java"
+  summary: "Combines tenant+owner-scoped BOLA defense (@PreAuthorize + scoped repository query + immutable record DTOs) with a raw-body constant-time HMAC-SHA256 webhook verifier supporting ±5 min replay protection and dual-key rotation."
+  code: |
+    package com.archbook.security;
+
+    import java.math.BigDecimal;
+    import java.nio.charset.StandardCharsets;
+    import java.security.MessageDigest;
+    import java.time.Instant;
+    import java.util.HexFormat;
+    import java.util.List;
+    import java.util.Optional;
+    import javax.crypto.Mac;
+    import javax.crypto.spec.SecretKeySpec;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.security.access.prepost.PreAuthorize;
+    import org.springframework.security.core.annotation.AuthenticationPrincipal;
+    import org.springframework.security.oauth2.jwt.Jwt;
+    import org.springframework.web.bind.annotation.*;
+    import org.springframework.web.server.ResponseStatusException;
+
+    // 1. Strict immutable DTOs — never expose or bind JPA @Entity directly
+    record InvoiceResponse(Long id, BigDecimal amountCents, String status) {}
+
+    interface InvoiceRepository {
+        // BOLA defense: tenantId + ownerId pushed straight into SQL WHERE clause
+        Optional<InvoiceResponse> findByIdAndTenantIdAndOwnerId(Long id, String tenantId, String ownerId);
+    }
+
+    @RestController
+    @RequestMapping("/api/v1/invoices")
+    public class InvoiceController {
+        private final InvoiceRepository invoices;
+
+        public InvoiceController(InvoiceRepository invoices) {
+            this.invoices = invoices;
+        }
+
+        @GetMapping("/{id}")
+        @PreAuthorize("hasAuthority('SCOPE_invoices:read')")
+        public InvoiceResponse getInvoice(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+            // Identity always comes from verified JWT claims — never from headers/query params
+            String tenantId = jwt.getClaimAsString("tenant_id");
+            String ownerId = jwt.getSubject();
+
+            return invoices.findByIdAndTenantIdAndOwnerId(id, tenantId, ownerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        }
+    }
+
+    // 2. Constant-time HMAC-SHA256 + 5-min replay guard + dual-key rotation
+    @RestController
+    @RequestMapping("/webhooks/payments")
+    class PaymentWebhookController {
+        private static final long MAX_SKEW_SECONDS = 300; // ±5 minute replay window
+        private final List<String> activeSecrets; // [currentKeyV2, previousKeyV1] during rollout
+
+        PaymentWebhookController(List<String> activeSecrets) {
+            this.activeSecrets = activeSecrets;
+        }
+
+        @PostMapping
+        public ResponseEntity<Void> handleWebhook(
+            @RequestHeader("X-Webhook-Timestamp") long timestampSec,
+            @RequestHeader("X-Webhook-Signature") String providedHexSig,
+            @RequestBody byte[] rawBody // Hash exact raw bytes BEFORE JSON deserialization
+        ) throws Exception {
+            long skew = Math.abs(Instant.now().getEpochSecond() - timestampSec);
+            if (skew > MAX_SKEW_SECONDS) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            byte[] providedBytes = HexFormat.of().parseHex(providedHexSig);
+            boolean valid = false;
+            for (String secret : activeSecrets) {
+                byte[] expected = computeHmacSha256(secret, timestampSec, rawBody);
+                // Constant-time comparison prevents timing side-channel leaks
+                if (MessageDigest.isEqual(expected, providedBytes)) {
+                    valid = true;
+                    break;
+                }
+            }
+            if (!valid) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            // Next: parse JSON into strict record DTO + deduplicate event.id idempotently
+            return ResponseEntity.ok().build();
+        }
+
+        private static byte[] computeHmacSha256(String secret, long ts, byte[] rawBody) throws Exception {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            mac.update((ts + ".").getBytes(StandardCharsets.UTF_8));
+            return mac.doFinal(rawBody);
+        }
+    }
+quiz:
+  - id: "api-q1"
+    question: "User A has a valid, unexpired JWT (sub=user-101) verified by your API Gateway and sends GET /api/invoices/9042 belonging to User B. Why does the backend still leak User B's invoice if it only calls invoiceRepository.findById(9042)?"
+    options:
+      - "Because JWT validation at the Gateway only proves authentication (who the caller is), not object-level authorization (whether user-101 owns invoice #9042) — the domain/repository must scope queries by (id, tenantId, ownerId)."
+      - "Because HTTP GET requests bypass TLS encryption inside private VPC subnets."
+      - "Because JSON Web Tokens cannot carry a sub claim for numeric invoice identifiers."
+      - "Because replacing sequential IDs with random UUIDs is the only way to stop BOLA/IDOR."
+    correctIndex: 0
+    explanation: "OWASP API1 (BOLA/IDOR) happens when services confuse authentication with authorization. Even with a valid JWT and random UUIDs, the domain/repository layer must explicitly bind the query to the authenticated principal's tenantId and ownerId."
+  - id: "api-q2"
+    question: "A Spring Boot controller exposes PATCH /api/users/me accepting @RequestBody UserEntity directly and returning the saved UserEntity. What pair of OWASP API3 vulnerabilities does this introduce?"
+    options:
+      - "SQL Injection on reads and DNS spoofing on writes."
+      - "Replay attacks on webhooks and certificate pinning failures."
+      - "Mass Assignment (attackers inject extra JSON keys like role=ADMIN into the entity) and Excessive Data Exposure (serializing the entity leaks internal fields like passwordHash)."
+      - "Distributed lock starvation and cache stampedes."
+    correctIndex: 2
+    explanation: "Reusing JPA @Entity classes as HTTP payloads lets attackers overwrite privileged columns via Mass Assignment and exposes sensitive persistence fields in JSON responses. Always use strict immutable record DTOs with Bean Validation and fail-on-unknown-properties."
+  - id: "api-q3"
+    question: "You are implementing a Stripe/Pix inbound webhook endpoint over the public internet. Which verification design blocks forged payloads, timing side channels, AND replay attacks?"
+    options:
+      - "Checking an X-Partner-IP header against a static list of IP addresses."
+      - "Parsing the JSON body into a Map, re-serializing it, and comparing HMAC hex strings with String.equals()."
+      - "Requiring a user OAuth2 JWT in the Authorization header from the PSP."
+      - "Computing HMAC-SHA256 over timestamp + \".\" + exact raw request bytes, comparing digests in constant time via MessageDigest.isEqual, rejecting timestamps outside a ±5 min window, and deduplicating event IDs."
+    correctIndex: 3
+    explanation: "Webhooks must verify the exact raw request bytes before JSON parsing (whitespace/key order changes break HMAC), use constant-time byte comparison (MessageDigest.isEqual) to avoid timing leaks, enforce a tight timestamp tolerance (±5 min), and deduplicate event IDs to stop replays."
+  - id: "api-q4"
+    question: "Your team needs to rotate a production payment webhook signing secret shared with an external PSP without dropping live payment notifications with HTTP 401. What is the safest zero-downtime pattern?"
+    options:
+      - "Overwrite the single WEBHOOK_SECRET environment variable in all pods simultaneously and ask the PSP to retry later."
+      - "Load both key_v2 (new) and key_v1 (previous) from Secrets Manager in your verifier, switch the PSP to sign with key_v2, and expire key_v1 once the grace window completes."
+      - "Temporarily disable HMAC verification for 15 minutes during the deploy window."
+      - "Commit the new secret to application.yml so every pod boots with the same hardcoded string."
+    correctIndex: 1
+    explanation: "Dual-key grace-window rotation accepts signatures computed with either the current or previous secret during rollout, guaranteeing zero 401s for in-flight webhooks before cleanly retiring the old key."
+interviewQuestions:
+  - prompt: "A multi-tenant B2B SaaS API suffered a BOLA breach where a valid JWT from Tenant A read invoices belonging to Tenant B. How would you redesign authorization across the gateway, Spring Boot services, and PostgreSQL so a single developer mistake cannot leak cross-tenant data again?"
+    strongAnswerHint: "Apply Zero-Trust defense-in-depth: (1) Gateway validates JWT signature, issuer, audience, and rate limits; (2) Spring Security extracts tenant_id and sub from the verified JWT into an immutable request context (never trusting client headers); (3) Repository methods require tenantId/ownerId parameters (no bare findById on tenant-scoped entities) plus automated arch tests (ArchUnit); (4) Enable PostgreSQL Row-Level Security (RLS) bound to SET LOCAL app.tenant_id per transaction as an enforced database-level safety net."
+  - prompt: "Walk through how you would secure an inbound Pix/Stripe payment webhook endpoint end to end — covering authenticity, timing attacks, replay attacks, and zero-downtime secret rotation."
+    strongAnswerHint: "Read raw request bytes via a cached/raw body filter before JSON parsing; parse timestamp + signature header; reject if |now - timestamp| > 300s; compute HMAC-SHA256(secret, ts + '.' + rawBody) against activeSecrets ([v2, v1] from Secrets Manager for dual-key rotation) using constant-time MessageDigest.isEqual; persist event_id in a unique-indexed idempotency table inside the same DB transaction as the ledger update so replays within the 5-minute window are safely deduplicated."
+  - prompt: "Why is 'we switched all database primary keys to random UUIDv4s' an insufficient defense against IDOR/BOLA — and when are UUIDs still useful?"
+    strongAnswerHint: "UUIDs only mitigate blind sequential enumeration; they are not authorization. IDs routinely leak via browser history, Referer headers, server/analytics logs, shared links, and support tickets — once an attacker learns any UUID, a missing ownership check still yields a 200 OK breach. Use UUIDs/ULIDs to hide business volume and prevent easy scraping, while enforcing strict tenant+owner authorization on every object access."
+furtherReading:
+  - title: "OWASP API Security Top 10 (2023)"
+    url: "https://owasp.org/API-Security/editions/2023/en/0x11-t10/"
+    note: "Canonical industry reference cataloging the ten most critical API security risks, led by BOLA (API1), Broken Authentication (API2), and Broken Object Property Level Authorization (API3)."
+  - title: "OWASP API1:2023 — Broken Object Level Authorization (BOLA)"
+    url: "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/"
+    note: "Deep dive into real-world BOLA/IDOR attack scenarios, why gateway-only checks miss object ownership, and concrete authorization testing strategies."
+  - title: "Stripe Documentation — Check Webhook Signatures"
+    url: "https://docs.stripe.com/webhooks/signature"
+    note: "Production blueprint for raw-body HMAC-SHA256 webhook verification, timestamp tolerance windows to block replays, constant-time comparison, and secret rolling."
+  - title: "NIST SP 800-207 — Zero Trust Architecture"
+    url: "https://csrc.nist.gov/pubs/sp/800/207/final"
+    note: "Formal architecture standard defining Zero Trust principles: eliminating implicit network-location trust and enforcing per-request authentication and authorization at every resource boundary."
+---
+
+API security fails when teams treat the edge gateway as a hard shell around a soft interior — Zero Trust hardens every hop with object-level authorization, strict DTO contracts, constant-time webhook cryptography, and zero-downtime secret rotation.

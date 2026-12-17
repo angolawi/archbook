@@ -1,0 +1,158 @@
+---
+slug: "replication"
+title: "Replication & Failover"
+subtitle: "Single-leader sync vs async replication, replication lag anomalies, and split-brain failover."
+moduleId: "data-storage"
+tradeoffs:
+  - approach: "Async Streaming Replication"
+    strengths: "Lowest write latency (~4 ms local commit); primary stays completely unaffected when replicas slow down or disconnect."
+    weaknesses: "Non-zero RPO — any WAL bytes not yet shipped when the primary dies are permanently lost; prone to replica lag anomalies."
+    bestFor: "Read-scaling analytics, catalogs, and social feeds where brief staleness or milliseconds of lost writes on a hard crash are acceptable."
+  - approach: "Semi-Sync (1 Sync + N Async)"
+    strengths: "Zero data loss (RPO = 0) on single-node failure because at least one standby flushes WAL before commit; remaining async replicas absorb read traffic."
+    weaknesses: "Adds one cross-AZ network RTT (~5–10 ms) to every write commit; requires automated failover (e.g. Patroni) to promote the sync standby cleanly."
+    bestFor: "Core OLTP backends (payments, orders, user accounts) running PostgreSQL across 3 Availability Zones."
+  - approach: "Full Synchronous Replication"
+    strengths: "Every replica is strictly up to date on commit, eliminating stale reads across the entire cluster."
+    weaknesses: "If any single replica crashes or hits a network blip, ALL writes across the cluster stall indefinitely."
+    bestFor: "Rare ultra-strict compliance ledgers with tiny clusters on dedicated low-latency fabrics — almost never general web backends."
+  - approach: "Multi-Leader / Active-Active"
+    strengths: "Low local write latency in multiple geographic regions and continued regional writes during cross-region partitions."
+    weaknesses: "Concurrent writes to the same row collide and require conflict resolution (LWW, CRDTs, or custom merge); breaks unique constraints and auto-increment IDs."
+    bestFor: "Geo-distributed collaborative tools or offline-first apps where regional write autonomy outweighs strict relational invariants."
+failureModes:
+  - name: "Split-Brain Dual Primary"
+    symptom: "A network partition isolates the old primary from standbys; a naive failover script promotes a standby while the old primary still accepts writes, creating two diverged WAL timelines."
+    mitigation: "Use consensus-backed leader leases (Patroni + etcd/Raft) with majority quorum and strict fencing (self-demotion on lease loss + STONITH / PgBouncer pause)."
+  - name: "Replication Slot Disk Exhaustion on Disconnected Replica"
+    symptom: "A replica goes offline for hours while its Postgres physical replication slot stays active; the primary retains gigabytes of unshipped WAL segments until pg_wal fills the disk and crashes the primary."
+    mitigation: "Configure max_slot_wal_keep_size in PostgreSQL 13+, alert on pg_replication_slots lag bytes, and drop abandoned slots automatically."
+  - name: "Read-After-Write Vanishing Data"
+    symptom: "A user saves a form on the primary and is redirected to GET the resource; the read hits an async replica lagging by 500 ms and displays old data, causing confused retries and duplicate writes."
+    mitigation: "Pin recent writers to the primary for a short window (sticky cookie/session flag) or pass the commit LSN so read routing waits or falls back to primary."
+  - name: "Cascading Read Overload After Replica Failure"
+    symptom: "One of two read replicas crashes at peak traffic; all read QPS shifts onto the surviving replica or spills back onto the primary, spiking latency and WAL lag simultaneously."
+    mitigation: "Maintain N+1 read headroom, enforce connection-pool limits per role in PgBouncer, and monitor replica replay lag to shed non-critical reads early."
+codeExample:
+  title: "Spring Boot 3 — Read/Write DataSource Routing with Sticky Recent-Writer Primary Pinning"
+  language: "java"
+  summary: "Uses AbstractRoutingDataSource wrapped in LazyConnectionDataSourceProxy so @Transactional(readOnly = true) routes to replicas, while writes and recent-writer sessions stay pinned to the primary."
+  code: |
+    package com.archbook.replication.infra;
+
+    import java.time.Instant;
+    import java.util.Map;
+    import javax.sql.DataSource;
+    import org.springframework.beans.factory.annotation.Qualifier;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.context.annotation.Configuration;
+    import org.springframework.context.annotation.Primary;
+    import org.springframework.jdbc.datasource.LazyConnectionDataSourceProxy;
+    import org.springframework.jdbc.datasource.lookup.AbstractRoutingDataSource;
+    import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+    enum DbRole { PRIMARY, REPLICA }
+
+    final class RecentWriterContext {
+        // Populated by an HTTP filter from a short-lived signed cookie (e.g. X-Stick-Primary-Until)
+        // set immediately after any POST/PUT/DELETE commits on the primary.
+        private static final ThreadLocal<Instant> STICK_PRIMARY_UNTIL = new ThreadLocal<>();
+
+        static void stickForCurrentThread(Instant until) { STICK_PRIMARY_UNTIL.set(until); }
+        static boolean mustReadPrimary() {
+            Instant until = STICK_PRIMARY_UNTIL.get();
+            return until != null && Instant.now().isBefore(until);
+        }
+        static void clear() { STICK_PRIMARY_UNTIL.remove(); }
+    }
+
+    class ReplicationRoutingDataSource extends AbstractRoutingDataSource {
+        @Override
+        protected Object determineCurrentLookupKey() {
+            // Read-your-own-writes guard: recent writers always read from Primary
+            if (RecentWriterContext.mustReadPrimary()) {
+                return DbRole.PRIMARY;
+            }
+            boolean readOnly = TransactionSynchronizationManager.isCurrentTransactionReadOnly();
+            return readOnly ? DbRole.REPLICA : DbRole.PRIMARY;
+        }
+    }
+
+    @Configuration
+    public class DataSourceRoutingConfig {
+
+        // CRITICAL: LazyConnectionDataSourceProxy delays fetching a JDBC connection until
+        // the first SQL statement runs — AFTER Spring sets isCurrentTransactionReadOnly().
+        // Without it, Spring grabs the connection before @Transactional(readOnly = true)
+        // takes effect and silently sends every read to Primary!
+        @Bean
+        @Primary
+        public DataSource dataSource(
+                @Qualifier("primaryDataSource") DataSource primary,
+                @Qualifier("replicaDataSource") DataSource replica) {
+
+            var router = new ReplicationRoutingDataSource();
+            router.setTargetDataSources(Map.of(DbRole.PRIMARY, primary, DbRole.REPLICA, replica));
+            router.setDefaultTargetDataSource(primary);
+            router.afterPropertiesSet();
+
+            return new LazyConnectionDataSourceProxy(router);
+        }
+    }
+quiz:
+  - id: "rep-q1"
+    question: "A user updates their shipping address and immediately gets redirected to the order summary page, which still shows the old address for 400 ms. Writes go to the Postgres primary and reads go to async replicas. What anomaly is this and how do you fix it without disabling read replicas?"
+    options:
+      - "Split-brain — fix by switching the cluster to multi-leader replication."
+      - "Read-your-own-writes violation — fix by pinning the writer's reads to the primary for a short window (or passing the commit LSN to wait for replica catch-up)."
+      - "Write skew — fix by changing Postgres isolation from Read Committed to Read Uncommitted."
+      - "Cache stampede — fix by increasing max_slot_wal_keep_size on the primary."
+    correctIndex: 1
+    explanation: "Async replicas lag behind the primary's WAL. Pinning only the user who just wrote to the primary for a few seconds (or tracking their commit LSN) restores read-your-writes while keeping ~95% of read traffic on replicas."
+  - id: "rep-q2"
+    question: "Why do most production PostgreSQL HA clusters choose semi-synchronous replication (1 sync standby + 1+ async standbys) instead of full synchronous replication across every replica?"
+    options:
+      - "Full synchronous replication does not replicate DDL statements like CREATE TABLE."
+      - "Semi-sync eliminates all replication lag on every async replica."
+      - "Full synchronous replication stalls all cluster writes whenever even a single replica goes down; semi-sync guarantees RPO = 0 while tolerating standby failures."
+      - "PostgreSQL only supports at most one streaming replica in synchronous mode."
+    correctIndex: 2
+    explanation: "With full sync, every replica must ACK before commit, so one dead or partitioned standby halts writes. Semi-sync waits for just one sync standby (e.g., FIRST 1 in synchronous_standby_names), achieving RPO = 0 without sacrificing availability."
+  - id: "rep-q3"
+    question: "You wire AbstractRoutingDataSource in Spring Boot to route @Transactional(readOnly = true) queries to a read replica, yet monitoring shows 100% of queries still hit the primary. What is the most common cause?"
+    options:
+      - "Missing LazyConnectionDataSourceProxy — Spring acquired the JDBC connection before applying the @Transactional(readOnly = true) flag."
+      - "Postgres replicas automatically reject connections from HikariCP pools."
+      - "AbstractRoutingDataSource only works with MySQL, not PostgreSQL."
+      - "You must mark the DataSource bean with @Async for readOnly routing to activate."
+    correctIndex: 0
+    explanation: "By default, Spring's DataSourceTransactionManager fetches a connection at transaction start before synchronization flags are visible to the routing lookup. Wrapping the routing DataSource in LazyConnectionDataSourceProxy defers connection acquisition until the first query executes."
+  - id: "rep-q4"
+    question: "During a network partition, the old primary stays running and reachable by some app servers while cut off from etcd and its replicas. How does Patroni + etcd prevent split-brain data corruption?"
+    options:
+      - "By letting both primaries accept writes and merging conflicting rows automatically once the network heals."
+      - "By turning off WAL streaming until an engineer manually restarts the cluster."
+      - "By requiring a majority quorum in etcd to hold the leader lease — the isolated old primary fails to renew its lease and demotes/fences itself read-only before a new primary promotes."
+      - "By switching all clients to random replica routing during the partition."
+    correctIndex: 2
+    explanation: "Only the side of a partition that reaches a majority quorum in etcd can hold or acquire the leader lease. When the old primary cannot renew its lease within the TTL, Patroni demotes it to read-only (and STONITH/fencing blocks straggler writes) before promoting a standby."
+interviewQuestions:
+  - prompt: "Design read-replica scaling for a 90%-read social app where users frequently post comments and refresh immediately. How do you guarantee both read-your-writes and monotonic reads?"
+    strongAnswerHint: "Route writes to the primary and stamp the user's response with a short-lived cookie/token carrying the commit LSN (or a 3–5 s primary-pin timestamp) for read-your-writes. For monotonic reads across normal browsing, consistently hash sessionId → replica so a user never hops from a 20 ms-lag replica to a 600 ms-lag replica, falling back to primary if a replica lags past a threshold."
+  - prompt: "Your 3-AZ PostgreSQL cluster uses Patroni + etcd. Walk through what happens step-by-step when the primary's availability zone loses network connectivity (not power)."
+    strongAnswerHint: "The isolated primary cannot reach the 2/3 etcd quorum to renew its leader lease. Before the lease TTL expires, Patroni's watchdog demotes the old primary to read-only (or triggers a kernel watchdog reboot / STONITH) so stale writes cannot land. Once the lease expires, Patroni elects the standby with the highest WAL LSN (the sync standby, so RPO = 0), promotes it, and updates HAProxy/PgBouncer routing within ~10–15 s."
+  - prompt: "What happens if an async replica gets disconnected for 12 hours while using a PostgreSQL physical replication slot, and how do you protect the primary?"
+    strongAnswerHint: "A replication slot forces the primary to retain every WAL segment the replica hasn't confirmed. After hours of write traffic, pg_wal fills the primary's disk and crashes production. Always set max_slot_wal_keep_size to bound WAL retention, alert on pg_replication_slots lag bytes, and re-seed severely behind replicas via pg_basebackup."
+furtherReading:
+  - title: "PostgreSQL Docs — High Availability, Load Balancing, and Replication"
+    url: "https://www.postgresql.org/docs/current/high-availability.html"
+    note: "Official comparison matrix of streaming replication, synchronous commit modes, failover trade-offs, and read-scaling architectures."
+  - title: "PostgreSQL Docs — Log-Shipping Standby Servers & Streaming Replication"
+    url: "https://www.postgresql.org/docs/current/warm-standby.html"
+    note: "Deep dive into WAL streaming, synchronous_standby_names, replication slots, and max_slot_wal_keep_size safeguards."
+  - title: "Patroni Documentation — HA Template for PostgreSQL"
+    url: "https://patroni.readthedocs.io/en/latest/"
+    note: "Production reference for Raft/etcd leader leases, watchdogs, synchronous failover, and split-brain fencing in PostgreSQL."
+---
+
+Replication turns a fragile single database into a resilient, read-scalable cluster — but every millisecond of replication lag and every network partition forces explicit engineering choices around consistency, durability, and leader fencing.

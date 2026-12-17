@@ -1,0 +1,106 @@
+---
+slug: "clean-hexagonal"
+title: "Clean & Hexagonal Architecture"
+subtitle: "Isolate domain rules from Spring, JPA, Kafka, and HTTP adapters using ports and adapters."
+moduleId: "code-design"
+tradeoffs:
+  - approach: "Full Hexagonal (Domain + Ports + Adapters) vs 3-Tier Layered"
+    strengths: "Ultra-fast pure-Java unit tests, zero JPA/HTTP lock-in, easy swapping between REST/Kafka/Zeebe drivers."
+    weaknesses: "Extra mapping classes between DTOs, domain models, and JPA entities."
+    bestFor: "Core business domains with complex invariants and long lifespans; skip for thin CRUD back-office screens."
+  - approach: "In-Memory Fake Adapter vs Mockito Mocks"
+    strengths: "In-memory fakes verify realistic stateful behavior without coupling tests to private method call counts."
+    weaknesses: "Requires writing a small fake class per repository port (usually 15–30 lines)."
+    bestFor: "Testing multi-step use cases and state machines cleanly."
+failureModes:
+  - name: "Anemic Domain + Pointless Pass-Through Ports"
+    symptom: "Domain models have only getters/setters while all real rules sit in SQL queries or controllers — paying the mapping tax for zero benefit."
+    mitigation: "Put real state transitions and invariants inside domain entities/aggregates so the core actually protects business rules."
+  - name: "Hibernate LazyInitializationException Inside Use Case"
+    symptom: "Returning a managed @Entity through a repository port triggers hidden SQL queries after the transaction closes."
+    mitigation: "Map @Entity to an immutable domain snapshot inside the persistence adapter before crossing the port boundary."
+codeExample:
+  title: "Java 21 + Spring Boot 3 — Pure Domain Port + JPA Adapter + ArchUnit Guard"
+  language: "java"
+  summary: "Shows a zero-framework domain use case wired to a Postgres adapter, protected by an automated ArchUnit boundary test."
+  code: |
+    // 1. Domain layer (ZERO Spring or jakarta.persistence imports!)
+    package com.archbook.orders.domain;
+
+    import java.util.Optional;
+    import java.util.UUID;
+
+    public interface OrderRepositoryPort {
+        Optional<Order> findById(UUID id);
+        void save(Order order);
+    }
+
+    public class CancelOrderUseCase {
+        private final OrderRepositoryPort orders;
+        private final DomainEventPort events;
+
+        public CancelOrderUseCase(OrderRepositoryPort orders, DomainEventPort events) {
+            this.orders = orders;
+            this.events = events;
+        }
+
+        public void cancel(UUID orderId, String reason) {
+            Order order = orders.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+            order.cancel(reason); // Enforces domain invariant: cannot cancel after SHIPPED
+            orders.save(order);
+            events.publish(new OrderCancelledEvent(orderId, reason));
+        }
+    }
+
+    // 2. ArchUnit CI test (src/test/java/.../HexagonalArchitectureTest.java)
+    // noClasses().that().resideInAPackage("..domain..")
+    //     .should().dependOnClassesThat().resideInAnyPackage(
+    //         "org.springframework..", "jakarta.persistence..", "org.hibernate.."
+    //     );
+quiz:
+  - id: "hex-q1"
+    question: "In Hexagonal Architecture, which direction do source-code dependencies point between the Domain Core and the Postgres JPA Adapter?"
+    options:
+      - "Inward — the Postgres JPA Adapter imports and implements an outbound Port interface defined inside the Domain/Application core."
+      - "Outward — the Domain Core imports JpaRepository and @Entity classes directly."
+      - "Bidirectionally — both packages import each other."
+      - "There are no interfaces; communication uses reflection only."
+    correctIndex: 0
+    explanation: "The Dependency Rule mandates that all infrastructure adapters depend inward on ports owned by the core, never the reverse."
+  - id: "hex-q2"
+    question: "What is the difference between a 'driving' (inbound) adapter and a 'driven' (outbound) adapter?"
+    options:
+      - "Driving adapters initiate calls INTO the core (REST controllers, Kafka consumers, Zeebe workers); driven adapters are called BY the core to perform I/O (Postgres, Redis, external HTTP)."
+      - "Driven adapters handle HTTP requests while driving adapters write SQL."
+      - "Driving adapters are only used in tests."
+      - "Driven adapters must be synchronous while driving adapters are always async."
+    correctIndex: 0
+    explanation: "Left/driving adapters trigger application use cases; right/driven adapters implement outbound ports required by the core."
+  - id: "hex-q3"
+    question: "When is full Hexagonal Architecture usually overkill?"
+    options:
+      - "Simple CRUD admin endpoints or read-only reporting views with no complex business invariants to protect."
+      - "Core payment or booking engines with rich state machines and multiple external partners."
+      - "Services invoked simultaneously via REST, Kafka, and Zeebe workers."
+      - "Long-lived core services expected to evolve over 5+ years."
+    correctIndex: 0
+    explanation: "Architecture investment should match domain complexity. Use Hexagonal on core invariant-rich modules and simpler slices for straightforward CRUD."
+interviewQuestions:
+  - prompt: "How do you wire pure-Java Hexagonal use cases in Spring Boot without putting @Service or @Transactional annotations inside the domain package?"
+    strongAnswerHint: "Register the pure use case via @Bean factory methods in an adapter/config @Configuration class, and wrap transactional execution in an application-layer Spring bean or decorator."
+  - prompt: "How does Spring Modulith complement Hexagonal Architecture in a modular monolith?"
+    strongAnswerHint: "Spring Modulith enforces strict module encapsulation (only public API packages and domain events cross modules), preventing direct cross-module repository imports."
+furtherReading:
+  - title: "Alistair Cockburn — Hexagonal Architecture (Ports and Adapters)"
+    url: "https://alistair.cockburn.us/hexagonal-architecture/"
+    note: "The original article defining driving vs driven adapters and test-first isolation."
+  - title: "Robert C. Martin — The Clean Architecture"
+    url: "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html"
+    note: "Canonical explanation of concentric layers and the Dependency Rule."
+  - title: "Spring Modulith — Modular Monoliths in Spring Boot"
+    url: "https://spring.io/projects/spring-modulith"
+    note: "Official Spring project for verifying module boundaries and event-driven module integration."
+---
+
+Hexagonal Architecture protects your highest-value business rules from framework churn, lets REST, Kafka, and Zeebe share one core, and keeps unit tests running in milliseconds.

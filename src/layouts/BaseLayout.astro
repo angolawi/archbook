@@ -1,0 +1,192 @@
+---
+import '@/styles/global.css';
+import ThemeToggle from '@/components/ThemeToggle';
+import LanguageToggle from '@/components/LanguageToggle';
+import SearchDialog from '@/components/SearchDialog';
+
+interface Props {
+  title: string;
+  description?: string;
+  activeNav?: 'home' | 'learn' | 'glossary' | 'review';
+  showMenuButton?: boolean;
+  lockViewport?: boolean;
+}
+
+const {
+  title,
+  description = 'Interactive software engineering and system architecture fieldbook.',
+  activeNav = 'home',
+  showMenuButton = false,
+  lockViewport = false
+} = Astro.props;
+
+const navLinks = [
+  { id: 'home', label: 'Home', ptLabel: 'Início', href: '/' },
+  { id: 'learn', label: 'Learn', ptLabel: 'Estudar', href: '/lessons/load-balancing/1' },
+  { id: 'glossary', label: 'Glossary', ptLabel: 'Glossário', href: '/glossary' },
+  { id: 'review', label: 'Review', ptLabel: 'Revisão', href: '/review' }
+] as const;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    <script is:inline>
+      (function () {
+        try {
+          var raw = localStorage.getItem('archbook:v1');
+          var theme = 'light';
+          var locale = 'en';
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.preferences && parsed.preferences.theme === 'dark') {
+              theme = 'dark';
+            }
+            if (parsed && parsed.preferences && parsed.preferences.locale === 'pt-BR') {
+              locale = 'pt-BR';
+            }
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            theme = 'dark';
+          }
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.dataset.locale = locale;
+          document.documentElement.lang = locale;
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light';
+          document.documentElement.dataset.locale = 'en';
+        }
+      })();
+    </script>
+  </head>
+  <body class={lockViewport ? 'min-h-dvh lg:h-dvh lg:overflow-hidden' : 'min-h-dvh'}>
+    <a
+      href="#main-content"
+      data-i18n-en="Skip to main content"
+      data-i18n-pt="Pular para o conteúdo principal"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:border focus:border-[var(--ink)] focus:bg-[var(--sheet)] focus:px-3 focus:py-1.5 focus:text-[12px] focus:font-semibold"
+    >
+      Skip to main content
+    </a>
+
+    <div class={lockViewport ? 'flex min-h-dvh flex-col lg:h-dvh' : 'flex min-h-dvh flex-col'}>
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-30 flex h-[54px] shrink-0 items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--paper)]/95 px-3 backdrop-blur-xs lg:px-4">
+        <div class="flex min-w-0 items-center gap-2.5">
+          {showMenuButton && (
+            <button
+              type="button"
+              id="mobile-menu-trigger"
+              aria-label="Open chapter tree"
+              class="btn-secondary grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-[9px] lg:hidden"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+              </svg>
+            </button>
+          )}
+
+          <a href="/" class="flex shrink-0 items-center gap-2 font-bold tracking-tight text-[var(--ink)]">
+            <img src="/favicon.svg" alt="" width="24" height="24" class="h-6 w-6" />
+            <span class="text-[14.5px]">
+              Arch<span class="rounded px-0.5 bg-[var(--accent)] text-[var(--accent-ink)]">book</span>
+            </span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="ml-2 hidden items-center gap-1 md:flex">
+            {navLinks.map((item) => (
+              <a
+                href={item.href}
+                aria-current={activeNav === item.id ? 'page' : undefined}
+                data-i18n-en={item.label}
+                data-i18n-pt={item.ptLabel}
+                class:list={[
+                  'rounded-[9px] px-3 py-1.5 text-[12px] font-semibold transition-colors',
+                  activeNav === item.id
+                    ? 'btn-pop'
+                    : 'text-[var(--ink-2)] hover:bg-[var(--card)] hover:text-[var(--ink)]'
+                ]}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            id="open-search-btn"
+            aria-label="Search lessons and glossary (Ctrl+K)"
+            class="btn-secondary flex h-9 cursor-pointer items-center gap-2 rounded-[9px] px-2.5 text-[11.5px] text-[var(--muted)] sm:w-[210px] sm:justify-between md:w-[240px]"
+          >
+            <span class="flex items-center gap-2 truncate">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <span
+                class="hidden truncate sm:inline"
+                data-i18n-en="Search lessons & terms…"
+                data-i18n-pt="Buscar lições e termos…"
+              >
+                Search lessons &amp; terms…
+              </span>
+            </span>
+            <kbd class="hidden rounded border border-[var(--line-strong)] bg-[var(--paper)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-2)] sm:inline">
+              ⌘K
+            </kbd>
+          </button>
+
+          <LanguageToggle client:load />
+          <ThemeToggle client:load />
+        </div>
+      </header>
+
+      <main id="main-content" class={lockViewport ? 'flex min-h-0 flex-1 flex-col' : 'flex-1'}>
+        <slot />
+      </main>
+    </div>
+
+    <SearchDialog client:load />
+
+    <script is:inline>
+      (function () {
+        function syncStaticI18n(locale) {
+          var isPt = locale === 'pt-BR';
+          document.querySelectorAll('[data-i18n-en][data-i18n-pt]').forEach(function (el) {
+            el.textContent = isPt ? el.getAttribute('data-i18n-pt') : el.getAttribute('data-i18n-en');
+          });
+        }
+        syncStaticI18n(document.documentElement.dataset.locale || 'en');
+
+        window.addEventListener('archbook:storage-updated', function (ev) {
+          var nextLocale =
+            ev && ev.detail && ev.detail.preferences && ev.detail.preferences.locale
+              ? ev.detail.preferences.locale
+              : document.documentElement.dataset.locale || 'en';
+          syncStaticI18n(nextLocale);
+        });
+
+        var searchBtn = document.getElementById('open-search-btn');
+        if (searchBtn) {
+          searchBtn.addEventListener('click', function () {
+            window.dispatchEvent(new CustomEvent('archbook:open-search'));
+          });
+        }
+        var menuBtn = document.getElementById('mobile-menu-trigger');
+        if (menuBtn) {
+          menuBtn.addEventListener('click', function () {
+            window.dispatchEvent(new CustomEvent('archbook:toggle-drawer'));
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

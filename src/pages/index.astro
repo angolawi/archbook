@@ -1,0 +1,12 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import HomeDashboard from '@/components/HomeDashboard';
+---
+
+<BaseLayout
+  title="Archbook · Interactive Software Architecture Fieldbook"
+  description="Interactive 2.5D visual system architecture study platform for full-stack engineers preparing for system design interviews."
+  activeNav="home"
+>
+  <HomeDashboard client:load />
+</BaseLayout>

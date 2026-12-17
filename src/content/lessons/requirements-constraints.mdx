@@ -1,0 +1,126 @@
+---
+slug: "requirements-constraints"
+title: "Requirements & Constraints"
+subtitle: "Translate vague product prompts into concrete functional and non-functional targets."
+moduleId: "foundations"
+tradeoffs:
+  - approach: "Strong Consistency vs Eventual Consistency"
+    strengths: "Strong consistency eliminates double-booking and stale-balance bugs."
+    weaknesses: "Higher write latency, lower partition availability, harder horizontal read scaling."
+    bestFor: "Apply strong consistency strictly to financial/inventory mutations; keep browsing/feeds eventual."
+  - approach: "Synchronous HTTP vs Asynchronous Event Buffer"
+    strengths: "Sync HTTP gives immediate confirmation and simpler client UX."
+    weaknesses: "Couples availability and tail latency to every downstream dependency in the call chain."
+    bestFor: "Keep user-blocking critical checks synchronous; push notifications, audit logs, and analytics to Kafka."
+  - approach: "Simple Monolith + Postgres vs Distributed Microservices"
+    strengths: "Monolith + Postgres delivers ACID joins, trivial deploys, and <10 ms internal calls."
+    weaknesses: "Independent scaling and team autonomy become harder at very high scale or org size."
+    bestFor: "Start with modular monolith boundaries until concrete scale or org NFRs justify splitting."
+failureModes:
+  - name: "Resume-Driven Over-Engineering"
+    symptom: "Adding Kafka, Cassandra, and Kubernetes for a 50 QPS internal workflow — multiplying operational failure modes."
+    mitigation: "Justify every single component with a measured constraint (QPS, p99 latency, burst ratio, or RPO)."
+  - name: "Sizing Only for Average Traffic"
+    symptom: "System handles 1,000 average QPS comfortably, then collapses during a 15,000 QPS payday or promo spike."
+    mitigation: "Clarify peak-to-average ratio early and protect the data tier with rate limiting, queues, and autoscaling headroom."
+  - name: "Hidden Consistency Mismatch"
+    symptom: "Product assumes zero double-bookings while engineering caches availability for 60 seconds without a DB unique constraint."
+    mitigation: "Explicitly classify each endpoint as Read-Eventual or Write-Strongly-Consistent during requirements gathering."
+codeExample:
+  title: "Spring Boot 3 — Explicit Timeout, Idempotency & Constraint Boundaries per Endpoint"
+  language: "java"
+  summary: "Encodes non-functional requirements (strict DB constraint on booking write vs cached eventual read) directly into service boundaries."
+  code: |
+    package com.archbook.booking.api;
+
+    import java.time.Instant;
+    import org.springframework.dao.DataIntegrityViolationException;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.transaction.annotation.Transactional;
+    import org.springframework.web.bind.annotation.*;
+    import org.springframework.web.server.ResponseStatusException;
+
+    @RestController
+    @RequestMapping("/api/v1/reservations")
+    public class ReservationController {
+
+        private final SlotReadCache readCache;         // Eventual NFR: p95 < 30 ms
+        private final ReservationRepository repo;      // Strong NFR: 0% double-booking
+        private final OutboxEventPublisher outbox;     // Async NFR: email/analytics off critical path
+
+        public ReservationController(
+                SlotReadCache readCache,
+                ReservationRepository repo,
+                OutboxEventPublisher outbox) {
+            this.readCache = readCache;
+            this.repo = repo;
+            this.outbox = outbox;
+        }
+
+        // Read-heavy browse path: served from Redis (eventual consistency OK)
+        @GetMapping("/slots")
+        public SlotAvailabilityDto listOpenSlots(@RequestParam String doctorId) {
+            return readCache.getOpenSlots(doctorId);
+        }
+
+        // Write path: backed by UNIQUE(doctor_id, slot_start) in Postgres
+        @PostMapping
+        @Transactional
+        public ReservationDto bookSlot(
+                @RequestHeader("Idempotency-Key") String idempotencyKey,
+                @RequestBody BookSlotRequest req) {
+            try {
+                Reservation saved = repo.insertOrReturnExisting(
+                    idempotencyKey, req.doctorId(), req.slotStart(), Instant.now()
+                );
+                // Side effects (SMS/email) deferred asynchronously via Outbox -> Kafka
+                outbox.enqueue("ReservationConfirmed", saved.id());
+                return ReservationDto.from(saved);
+            } catch (DataIntegrityViolationException conflict) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Slot already booked");
+            }
+        }
+    }
+quiz:
+  - id: "req-q1"
+    question: "An interviewer asks you to design a medical appointment booking platform. Which clarification most directly determines whether you need pessimistic/unique DB locking vs eventual consistency?"
+    options:
+      - "Whether two patients attempting to book the exact same doctor slot simultaneously must strictly never double-book."
+      - "Which frontend framework renders the calendar widget."
+      - "Whether appointment notes are stored in UTF-8 or ASCII."
+      - "How many colors appear in the mobile app theme."
+    correctIndex: 0
+    explanation: "Consistency invariants directly govern storage engine choice, isolation levels, and whether caching can sit on the write path."
+  - id: "req-q2"
+    question: "Your e-commerce service averages 500 orders/sec across the day, but flash sales spike to 12,000 orders/sec for 3 minutes. Which NFR metric should drive your ingestion tier design?"
+    options:
+      - "Peak burst QPS (12,000/sec) combined with async buffering or load shedding."
+      - "Daily average QPS (500/sec) multiplied by 1.1."
+      - "Monthly total storage in gigabytes."
+      - "Average p50 latency at 3 AM."
+    correctIndex: 0
+    explanation: "Databases and connection pools fail on peak concurrency, not 24-hour averages. Designing for peak burst factors (often 3×–20× average) prevents launch-day meltdowns."
+  - id: "req-q3"
+    question: "A payment ledger specifies RPO = 0 seconds and RTO < 60 seconds. What does RPO = 0 mean architecturally?"
+    options:
+      - "Zero committed transactions may be lost if a primary node or zone fails, requiring synchronous replication before returning 200 OK."
+      - "The system can never take more than 0 milliseconds to respond."
+      - "Backups only need to run once per night at midnight."
+      - "All reads must be served exclusively from Redis."
+    correctIndex: 0
+    explanation: "Recovery Point Objective (RPO) measures maximum acceptable data loss in time. RPO = 0 means committed writes must be durably replicated synchronously before acknowledging the client."
+interviewQuestions:
+  - prompt: "How do you decide in the first 5 minutes of an interview which parts of a system need strong consistency and which can be eventually consistent?"
+    strongAnswerHint: "Split read-browse vs state-mutation paths: money transfers, inventory decrements, and seat reservations require strong invariants on the write path; search results, counters, timelines, and notifications can safely be eventual."
+  - prompt: "Give an example where a functional requirement stayed identical, but changing one non-functional requirement forced a completely different architecture."
+    strongAnswerHint: "E.g., a URL shortener at 100 req/s fits one Spring Boot + Postgres instance; raising the NFR to 200k redirects/sec with p99 < 20 ms globally adds CDN edge caching, Redis hot-key caching, and async Kafka click analytics."
+furtherReading:
+  - title: "Martin Fowler — Software Architecture Guide"
+    url: "https://martinfowler.com/architecture/"
+    note: "Clear framing of architecture as the decisions that are hard to change, driven by quality attributes and trade-offs."
+  - title: "Google SRE Book — Service Level Objectives"
+    url: "https://sre.google/sre-book/service-level-objectives/"
+    note: "How to turn vague reliability wishes into concrete latency, availability, and durability targets."
+---
+
+Every architecture decision is a trade-off against specific constraints. Defining functional boundaries and non-functional targets up front ensures every component in your system earns its operational complexity.

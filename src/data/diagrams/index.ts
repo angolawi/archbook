@@ -1,0 +1,86 @@
+import type { LessonDiagramSpec } from '@/engine/types';
+import { REQUIREMENTS_CONSTRAINTS_DIAGRAM } from '@/data/diagrams/requirements-constraints';
+import { LATENCY_THROUGHPUT_DIAGRAM } from '@/data/diagrams/latency-throughput';
+import { ESTIMATION_DIAGRAM } from '@/data/diagrams/estimation';
+import { SLI_SLO_DIAGRAM } from '@/data/diagrams/sli-slo';
+import { LOAD_BALANCING_DIAGRAM } from '@/data/diagrams/load-balancing';
+import { RATE_LIMITING_DIAGRAM } from '@/data/diagrams/rate-limiting';
+import { SOLID_DIAGRAM } from '@/data/diagrams/solid-principles';
+import { DESIGN_PATTERNS_DIAGRAM } from '@/data/diagrams/design-patterns';
+import { CLEAN_HEXAGONAL_DIAGRAM } from '@/data/diagrams/clean-hexagonal';
+import { DDD_DIAGRAM } from '@/data/diagrams/ddd';
+import { INDEXING_DIAGRAM } from '@/data/diagrams/indexing';
+import { TRANSACTIONS_ISOLATION_DIAGRAM } from '@/data/diagrams/transactions-isolation';
+import { REPLICATION_DIAGRAM } from '@/data/diagrams/replication';
+import { SHARDING_DIAGRAM } from '@/data/diagrams/sharding';
+import { CACHING_DIAGRAM } from '@/data/diagrams/caching';
+import { CAP_PACELC_DIAGRAM } from '@/data/diagrams/cap-pacelc';
+import { CONSISTENCY_MODELS_DIAGRAM } from '@/data/diagrams/consistency-models';
+import { IDEMPOTENCY_DIAGRAM } from '@/data/diagrams/idempotency';
+import { CONSENSUS_DIAGRAM } from '@/data/diagrams/consensus';
+import { DISTRIBUTED_LOCKS_DIAGRAM } from '@/data/diagrams/distributed-locks';
+import { QUEUES_VS_LOGS_DIAGRAM } from '@/data/diagrams/queues-vs-logs';
+import { KAFKA_INTERNALS_DIAGRAM } from '@/data/diagrams/kafka-internals';
+import { DELIVERY_GUARANTEES_DIAGRAM } from '@/data/diagrams/delivery-guarantees';
+import { OUTBOX_PATTERN_DIAGRAM } from '@/data/diagrams/outbox-pattern';
+import { SAGA_DIAGRAM } from '@/data/diagrams/saga';
+import { CQRS_EVENT_SOURCING_DIAGRAM } from '@/data/diagrams/cqrs-event-sourcing';
+import { RETRIES_JITTER_DIAGRAM } from '@/data/diagrams/retries-jitter';
+import { CIRCUIT_BREAKER_DIAGRAM } from '@/data/diagrams/circuit-breaker';
+import { BULKHEAD_DIAGRAM } from '@/data/diagrams/bulkhead';
+import { OBSERVABILITY_DIAGRAM } from '@/data/diagrams/observability';
+import { OAUTH2_OIDC_DIAGRAM } from '@/data/diagrams/oauth2-oidc';
+import { JWT_SECURITY_DIAGRAM } from '@/data/diagrams/jwt-security';
+import { TLS_MTLS_DIAGRAM } from '@/data/diagrams/tls-mtls';
+import { API_SECURITY_DIAGRAM } from '@/data/diagrams/api-security';
+import { CASE_URL_SHORTENER_DIAGRAM } from '@/data/diagrams/case-url-shortener';
+import { CASE_CHAT_SYSTEM_DIAGRAM } from '@/data/diagrams/case-chat-system';
+import { CASE_NEWS_FEED_DIAGRAM } from '@/data/diagrams/case-news-feed';
+import { CASE_INSTANT_PAYMENTS_DIAGRAM } from '@/data/diagrams/case-instant-payments';
+import { CASE_MEDICAL_APPOINTMENTS_DIAGRAM } from '@/data/diagrams/case-medical-appointments';
+
+export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
+  'requirements-constraints': REQUIREMENTS_CONSTRAINTS_DIAGRAM,
+  'latency-throughput': LATENCY_THROUGHPUT_DIAGRAM,
+  estimation: ESTIMATION_DIAGRAM,
+  'sli-slo': SLI_SLO_DIAGRAM,
+  'load-balancing': LOAD_BALANCING_DIAGRAM,
+  'rate-limiting': RATE_LIMITING_DIAGRAM,
+  'solid-principles': SOLID_DIAGRAM,
+  'design-patterns': DESIGN_PATTERNS_DIAGRAM,
+  'clean-hexagonal': CLEAN_HEXAGONAL_DIAGRAM,
+  ddd: DDD_DIAGRAM,
+  indexing: INDEXING_DIAGRAM,
+  'transactions-isolation': TRANSACTIONS_ISOLATION_DIAGRAM,
+  replication: REPLICATION_DIAGRAM,
+  sharding: SHARDING_DIAGRAM,
+  caching: CACHING_DIAGRAM,
+  'cap-pacelc': CAP_PACELC_DIAGRAM,
+  'consistency-models': CONSISTENCY_MODELS_DIAGRAM,
+  idempotency: IDEMPOTENCY_DIAGRAM,
+  consensus: CONSENSUS_DIAGRAM,
+  'distributed-locks': DISTRIBUTED_LOCKS_DIAGRAM,
+  'queues-vs-logs': QUEUES_VS_LOGS_DIAGRAM,
+  'kafka-internals': KAFKA_INTERNALS_DIAGRAM,
+  'delivery-guarantees': DELIVERY_GUARANTEES_DIAGRAM,
+  'outbox-pattern': OUTBOX_PATTERN_DIAGRAM,
+  saga: SAGA_DIAGRAM,
+  'cqrs-event-sourcing': CQRS_EVENT_SOURCING_DIAGRAM,
+  'retries-jitter': RETRIES_JITTER_DIAGRAM,
+  'circuit-breaker': CIRCUIT_BREAKER_DIAGRAM,
+  bulkhead: BULKHEAD_DIAGRAM,
+  observability: OBSERVABILITY_DIAGRAM,
+  'oauth2-oidc': OAUTH2_OIDC_DIAGRAM,
+  'jwt-security': JWT_SECURITY_DIAGRAM,
+  'tls-mtls': TLS_MTLS_DIAGRAM,
+  'api-security': API_SECURITY_DIAGRAM,
+  'case-url-shortener': CASE_URL_SHORTENER_DIAGRAM,
+  'case-chat-system': CASE_CHAT_SYSTEM_DIAGRAM,
+  'case-news-feed': CASE_NEWS_FEED_DIAGRAM,
+  'case-instant-payments': CASE_INSTANT_PAYMENTS_DIAGRAM,
+  'case-medical-appointments': CASE_MEDICAL_APPOINTMENTS_DIAGRAM
+};
+
+export function getDiagramForLesson(slug: string): LessonDiagramSpec | undefined {
+  return DIAGRAM_REGISTRY[slug];
+}

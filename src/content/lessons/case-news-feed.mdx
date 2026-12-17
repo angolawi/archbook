@@ -1,0 +1,223 @@
+---
+slug: "case-news-feed"
+title: "Design a News Feed"
+subtitle: "Hybrid fan-out on write vs fan-out on read for celebrity accounts, Redis timelines, and ranking."
+moduleId: "case-studies"
+tradeoffs:
+  - approach: "Fan-out on Read (Pull)"
+    strengths: "Zero write amplification (1 DB insert per post), zero Redis timeline RAM cost, and instant support for celebrities with 40M+ followers."
+    weaknesses: "Every feed open runs an expensive multi-author IN() sort-merge across hundreds of followees — saturating database CPU and pushing read p95 past 2 seconds under peak load."
+    bestFor: "Small early-stage apps, infrequent readers, cold-start backfill for dormant users, or the celebrity half of a hybrid architecture."
+  - approach: "Fan-out on Write (Push)"
+    strengths: "Ultra-fast O(log N) feed reads (~12 ms p95) from pre-computed per-user Redis Sorted Sets with zero SQL JOINs on the hot read path."
+    weaknesses: "Catastrophic write amplification when mega-accounts post (40M Redis ZADDs choke Kafka workers for minutes) and high RAM cost if inactive users are not pruned."
+    bestFor: "Normal users below a follower threshold (e.g., < 50k followers) in read-heavy 100:1 social networks."
+  - approach: "Hybrid Fan-out (Push Normal + Pull Celebrity)"
+    strengths: "Combines 12–40 ms read latency for normal graphs with O(1) write cost for celebrities — eliminating Kafka write storms while keeping peak feed p95 well below 150 ms."
+    weaknesses: "More complex read path (k-way merge of pre-pushed Redis ZSET + followed celebrity buckets), threshold tuning for rising creators, and eventual consistency on unfollow/delete."
+    bestFor: "Production large-scale social feeds (Twitter/X, Instagram, LinkedIn, Threads) with power-law follower distributions."
+  - approach: "Cursor / Keyset Pagination vs Offset Pagination"
+    strengths: "Cursor pagination seeks directly to (score, post_id) in O(log N) with zero duplicate or skipped posts even when thousands of new items stream in at the top."
+    weaknesses: "Cannot jump directly to an arbitrary 'Page 47' and requires a deterministic tie-breaker (like a time-ordered Snowflake ID) to avoid dropping same-millisecond posts."
+    bestFor: "Infinite-scroll timelines, chat histories, activity streams, and any live-mutating feed where OFFSET drifts and burns O(N) scan cost."
+failureModes:
+  - name: "Celebrity Write Amplification Starving Kafka Fan-out Consumers"
+    symptom: "A single post from a 40M-follower celebrity queues 40 million Redis ZADD operations on the shared fan-out topic, pegging consumer lag at 10–15 minutes and delaying normal users' posts."
+    mitigation: "Flag accounts above a follower threshold (e.g., 50k followers) as pull-only celebrities so Kafka workers skip fan-out completely; write celebrity posts once into a small cached bucket and merge them on read."
+  - name: "Storing Full Post Payloads in Every Follower Cache Bloating RAM 10×"
+    symptom: "Fan-out workers copy full post JSON, captions, and image metadata into every follower's Redis timeline — exploding cluster memory by 10× and leaving edited captions stale across millions of keys."
+    mitigation: "Store only compact (post_id, score) pairs in Redis Sorted Sets capped to the latest 800 IDs via ZREMRANGEBYRANK, and hydrate full post bodies and author profiles on read using a single batched MGET."
+  - name: "Stale Deleted or Edited Posts Persisting in Pre-Computed Timelines"
+    symptom: "A user deletes an embarrassing post or blocks an author, yet followers still see the deleted item or ghost card in their pre-computed Redis feeds until it ages out."
+    mitigation: "Because timelines store IDs only, drop missing/tombstoned IDs automatically during MGET hydration, apply the viewer's mute/block set in the read-time filter, and emit async tombstone cleanup events for hard deletes."
+  - name: "Offset Pagination Producing Duplicate Posts Under Live Inserts"
+    symptom: "A reader scrolling page 1 receives 3 new posts at the top of their timeline; requesting OFFSET 20 shifts the window and repeats the last 3 posts from page 1 while deep OFFSET 5000 scans burn DB/Redis CPU."
+    mitigation: "Replace OFFSET with opaque keyset cursors (Redis ZREVRANGEBYSCORE with exclusive upper bound (cursorScore -inf or SQL WHERE post_id < :cursor LIMIT 20) anchored on monotonic Snowflake IDs."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — Hybrid Fan-out Kafka Worker & Cursor-Paginated Feed Merger"
+  language: "java"
+  summary: "Fan-out worker skips celebrity accounts and inactive followers (>30d), pushing only post IDs into capped Redis Sorted Sets (max 800), while the read service merges pre-pushed IDs with followed celebrity buckets using cursor pagination and batched MGET hydration."
+  code: |
+    package com.archbook.newsfeed;
+
+    import java.time.Duration;
+    import java.util.*;
+    import org.springframework.data.redis.core.StringRedisTemplate;
+    import org.springframework.data.redis.core.ZSetOperations.TypedTuple;
+    import org.springframework.kafka.annotation.KafkaListener;
+    import org.springframework.stereotype.Service;
+
+    record PostCreatedEvent(long postId, long authorId, long createdAtMs, boolean celebrity) {}
+    record PostView(long postId, long authorId, String text, long createdAtMs) {}
+    record FeedPage(List<PostView> items, Long nextCursorMs) {}
+
+    interface FollowGraphPort {
+        List<Long> findActiveFollowers(long authorId, Duration activeWithin);
+        List<Long> findFollowedCelebrities(long viewerId);
+        Set<Long> findMutedOrBlockedAuthors(long viewerId);
+    }
+
+    interface PostHydrationPort {
+        // Single batched MGET from Redis/PostCache; deleted posts are omitted cleanly
+        Map<Long, PostView> mgetPosts(Collection<Long> postIds);
+    }
+
+    @Service
+    public class HybridNewsFeedService {
+
+        private static final int TIMELINE_CAP = 800;
+        private static final Duration ACTIVE_WINDOW = Duration.ofDays(30);
+        private static final Duration TIMELINE_TTL = Duration.ofDays(30);
+
+        private final StringRedisTemplate redis;
+        private final FollowGraphPort graph;
+        private final PostHydrationPort hydration;
+
+        public HybridNewsFeedService(
+            StringRedisTemplate redis,
+            FollowGraphPort graph,
+            PostHydrationPort hydration
+        ) {
+            this.redis = redis;
+            this.graph = graph;
+            this.hydration = hydration;
+        }
+
+        // 1. WRITE PATH: Async Kafka fan-out for normal users; 1-write bucket for celebrities
+        @KafkaListener(topics = "posts.created", groupId = "feed-fanout-workers")
+        public void onPostCreated(PostCreatedEvent event) {
+            String postId = String.valueOf(event.postId());
+            double score = event.createdAtMs();
+
+            if (event.celebrity()) {
+                // O(1) write into celebrity outbox bucket — zero fan-out storm!
+                String celebKey = "celeb:posts:" + event.authorId();
+                redis.opsForZSet().add(celebKey, postId, score);
+                redis.opsForZSet().removeRange(celebKey, 0, -(TIMELINE_CAP + 1));
+                return;
+            }
+
+            // Skip followers inactive > 30 days to save ~60% Redis RAM
+            List<Long> activeFollowers = graph.findActiveFollowers(event.authorId(), ACTIVE_WINDOW);
+            for (Long followerId : activeFollowers) {
+                String feedKey = "feed:" + followerId;
+                redis.opsForZSet().add(feedKey, postId, score);
+                // Keep only the latest 800 post IDs per user (O(log N) trim)
+                redis.opsForZSet().removeRange(feedKey, 0, -(TIMELINE_CAP + 1));
+                redis.expire(feedKey, TIMELINE_TTL);
+            }
+        }
+
+        // 2. READ PATH: Merge pre-pushed Redis timeline + followed celebrity buckets with cursor
+        public FeedPage loadFeed(long viewerId, Long cursorMs, int pageSize) {
+            double maxScore = (cursorMs == null) ? Double.POSITIVE_INFINITY : (cursorMs - 1);
+            int candidateLimit = pageSize * 3; // Fetch extra headroom for deletes & mutes
+
+            // Pull pre-computed normal posts strictly older than cursor
+            Set<TypedTuple<String>> merged = new LinkedHashSet<>();
+            addRange("feed:" + viewerId, maxScore, candidateLimit, merged);
+
+            // Merge recent posts from followed celebrities on the fly
+            for (Long celebId : graph.findFollowedCelebrities(viewerId)) {
+                addRange("celeb:posts:" + celebId, maxScore, pageSize, merged);
+            }
+
+            // Sort merged candidates newest-first by score (timestamp / Snowflake)
+            List<TypedTuple<String>> sorted = merged.stream()
+                .filter(t -> t.getValue() != null && t.getScore() != null)
+                .sorted(Comparator.comparingDouble((TypedTuple<String> t) -> t.getScore()).reversed())
+                .limit(candidateLimit)
+                .toList();
+
+            List<Long> candidateIds = sorted.stream()
+                .map(t -> Long.parseLong(t.getValue()))
+                .toList();
+
+            // Hydrate post bodies in one batched MGET & filter mutes/blocks/deletes
+            Map<Long, PostView> postsById = hydration.mgetPosts(candidateIds);
+            Set<Long> blocked = graph.findMutedOrBlockedAuthors(viewerId);
+
+            List<PostView> pageItems = candidateIds.stream()
+                .map(postsById::get)
+                .filter(Objects::nonNull)
+                .filter(p -> !blocked.contains(p.authorId()))
+                .limit(pageSize)
+                .toList();
+
+            Long nextCursor = pageItems.isEmpty()
+                ? null
+                : pageItems.get(pageItems.size() - 1).createdAtMs();
+
+            return new FeedPage(pageItems, nextCursor);
+        }
+
+        private void addRange(
+            String key,
+            double maxScore,
+            int count,
+            Set<TypedTuple<String>> target
+        ) {
+            Set<TypedTuple<String>> tuples = redis.opsForZSet()
+                .reverseRangeByScoreWithScores(key, Double.NEGATIVE_INFINITY, maxScore, 0, count);
+            if (tuples != null) {
+                target.addAll(tuples);
+            }
+        }
+    }
+quiz:
+  - id: "feed-q1"
+    question: "Why does a 100M DAU news feed with a 100:1 read-to-write ratio abandon pure Fan-out on Read (Pull) for normal users, yet refuse pure Fan-out on Write (Push) for a 40M-follower celebrity?"
+    options:
+      - "Because Redis Sorted Sets cannot store more than 100 entries per key."
+      - "Because SQL databases forbid ORDER BY clauses on timestamp columns."
+      - "Because Kafka cannot deliver messages to more than one consumer group."
+      - "Because pure Pull melts the database running 300-author JOINs at 60k reads/s, while pure Push explodes a single celebrity post into 40M Redis writes that starve Kafka fan-out workers — making Hybrid Fan-out (push normal, pull celebrity) the optimal balance."
+    correctIndex: 3
+    explanation: "Fan-out on Read optimizes writes at the expense of brutal read-time sort-merges, whereas Fan-out on Write gives 12 ms reads but collapses under celebrity write amplification. Hybrid Fan-out pushes normal accounts (<50k followers) on write and merges small cached celebrity buckets on read."
+  - id: "feed-q2"
+    question: "When pre-computing per-user timelines in Redis Sorted Sets, what should each entry store and how should memory growth be bounded?"
+    options:
+      - "Embed the full post JSON, author avatar base64, and comments inside every follower's Sorted Set with no size limit."
+      - "Store only compact (post_id, score) pairs capped to the latest ~800 entries via ZREMRANGEBYRANK, skip inactive users (>30d), and hydrate full post bodies on read with a batched MGET."
+      - "Store the entire SQL table dump inside a single Redis String key shared by all 100M users."
+      - "Disable Redis persistence and evict every timeline entry after 5 seconds."
+    correctIndex: 1
+    explanation: "Storing only IDs keeps per-user timelines around ~19 KB instead of megabytes, prevents stale edits/deletes from lingering across millions of copies, and lets a single batched MGET hydrate the 20 visible posts cleanly."
+  - id: "feed-q3"
+    question: "A user scrolls page 1 of a live news feed while 3 new posts arrive at the top. What breaks if the API uses LIMIT 20 OFFSET 20, and how does Cursor / Keyset pagination fix it?"
+    options:
+      - "OFFSET 20 shifts down by 3 rows and repeats 3 posts the user already saw (and deep OFFSET 5000 scans thousands of rows); Cursor pagination seeks directly to items older than the last seen post_id/score (e.g., ZREVRANGEBYSCORE) in O(log N) with zero duplicates or skips."
+      - "OFFSET 20 automatically locks the Postgres table so no new posts can be published until the user closes the app."
+      - "Cursor pagination avoids duplicates by caching every user's entire feed inside browser cookies."
+      - "OFFSET 20 is always O(1) in both SQL and Redis, so it never degrades on deep pages."
+    correctIndex: 0
+    explanation: "OFFSET measures position from the moving head of the feed, so live inserts shift subsequent pages and create duplicates while deep offsets waste O(N) scans. Anchoring on the last seen cursor keeps every page exact and O(log N)."
+  - id: "feed-q4"
+    question: "How does a modern production news feed combine hybrid fan-out with ML ranking without breaching a < 150 ms p95 read SLO?"
+    options:
+      - "Score all 100 million posts in the database synchronously with a deep neural network on every feed refresh."
+      - "Run ML ranking inside the browser JavaScript thread after downloading the entire follow graph."
+      - "Assemble a bounded pool of ~200 recent candidate IDs (pre-pushed Redis timeline + followed celebrity buckets), strip muted/blocked/seen IDs, score only those 200 candidates in a fast ML Ranking Service (~25 ms budget with chronological fallback), and return the top 20."
+      - "Pre-compute a separate ML score for every (user, post) pair in the world every 10 seconds."
+    correctIndex: 2
+    explanation: "Bounding candidate generation to ~200 fresh IDs keeps ML feature fetch and inference inside ~25 ms, while a strict timeout with chronological fallback guarantees the feed stays responsive if the ranking service degrades."
+interviewQuestions:
+  - prompt: "What happens when a normal user suddenly goes viral and crosses your celebrity threshold (e.g., 50k → 2M followers), or when a user follows/unfollows a celebrity?"
+    strongAnswerHint: "Flip the author's `is_celebrity` flag dynamically once follower count crosses the threshold (with hysteresis, e.g., promote at 50k, demote at 40k, to avoid flapping). New posts immediately route to the celebrity outbox bucket while older pre-pushed IDs naturally age out of follower ZSETs and deduplicate by post_id during read-time merge. On celebrity unfollow, simply remove the celebrity ID from the viewer's followed-celebrity list — read-time merge stops pulling them instantly; on normal unfollow, either filter via the follow/mute set on read or asynchronously purge their IDs."
+  - prompt: "How do you handle a deleted post or a user who edits a post caption when you have already fanned out post_ids to 10,000 followers' Redis timelines?"
+    strongAnswerHint: "Because Redis timelines store ONLY (post_id, score) and never post bodies, edits are automatically fresh on the very next read via batched MGET from the Post Cache (invalidated once on edit). For deletes, remove/tombstone the post in the Post Cache and DB: during MGET hydration, missing or tombstoned IDs are silently dropped (fetch 25–30 candidate IDs to still fill a 20-item page), while an optional low-priority async cleaner can ZREM the deleted ID."
+  - prompt: "Your Redis timeline cluster memory bill is climbing fast as total signups reach 300M, even though DAU is 100M. How do you cut timeline RAM by 60%+ without hurting active users' p95 latency?"
+    strongAnswerHint: "Apply three levers together: (1) store IDs + 8-byte timestamps only, capped at 800 entries per user via ZREMRANGEBYRANK; (2) check an active-user filter (last_seen < 30 days) inside Kafka fan-out workers and attach a 30-day TTL to timeline keys so dormant accounts consume zero RAM; (3) when a dormant user returns, run a one-time on-demand pull backfill from the Post/Graph DB to warm their Redis ZSET."
+furtherReading:
+  - title: "Redis Docs — Sorted Sets (ZSET)"
+    url: "https://redis.io/docs/latest/develop/data-types/sorted-sets/"
+    note: "Official reference for ZADD, ZREVRANGE, ZREVRANGEBYSCORE, and ZREMRANGEBYRANK — the core O(log N) primitives powering pre-computed timelines and cursor pagination."
+  - title: "Use The Index, Luke — We Need Tooling, Not OFFSET (Keyset Pagination)"
+    url: "https://use-the-index-luke.com/no-offset"
+    note: "Deep dive into why OFFSET causes page drift and O(N) scan overhead on live datasets, and how keyset/cursor pagination stays O(log N)."
+  - title: "Apache Kafka — Streams & Event-Driven Processing Documentation"
+    url: "https://kafka.apache.org/documentation/streams/"
+    note: "Architecture guide for building decoupled, partitioned async fan-out pipelines that absorb write spikes without blocking the posting API."
+---
+
+A scalable news feed turns a 100:1 read/write problem into a hybrid push-and-pull pipeline: pre-compute ID-only timelines for normal graphs, merge celebrity buckets on read, rank 200 candidates down to 20, and paginate with stable cursors.

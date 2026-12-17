@@ -1,0 +1,26 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ReviewDeck, { type ReviewQuestionItem } from '@/components/ReviewDeck';
+
+const lessonEntries = await getCollection('lessons');
+const questions: ReviewQuestionItem[] = lessonEntries.flatMap((entry) =>
+  entry.data.quiz.map((q) => ({
+    id: q.id,
+    lessonSlug: entry.data.slug,
+    lessonTitle: entry.data.title,
+    question: q.question,
+    options: q.options,
+    correctIndex: q.correctIndex,
+    explanation: q.explanation
+  }))
+);
+---
+
+<BaseLayout
+  title="Spaced Repetition Review · Archbook"
+  description="Resurface missed system design quiz questions with spaced repetition."
+  activeNav="review"
+>
+  <ReviewDeck client:load questions={questions} />
+</BaseLayout>

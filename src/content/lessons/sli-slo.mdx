@@ -1,0 +1,96 @@
+---
+slug: "sli-slo"
+title: "SLIs, SLOs & Error Budgets"
+subtitle: "Measure reliability the way users experience it and pace releases with error budgets."
+moduleId: "foundations"
+tradeoffs:
+  - approach: "99.9% SLO vs 99.99% SLO"
+    strengths: "99.9% allows 43 min/mo budget — fast deploys, single-region multi-AZ simplicity."
+    weaknesses: "99.99% (4.3 min/mo) demands automated multi-region failover, zero-downtime schema changes, and strict change freezes."
+    bestFor: "Reserve 99.99%+ strictly for core payment rails, auth gateways, and control planes."
+  - approach: "Burn-Rate Alerting vs Raw Threshold Alerting"
+    strengths: "Multi-window burn rates page only on user-visible SLO threats, eliminating 3 AM noise."
+    weaknesses: "Needs well-defined SLIs and sufficient request volume to avoid low-traffic false positives."
+    bestFor: "Production on-call rotations across customer-facing microservices."
+failureModes:
+  - name: "Impossible SLO Exceeding Serial Dependencies"
+    symptom: "Product commits to a 99.95% SLA while synchronously calling three 99.9% external APIs (composite max = 99.7%)."
+    mitigation: "Calculate composite availability upfront, demote non-critical dependencies to async/cached fallbacks, or add redundant providers."
+  - name: "Counting 4xx Client Errors as Server Failures"
+    symptom: "A mobile bug sends invalid payloads (HTTP 400), falsely burning 100% of the server’s error budget and paging backend on-call."
+    mitigation: "Classify 5xx and timeouts as server failures in availability SLIs; track 4xx spikes separately as client quality signals."
+codeExample:
+  title: "Spring Boot 3 + Micrometer — User-Centric Good/Valid SLI Counter"
+  language: "java"
+  summary: "Tags HTTP requests into good vs bad SLI buckets (excluding 4xx client errors) so Prometheus can evaluate multi-window burn rates directly."
+  code: |
+    package com.archbook.observability;
+
+    import io.micrometer.core.instrument.Counter;
+    import io.micrometer.core.instrument.MeterRegistry;
+    import org.springframework.stereotype.Component;
+
+    @Component
+    public class CheckoutSliRecorder {
+
+        private static final long LATENCY_SLO_MS = 300;
+        private final MeterRegistry registry;
+
+        public CheckoutSliRecorder(MeterRegistry registry) {
+            this.registry = registry;
+        }
+
+        // Good event: non-5xx AND completed within the 300 ms latency SLO
+        public void recordOutcome(int httpStatus, long durationMs) {
+            boolean isServerError = httpStatus >= 500;
+            boolean isGood = !isServerError && durationMs <= LATENCY_SLO_MS;
+
+            Counter.builder("sli.checkout.requests")
+                .tag("outcome", isGood ? "good" : "bad")
+                .register(registry)
+                .increment();
+        }
+    }
+quiz:
+  - id: "slo-q1"
+    question: "A payment API promises a 99.9% monthly availability SLO (30-day window = 43,200 minutes). How much monthly error budget does that provide?"
+    options:
+      - "43.2 minutes (0.1% of 43,200 minutes)."
+      - "4.3 minutes."
+      - "7.2 hours."
+      - "21.6 minutes."
+    correctIndex: 0
+    explanation: "0.1% of 43,200 minutes = 43.2 minutes. Moving to 99.99% cuts that budget by 10× to just 4.32 minutes."
+  - id: "slo-q2"
+    question: "Your checkout service synchronously calls four independent microservices, each with a 99.9% availability SLO. What is the approximate composite availability if all four are hard dependencies?"
+    options:
+      - "~99.6% (0.999^4 ≈ 0.996)."
+      - "99.9% (the weakest link)."
+      - "99.99% (errors average out)."
+      - "99.975%."
+    correctIndex: 0
+    explanation: "Serial dependencies multiply: 0.999^4 ≈ 99.60%. To exceed 99.9%, you must remove non-critical calls from the synchronous path or add redundant fallbacks."
+  - id: "slo-q3"
+    question: "Why do SRE teams prefer multi-window burn-rate alerts over 'CPU > 80%' alerts for paging on-call engineers?"
+    options:
+      - "Burn-rate alerts page only when user-facing errors or latency are consuming the error budget quickly, ignoring harmless resource spikes."
+      - "CPU metrics cannot be collected from JVM containers."
+      - "Burn-rate alerts automatically roll back broken database migrations."
+      - "SLO alerts never require monitoring instrumentation."
+    correctIndex: 0
+    explanation: "High CPU with fast, error-free responses is a capacity planning signal, not a 3 AM emergency. Burn-rate alerting aligns pages directly with user impact."
+interviewQuestions:
+  - prompt: "How would you design SLIs for an asynchronous Kafka consumer pipeline that settles payments?"
+    strongAnswerHint: "Combine freshness (% of events processed within N seconds of event timestamp), correctness (% settled without DLQ/reconciliation mismatch), and end-to-end durability."
+  - prompt: "What happens when a team exhausts 100% of its monthly error budget?"
+    strongAnswerHint: "Freeze non-emergency feature launches and dedicate engineering capacity to reliability work (postmortem action items, automated canary rollbacks, load testing) until budget recovers."
+furtherReading:
+  - title: "Google SRE Book — Service Level Objectives"
+    url: "https://sre.google/sre-book/service-level-objectives/"
+    note: "Foundational chapter distinguishing SLIs, SLOs, and SLAs with real production examples."
+  - title: "Google SRE Workbook — Implementing SLOs & Burn-Rate Alerting"
+    url: "https://sre.google/workbook/implementing-slos/"
+    note: "Practical equations for multi-window, multi-burn-rate alerting policies."
+---
+
+Reliability is an engineering trade-off against delivery velocity. Clear SLIs, realistic SLOs, and error budgets turn emotional uptime debates into objective engineering decisions.

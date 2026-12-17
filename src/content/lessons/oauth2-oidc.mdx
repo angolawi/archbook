@@ -1,0 +1,197 @@
+---
+slug: "oauth2-oidc"
+title: "OAuth 2.0 & OIDC Flows"
+subtitle: "Authorization Code + PKCE, client credentials for service-to-service calls, and token boundaries."
+moduleId: "security"
+tradeoffs:
+  - approach: "Authorization Code + PKCE (SPA / Mobile)"
+    strengths: "Standard OAuth 2.1 interactive flow for public clients; binds the authorization code to a per-login SHA-256 verifier without embedding any client_secret in JS bundles or mobile binaries."
+    weaknesses: "In pure browser SPAs, tokens still live in JavaScript memory (and refresh tokens need short TTLs + sender-constrained rotation), so an XSS bug can still exfiltrate active tokens."
+    bestFor: "Native iOS/Android apps, CLI tools, desktop clients, and standard SPAs with strong CSP/XSS hygiene and short-lived access tokens."
+  - approach: "BFF + HttpOnly Session Cookie"
+    strengths: "Keeps OAuth Access Tokens, Refresh Tokens, and client_secret strictly server-side; browser holds only an HttpOnly, Secure, SameSite=Lax cookie invisible to JavaScript XSS."
+    weaknesses: "Adds a stateful or Redis-backed BFF hop to operate and scale, requires CSRF defenses on state-changing routes, and adds ~2–5 ms proxy latency."
+    bestFor: "Banking, healthcare, fintech, and high-assurance enterprise SPAs where browser token exfiltration is unacceptable."
+  - approach: "Client Credentials (M2M)"
+    strengths: "Zero user interaction or browser redirects; clean machine-to-machine authentication with narrow scopes (e.g., billing:write), short JWT TTLs, and automatic token caching."
+    weaknesses: "Carries no end-user identity or consent context (must never impersonate an arbitrary user without Token Exchange / explicit delegation auditing)."
+    bestFor: "Background workers (Zeebe/Kafka consumers), cron jobs, and internal microservice-to-microservice API calls."
+  - approach: "Deprecated Implicit / ROPC Grants"
+    strengths: "Historically required fewer round trips before browsers supported CORS and PKCE cleanly."
+    weaknesses: "Implicit leaks raw access tokens in URL #fragments, history, and referrers; Resource Owner Password Credentials (ROPC) exposes raw user passwords directly to client apps and breaks MFA/SSO. Both are removed in OAuth 2.1."
+    bestFor: "None — migrate all legacy integrations to Authorization Code + PKCE, BFF, or Client Credentials."
+failureModes:
+  - name: "Accepting an OIDC ID Token as an API Access Token"
+    symptom: "A SPA sends the OIDC id_token in Authorization: Bearer <id_token> to a backend API; because the API only checks the IdP's JWKS signature and ignores aud and scope, it grants access to tokens meant for login rather than that API (confused deputy)."
+    mitigation: "Configure every Resource Server to strictly validate the aud claim against its own API identifier and enforce explicit scopes/authorities (e.g., SCOPE_payments:write); keep ID Tokens strictly inside the Client App for authentication."
+  - name: "Open Redirect / Wildcard redirect_uri Allowing Code Exfiltration"
+    symptom: "The Authorization Server permits wildcard redirect_uri patterns (https://*.example.com/*) or partial prefix matches; an attacker chains an open redirect on a marketing subdomain to capture ?code= and exfiltrate it to their own server."
+    mitigation: "Require exact string-matching redirect_uri registration on the Authorization Server (no wildcards or open path prefixes), enforce PKCE S256 for every client, and reject plain code_challenge_method."
+  - name: "Storing Long-Lived Access/Refresh Tokens in localStorage Vulnerable to XSS"
+    symptom: "A single compromised npm analytics dependency or DOM XSS vector reads localStorage.getItem('refresh_token') and silently mints fresh tokens for weeks from outside the user's browser."
+    mitigation: "Never store OAuth tokens in localStorage or sessionStorage; for sensitive SPAs adopt the BFF pattern with HttpOnly, Secure, SameSite=Lax cookies, or keep access tokens strictly in ephemeral memory with rotating refresh tokens."
+  - name: "Missing state / nonce Validation Enabling Login CSRF or Replay"
+    symptom: "A client skips verifying the OAuth state parameter or the OIDC ID Token nonce claim; an attacker forces a victim's browser to complete login into the attacker's account (login CSRF) or replays a captured ID Token across sessions."
+    mitigation: "Generate a cryptographically random, single-use state and nonce bound to the user's pre-login session cookie, verify exact equality on callback, and enforce strict PKCE binding."
+codeExample:
+  title: "Spring Boot 3 / Spring Security 6 — OAuth2 Resource Server (Scope + Strict Audience) & M2M Client Credentials RestClient"
+  language: "java"
+  summary: "Hardens a Payments Resource Server by validating both JWT audience (rejecting OIDC ID tokens) and SCOPE_payments:write, while wiring an OAuth2AuthorizedClientManager into RestClient for automatic cached M2M calls to the Billing API."
+  code: |
+    package com.archbook.security;
+
+    import java.util.List;
+    import org.springframework.beans.factory.annotation.Value;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.context.annotation.Configuration;
+    import org.springframework.http.HttpMethod;
+    import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+    import org.springframework.security.config.http.SessionCreationPolicy;
+    import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
+    import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
+    import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder;
+    import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
+    import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+    import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
+    import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+    import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+    import org.springframework.security.oauth2.jwt.Jwt;
+    import org.springframework.security.oauth2.jwt.JwtClaimNames;
+    import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+    import org.springframework.security.oauth2.jwt.JwtDecoder;
+    import org.springframework.security.oauth2.jwt.JwtDecoders;
+    import org.springframework.security.oauth2.jwt.JwtValidators;
+    import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+    import org.springframework.security.web.SecurityFilterChain;
+    import org.springframework.web.client.RestClient;
+
+    @Configuration
+    public class OAuth2SecurityConfig {
+
+        // 1. Resource Server: enforce least-privilege scope + strict audience check
+        @Bean
+        SecurityFilterChain resourceServerChain(HttpSecurity http) throws Exception {
+            return http
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                    .requestMatchers(HttpMethod.POST, "/api/v1/payments/**")
+                        .hasAuthority("SCOPE_payments:write")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/payments/**")
+                        .hasAuthority("SCOPE_payments:read")
+                    .anyRequest().authenticated()
+                )
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> {}))
+                .build();
+        }
+
+        // Reject OIDC ID Tokens (aud=client_id) or tokens issued for other APIs!
+        @Bean
+        JwtDecoder jwtDecoder(
+            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuerUri,
+            @Value("${app.security.expected-audience:api://payments}") String expectedAudience
+        ) {
+            NimbusJwtDecoder decoder = JwtDecoders.fromIssuerLocation(issuerUri);
+
+            OAuth2TokenValidator<Jwt> withIssuer = JwtValidators.createDefaultWithIssuer(issuerUri);
+            OAuth2TokenValidator<Jwt> withAudience = new JwtClaimValidator<List<String>>(
+                JwtClaimNames.AUD,
+                aud -> aud != null && aud.contains(expectedAudience)
+            );
+
+            decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(withIssuer, withAudience));
+            return decoder;
+        }
+
+        // 2. M2M Client Credentials manager (caches JWT & refreshes before exp)
+        @Bean
+        OAuth2AuthorizedClientManager m2mAuthorizedClientManager(
+            ClientRegistrationRepository registrations,
+            OAuth2AuthorizedClientService clientService
+        ) {
+            var provider = OAuth2AuthorizedClientProviderBuilder.builder()
+                .clientCredentials()
+                .build();
+
+            var manager = new AuthorizedClientServiceOAuth2AuthorizedClientManager(
+                registrations, clientService
+            );
+            manager.setAuthorizedClientProvider(provider);
+            return manager;
+        }
+
+        // RestClient wired for background Zeebe worker -> Billing API (scope: billing:write)
+        @Bean
+        RestClient billingRestClient(
+            RestClient.Builder builder,
+            OAuth2AuthorizedClientManager m2mManager,
+            @Value("${app.billing.base-url}") String billingBaseUrl
+        ) {
+            var oauth2Interceptor = new OAuth2ClientHttpRequestInterceptor(m2mManager);
+            oauth2Interceptor.setClientRegistrationIdResolver(request -> "billing-m2m");
+
+            return builder
+                .baseUrl(billingBaseUrl)
+                .requestInterceptor(oauth2Interceptor)
+                .build();
+        }
+    }
+quiz:
+  - id: "oa-q1"
+    question: "A native mobile app cannot safely embed a client_secret. How does PKCE (RFC 7636) stop a malicious app on the same device from redeeming an intercepted authorization code?"
+    options:
+      - "PKCE encrypts the user's password inside the URL #fragment so no redirect is needed."
+      - "The legitimate app sends code_challenge = BASE64URL(SHA256(code_verifier)) to /authorize and keeps the random code_verifier in memory; when redeeming ?code at /token, the attacker cannot supply the matching code_verifier, so the Authorization Server rejects the exchange with HTTP 400."
+      - "PKCE forces the mobile app to store a static 256-bit client_secret inside the APK manifest."
+      - "PKCE disables HTTPS redirects and exchanges tokens directly over DNS TXT records."
+    correctIndex: 1
+    explanation: "PKCE creates a dynamic, per-login cryptographic secret (code_verifier) whose one-way SHA-256 hash (code_challenge) is bound to the authorization code at /authorize. An attacker who steals ?code from a hijacked redirect URI cannot invert SHA-256 to recover code_verifier."
+  - id: "oa-q2"
+    question: "A frontend engineer configures an SPA to send the OIDC ID Token in Authorization: Bearer <id_token> when calling the Payments microservice. Why is this a serious design flaw, and how should the Resource Server defend against it?"
+    options:
+      - "ID Tokens are always unsigned plaintext JSON, so HTTPS automatically drops them."
+      - "OAuth 2.0 forbids JWTs for API authorization, requiring XML SAML assertions on every REST call."
+      - "It is completely safe because ID Tokens and Access Tokens share the exact same audience and purpose."
+      - "An ID Token proves authentication to the Client App (aud = client_id) and carries no API authorization scopes; the Resource Server must strictly validate aud (e.g., api://payments) and required scopes (SCOPE_payments:write) so ID Tokens are rejected with HTTP 401."
+    correctIndex: 3
+    explanation: "OIDC ID Tokens are strictly for authenticating the user to the Client App, whereas OAuth 2.0 Access Tokens authorize calls to specific Resource APIs. Validating the aud claim and scopes prevents confused-deputy misuse of ID Tokens."
+  - id: "oa-q3"
+    question: "A background Zeebe workflow worker needs to call the internal Billing API with billing:write permission when no human user is logged in. Which OAuth 2.0 grant type fits this requirement?"
+    options:
+      - "Client Credentials grant (grant_type=client_credentials), authenticating the worker service directly to /token for a narrowly scoped, short-lived M2M access token."
+      - "Implicit Grant (response_type=token) using a headless Chrome browser inside the worker."
+      - "Resource Owner Password Credentials (ROPC) sharing a team member's personal email and password."
+      - "Authorization Code + PKCE with an interactive consent popup on every workflow job."
+    correctIndex: 0
+    explanation: "Machine-to-machine communication with no end-user present is the textbook use case for grant_type=client_credentials, issuing a narrowly scoped, short-lived access token cached by the worker until just before expiry."
+  - id: "oa-q4"
+    question: "Your fintech SPA already uses Authorization Code + PKCE, yet a security audit flags that a single third-party script XSS vulnerability could exfiltrate active Access and Refresh Tokens from browser memory/storage. What architecture closes this gap?"
+    options:
+      - "Switch back to the legacy Implicit Grant so tokens stay inside the browser URL bar instead of memory."
+      - "Move the Refresh Token into localStorage and obfuscate it with Base64 encoding."
+      - "Introduce a Backend-for-Frontend (BFF) that performs OAuth server-side, stores tokens in an encrypted server session vault, and authenticates the browser using an HttpOnly, Secure, SameSite=Lax cookie."
+      - "Disable PKCE and embed the IdP's private signing key inside the React bundle."
+    correctIndex: 2
+    explanation: "PKCE protects the authorization code exchange, not post-login token storage inside JavaScript. A BFF keeps all OAuth tokens off the browser entirely while issuing an HttpOnly session cookie that JavaScript cannot read."
+interviewQuestions:
+  - prompt: "Walk through Authorization Code + PKCE end to end, and explain why OAuth 2.1 requires PKCE even for confidential server-side web apps."
+    strongAnswerHint: "Trace: (1) Client generates random code_verifier + S256 code_challenge + state/nonce; (2) Browser redirects to /authorize with code_challenge; (3) User logs in & consents at IdP, which redirects back with single-use ?code + state; (4) Client verifies state and POSTs code + code_verifier (+ client_secret if confidential) to /token over TLS; (5) IdP checks SHA256(verifier) == challenge and returns tokens. Confidential clients still benefit from PKCE because it defeats authorization code injection attacks where an attacker tricks a victim's session into redeeming the attacker's code."
+  - prompt: "When designing a high-security banking SPA vs a public developer portal SPA, how do you decide between in-browser Auth Code + PKCE and a Backend-for-Frontend (BFF)?"
+    strongAnswerHint: "Compare threat model and operational cost: in-browser Auth Code + PKCE is simpler and stateless, suitable when tokens stay strictly in memory with short TTLs and strict CSP. For banking/healthcare where any XSS token exfiltration (and offline replay from outside the browser) is unacceptable, place a BFF to keep Access/Refresh tokens server-side behind an HttpOnly, Secure, SameSite=Lax cookie, paired with CSRF protection (SameSite + custom header or CSRF token) and horizontally scaled Redis session storage."
+  - prompt: "How do you cleanly separate Authentication (OIDC) from Authorization (OAuth 2.0) in a Spring Boot microservice mesh with both user-facing APIs and asynchronous Kafka/Zeebe workers?"
+    strongAnswerHint: "At the edge/client, validate OIDC ID Tokens (iss, aud=client_id, exp, nonce) purely to establish user identity/session — never forward ID Tokens downstream. Downstream Resource Servers accept only OAuth Access Tokens validated against JWKS, strict iss, service-specific aud, and fine-grained scopes/claims (SCOPE_orders:write). For async workers without an active user session, use Client Credentials (grant_type=client_credentials) with service-specific narrow scopes, or RFC 8693 Token Exchange when user-delegated auditing must survive across service hops."
+furtherReading:
+  - title: "IETF RFC 6749 — The OAuth 2.0 Authorization Framework"
+    url: "https://datatracker.ietf.org/doc/html/rfc6749"
+    note: "The foundational OAuth 2.0 specification defining the four roles, Authorization Code flow, Client Credentials grant, and bearer scope delegation."
+  - title: "IETF RFC 7636 — Proof Key for Code Exchange (PKCE)"
+    url: "https://datatracker.ietf.org/doc/html/rfc7636"
+    note: "The official PKCE specification detailing code_verifier generation, S256 code_challenge derivation, and mitigation of authorization code interception."
+  - title: "OpenID Connect Core 1.0 Specification"
+    url: "https://openid.net/specs/openid-connect-core-1_0.html"
+    note: "Authoritative reference for OIDC authentication layered on OAuth 2.0, including ID Token claims (sub, aud, nonce), UserInfo, and validation rules."
+  - title: "Spring Security Reference — OAuth 2.0 (Resource Server & Client)"
+    url: "https://docs.spring.io/spring-security/reference/servlet/oauth2/index.html"
+    note: "Official Spring Security 6 guide covering JWT Resource Server audience/scope validation, OAuth2AuthorizedClientManager, and RestClient integration."
+---
+
+OAuth 2.0 delegates scoped API authorization while OpenID Connect layers verifiable user authentication on top — pairing Authorization Code + PKCE, strict token boundaries, Client Credentials for M2M, and BFF cookies for sensitive SPAs eliminates the classic credential and token-leak failure modes.

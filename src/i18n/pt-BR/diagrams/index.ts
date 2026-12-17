@@ -1,0 +1,82 @@
+import type { DiagramTranslationOverlay } from '@/i18n/types';
+import { overlay as requirementsConstraints } from './requirements-constraints';
+import { overlay as latencyThroughput } from './latency-throughput';
+import { overlay as estimation } from './estimation';
+import { overlay as sliSlo } from './sli-slo';
+import { overlay as loadBalancing } from './load-balancing';
+import { overlay as rateLimiting } from './rate-limiting';
+import { overlay as solidPrinciples } from './solid-principles';
+import { overlay as designPatterns } from './design-patterns';
+import { overlay as cleanHexagonal } from './clean-hexagonal';
+import { overlay as ddd } from './ddd';
+import { overlay as indexing } from './indexing';
+import { overlay as transactionsIsolation } from './transactions-isolation';
+import { overlay as replication } from './replication';
+import { overlay as sharding } from './sharding';
+import { overlay as caching } from './caching';
+import { overlay as capPacelc } from './cap-pacelc';
+import { overlay as consistencyModels } from './consistency-models';
+import { overlay as idempotency } from './idempotency';
+import { overlay as consensus } from './consensus';
+import { overlay as distributedLocks } from './distributed-locks';
+import { overlay as queuesVsLogs } from './queues-vs-logs';
+import { overlay as kafkaInternals } from './kafka-internals';
+import { overlay as deliveryGuarantees } from './delivery-guarantees';
+import { overlay as outboxPattern } from './outbox-pattern';
+import { overlay as saga } from './saga';
+import { overlay as cqrsEventSourcing } from './cqrs-event-sourcing';
+import { overlay as retriesJitter } from './retries-jitter';
+import { overlay as circuitBreaker } from './circuit-breaker';
+import { overlay as bulkhead } from './bulkhead';
+import { overlay as observability } from './observability';
+import { overlay as oauth2Oidc } from './oauth2-oidc';
+import { overlay as jwtSecurity } from './jwt-security';
+import { overlay as tlsMtls } from './tls-mtls';
+import { overlay as apiSecurity } from './api-security';
+import { overlay as caseUrlShortener } from './case-url-shortener';
+import { overlay as caseChatSystem } from './case-chat-system';
+import { overlay as caseNewsFeed } from './case-news-feed';
+import { overlay as caseInstantPayments } from './case-instant-payments';
+import { overlay as caseMedicalAppointments } from './case-medical-appointments';
+
+export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
+  'requirements-constraints': requirementsConstraints,
+  'latency-throughput': latencyThroughput,
+  estimation,
+  'sli-slo': sliSlo,
+  'load-balancing': loadBalancing,
+  'rate-limiting': rateLimiting,
+  'solid-principles': solidPrinciples,
+  'design-patterns': designPatterns,
+  'clean-hexagonal': cleanHexagonal,
+  ddd,
+  indexing,
+  'transactions-isolation': transactionsIsolation,
+  replication,
+  sharding,
+  caching,
+  'cap-pacelc': capPacelc,
+  'consistency-models': consistencyModels,
+  idempotency,
+  consensus,
+  'distributed-locks': distributedLocks,
+  'queues-vs-logs': queuesVsLogs,
+  'kafka-internals': kafkaInternals,
+  'delivery-guarantees': deliveryGuarantees,
+  'outbox-pattern': outboxPattern,
+  saga,
+  'cqrs-event-sourcing': cqrsEventSourcing,
+  'retries-jitter': retriesJitter,
+  'circuit-breaker': circuitBreaker,
+  bulkhead,
+  observability,
+  'oauth2-oidc': oauth2Oidc,
+  'jwt-security': jwtSecurity,
+  'tls-mtls': tlsMtls,
+  'api-security': apiSecurity,
+  'case-url-shortener': caseUrlShortener,
+  'case-chat-system': caseChatSystem,
+  'case-news-feed': caseNewsFeed,
+  'case-instant-payments': caseInstantPayments,
+  'case-medical-appointments': caseMedicalAppointments
+};

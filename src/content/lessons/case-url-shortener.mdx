@@ -1,0 +1,243 @@
+---
+slug: "case-url-shortener"
+title: "Design a URL Shortener"
+subtitle: "Read-heavy redirect architecture, collision-free ID encoding, Redis hot-key caching, and analytics."
+moduleId: "case-studies"
+tradeoffs:
+  - approach: "Range Block Allocator + Base62"
+    strengths: "Mathematically zero collisions, zero cross-pod locking, ~100 ns local RAM allocation (1 DB sequence call per 10,000 links), and opaque URLs when paired with a reversible Feistel/bit-permutation."
+    weaknesses: "Restarting or crashing a pod discards the unused tail of its current 10,000-ID block, creating harmless numeric gaps in the 3.52-trillion keyspace."
+    bestFor: "High-throughput production URL shorteners, ticket services, and any multi-pod write path needing short, unpredictable, collision-free keys."
+  - approach: "Hash Truncation + Collision Retry"
+    strengths: "Stateless across pods with no range allocator service to run, and naturally deduplicates identical long URLs if business rules want one shared short code."
+    weaknesses: "Truncating MD5/SHA-256 to 7 Base62 chars invites birthday-paradox collisions, forcing read-before-write DB probes or UNIQUE-constraint salt retry loops on every create."
+    bestFor: "Content-addressed deduplication workflows or small tools where occasional write retries and extra DB index lookups are acceptable."
+  - approach: "HTTP 301 vs HTTP 302 Redirect"
+    strengths: "HTTP 301 Moved Permanently shifts repeat clicks into browser/CDN caches for minimal origin cost; HTTP 302 Found routes every click through your edge for exact analytics, A/B routing, and instant revocation."
+    weaknesses: "301 blinds your analytics pipeline to repeat clicks and makes broken or malicious destinations nearly impossible to un-cache; 302 keeps full redirect QPS on your Redis/edge tier."
+    bestFor: "Use 302 Found (or 307) as the default for tracked, editable, or campaign links; reserve 301 strictly for static, immutable links where bandwidth savings beat analytics."
+  - approach: "Sync Click Counter vs Kafka Async Aggregation"
+    strengths: "Sync UPDATE gives instant read-your-writes counters; Kafka async emission keeps redirects at ~4 ms and folds 250k raw clicks into one batched DB/ClickHouse write per 10 s window."
+    weaknesses: "Sync UPDATE causes catastrophic single-row lock contention on viral links; Kafka async introduces a few seconds of dashboard lag and requires stream consumer operations."
+    bestFor: "Always use Kafka async aggregation for production click tracking; keep synchronous DB counters only for low-QPS internal admin tools."
+failureModes:
+  - name: "Hot-Key Row Lock Contention From Synchronous clicks + 1"
+    symptom: "A single viral short code receives 25,000 clicks/sec while the redirect handler executes UPDATE urls SET clicks = clicks + 1 — Postgres serializes every transaction on one row lock, exhausting HikariCP pools and spiking redirect p95 above 750 ms."
+    mitigation: "Never mutate Postgres synchronously inside GET /{code}. Return HTTP 302 immediately from Redis and emit a non-blocking ClickEvent to Kafka so a stream aggregator flushes batched increments every 5–10 seconds."
+  - name: "Cache Penetration From Random 7-Char Bot Enumeration"
+    symptom: "Scrapers send 15,000 req/s for random nonexistent codes (/x9zQ1pA). Every probe misses Redis and falls through to Postgres, driving DB CPU to 95%+ with empty SELECT queries."
+    mitigation: "Place an in-memory/Redis Bloom Filter (or short-TTL negative cache entries like NOT_FOUND for 60 s) plus a per-IP Redis Token-Bucket rate limiter at the redirect edge to reject invalid probes in < 1 ms."
+  - name: "Sequential Predictable Codes Exposing Growth Metrics & Private Links"
+    symptom: "Encoding a raw Postgres SERIAL counter (/b, /c, /d) lets competitors subtract two codes created 24 hours apart to calculate exact daily link volume — and lets attackers iterate sequentially through unlisted private URLs."
+    mitigation: "Keep a Hi-Lo range allocator for collision-free uniqueness, but scramble each 42-bit integer through a secret-keyed reversible Feistel cipher or bit-permutation before Base62 encoding so codes look random while remaining bijective."
+  - name: "Permanent 301 Caching Making Broken/Malicious Links Impossible to Revoke"
+    symptom: "A user shortens a phishing destination or typo URL served with HTTP 301 — even after moderation disables the link in Postgres and purges Redis, browsers that already clicked keep redirecting straight to the malicious page indefinitely."
+    mitigation: "Serve HTTP 302 Found (with Cache-Control: private, no-store or a short max-age like 60 s on safe links) so moderation takedowns, destination edits, and malware blocks take effect globally within seconds."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — Hi-Lo Base62 ShortCodeAllocator + Cached 302 RedirectController with Async Kafka Clicks"
+  language: "java"
+  summary: "Leases 10,000-ID blocks from a Postgres sequence into local pod memory, scrambles IDs with a reversible Feistel permutation before Base62 encoding, serves HTTP 302 redirects via Redis cache-aside, and emits non-blocking ClickEvents to Kafka."
+  code: |
+    package com.archbook.shortener;
+
+    import java.net.URI;
+    import java.time.Duration;
+    import java.time.Instant;
+    import java.util.Optional;
+    import java.util.concurrent.atomic.AtomicLong;
+    import org.springframework.data.redis.core.StringRedisTemplate;
+    import org.springframework.http.HttpHeaders;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.jdbc.core.JdbcTemplate;
+    import org.springframework.kafka.core.KafkaTemplate;
+    import org.springframework.stereotype.Component;
+    import org.springframework.web.bind.annotation.*;
+
+    record ClickEvent(String code, Instant clickedAt, String referer, String userAgent) {}
+
+    interface UrlRepository {
+        Optional<String> findLongUrlByCode(String code);
+    }
+
+    // 1. Collision-free, lock-free Hi-Lo Range Allocator + Reversible Feistel Scramble -> Base62
+    @Component
+    class ShortCodeAllocator {
+
+        private static final String BASE62 =
+            "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        private static final long BLOCK_SIZE = 10_000L;
+        private static final int HALF_MASK = (1 << 21) - 1; // 42-bit domain (~4.39T > 3.52T)
+
+        private final JdbcTemplate jdbc;
+        private final AtomicLong cursor = new AtomicLong(0);
+        private volatile long blockEnd = 0;
+
+        ShortCodeAllocator(JdbcTemplate jdbc) {
+            this.jdbc = jdbc;
+        }
+
+        public String nextCode() {
+            long rawId = nextId();
+            long scrambled = feistelScramble42(rawId);
+            return encodeBase62Fixed7(scrambled);
+        }
+
+        private long nextId() {
+            long id = cursor.getAndIncrement();
+            if (id < blockEnd) {
+                return id; // Fast path: ~100 ns in pure RAM, zero DB calls
+            }
+            return refillBlock();
+        }
+
+        private synchronized long refillBlock() {
+            long id = cursor.getAndIncrement();
+            if (id < blockEnd) {
+                return id;
+            }
+            // CREATE SEQUENCE url_id_seq INCREMENT BY 10000 START WITH 100000;
+            Long blockStart = jdbc.queryForObject("SELECT nextval('url_id_seq')", Long.class);
+            long start = blockStart != null ? blockStart : 100_000L;
+            cursor.set(start + 1);
+            blockEnd = start + BLOCK_SIZE;
+            return start;
+        }
+
+        // Bijective 3-round Feistel over 42 bits -> zero collisions, unpredictable output
+        private long feistelScramble42(long n) {
+            long l = (n >>> 21) & HALF_MASK;
+            long r = n & HALF_MASK;
+            for (int round = 0; round < 3; round++) {
+                long f = ((r * 0x5bd1e995L + (round * 0x1b873593L)) ^ (r >>> 13)) & HALF_MASK;
+                long nextL = r;
+                long nextR = l ^ f;
+                l = nextL;
+                r = nextR;
+            }
+            return (l << 21) | r;
+        }
+
+        private String encodeBase62Fixed7(long value) {
+            char[] buf = new char[7];
+            long v = Math.floorMod(value, 3_521_614_606_208L); // 62^7
+            for (int i = 6; i >= 0; i--) {
+                buf[i] = BASE62.charAt((int) (v % 62));
+                v /= 62;
+            }
+            return new String(buf);
+        }
+    }
+
+    // 2. Read-heavy Redirect Controller: Redis Cache-Aside + 302 Found + Async Kafka Clicks
+    @RestController
+    public class RedirectController {
+
+        private static final String NEGATIVE_SENTINEL = "__404__";
+        private final StringRedisTemplate redis;
+        private final UrlRepository urlRepo;
+        private final KafkaTemplate<String, ClickEvent> kafka;
+
+        public RedirectController(
+            StringRedisTemplate redis,
+            UrlRepository urlRepo,
+            KafkaTemplate<String, ClickEvent> kafka
+        ) {
+            this.redis = redis;
+            this.urlRepo = urlRepo;
+            this.kafka = kafka;
+        }
+
+        @GetMapping("/{code:[0-9a-zA-Z]{7}}")
+        public ResponseEntity<Void> redirect(
+            @PathVariable String code,
+            @RequestHeader(value = "Referer", required = false) String referer,
+            @RequestHeader(value = "User-Agent", required = false) String userAgent
+        ) {
+            String cacheKey = "url:" + code;
+            String target = redis.opsForValue().get(cacheKey);
+
+            if (NEGATIVE_SENTINEL.equals(target)) {
+                return ResponseEntity.notFound().build(); // Short-circuit known 404 probes
+            }
+
+            if (target == null) {
+                Optional<String> found = urlRepo.findLongUrlByCode(code);
+                if (found.isEmpty()) {
+                    // Short negative cache defends Postgres against repeated 404 scans
+                    redis.opsForValue().set(cacheKey, NEGATIVE_SENTINEL, Duration.ofSeconds(60));
+                    return ResponseEntity.notFound().build();
+                }
+                target = found.get();
+                redis.opsForValue().set(cacheKey, target, Duration.ofHours(24));
+            }
+
+            // Fire-and-forget async click event (partitioned by code) — NEVER block redirect on DB!
+            kafka.send("url.clicks", code, new ClickEvent(code, Instant.now(), referer, userAgent));
+
+            return ResponseEntity.status(HttpStatus.FOUND) // 302 keeps analytics & revocation working
+                .header(HttpHeaders.LOCATION, URI.create(target).toString())
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .build();
+        }
+    }
+quiz:
+  - id: "url-q1"
+    question: "You need 7-character Base62 short codes for 100M new URLs/month with zero collisions, zero cross-pod locks on every write, and unpredictable codes that don't expose daily signup volume. Which key-generation design is strongest?"
+    options:
+      - "Expose a raw Postgres SERIAL counter directly in Base62 (/b, /c, /d)."
+      - "Lease disjoint 10,000-ID blocks per API pod in RAM (Hi-Lo Range Allocator) and scramble each ID through a reversible bit-permutation/Feistel cipher before Base62 encoding."
+      - "Truncate MD5(longUrl) to 7 characters without any uniqueness check in the database."
+      - "Acquire a global Redis distributed lock on every POST /shorten request to increment a single shared key."
+    correctIndex: 1
+    explanation: "Leasing 10,000-ID blocks gives lock-free RAM allocation with mathematically zero collisions, while applying a bijective Feistel/bit-permutation makes output codes opaque so competitors cannot infer growth volume or enumerate private links."
+  - id: "url-q2"
+    question: "Your URL shortener must track accurate real-time click counts per campaign and allow instant moderation takedowns of phishing links. Which HTTP redirect status should you return?"
+    options:
+      - "HTTP 301 Moved Permanently with a 1-year immutable Cache-Control header."
+      - "HTTP 200 OK with an HTML body instructing the user to copy and paste the destination URL."
+      - "HTTP 204 No Content with the long URL placed inside a custom X-Target header."
+      - "HTTP 302 Found (with Cache-Control: private, no-store) so browsers re-contact the redirect edge on repeat clicks, keeping analytics accurate and revocations immediate."
+    correctIndex: 3
+    explanation: "HTTP 301 instructs browsers to cache the redirect permanently, blinding your click analytics on repeat visits and making malicious/broken links impossible to revoke. HTTP 302 routes repeat clicks through your fast Redis-backed edge."
+  - id: "url-q3"
+    question: "A botnet sprays 15,000 requests/sec for random nonexistent 7-char codes (/x9zQ1pA), driving Postgres CPU to 95% even though Redis has a 97% hit rate for real users. What happened and how do you fix it?"
+    options:
+      - "Cache penetration: nonexistent keys always miss Redis and hit Postgres. Add an edge Bloom Filter (or short-TTL negative caching) plus a Redis Token-Bucket rate limiter to drop invalid probes in < 1 ms."
+      - "Cache stampede on a hot key: increase Redis maxmemory to 1 TB so random 404s stay cached forever."
+      - "Write amplification: switch from Base62 to Base16 so codes are longer."
+      - "Split-brain quorum loss: switch Postgres to synchronous multi-region Raft consensus."
+    correctIndex: 0
+    explanation: "Random nonexistent keys bypass normal caching entirely (cache penetration). A compact Bloom Filter (zero false negatives) combined with per-IP token-bucket rate limiting blocks ~99% of invalid probes at the edge before they reach Postgres."
+  - id: "url-q4"
+    question: "A celebrity shares a short link that attracts 25,000 clicks/sec. Redis serves the URL lookup in 1 ms, yet redirect p95 jumps to 780 ms and Postgres CPU hits 96%. What is the most likely culprit and fix?"
+    options:
+      - "Base62 decoding in Java is too slow at 25,000 req/s — rewrite the decoder in C++."
+      - "HTTP 302 headers exceed TCP MTU size — switch to UDP redirects."
+      - "A synchronous UPDATE urls SET clicks = clicks + 1 inside the redirect handler is causing single-row lock contention on the viral link. Emit async ClickEvents to Kafka and batch-aggregate counts every 10 seconds."
+      - "Redis LRU eviction is deleting the viral key every millisecond — disable Redis persistence."
+    correctIndex: 2
+    explanation: "Updating the same row in Postgres 25,000 times per second serializes every redirect behind a single row lock. Decoupling click ingestion onto Kafka and flushing 10-second batched deltas restores ~4 ms redirects."
+interviewQuestions:
+  - prompt: "Walk through your back-of-the-envelope capacity estimates for 100M new URLs/month at a 100:1 read/write ratio, and justify why 7 Base62 characters are enough."
+    strongAnswerHint: "100M writes/month ÷ 2.59M sec ≈ 40 writes/s (peak ~120–200/s). At 100:1 read/write, average reads are ~4,000/s with viral spikes of 20k–25k/s. Storage at ~500 bytes/row × 1.2B/year × 5 years ≈ 3 TB — easily fits a modestly sharded Postgres cluster, while hot working set (top 20% active URLs) fits in a few dozen GB of Redis RAM. Base62 has 62 chars (0-9, a-z, A-Z); 62^6 = 56.8B (tight for decades with block gaps), whereas 62^7 = 3.52 trillion (~2,900 years at 100M/mo)."
+  - prompt: "How would you support optional user-defined custom aliases (e.g., sho.rt/launch-2026) alongside auto-generated 7-char Base62 codes without breaking your Range Allocator?"
+    strongAnswerHint: "Keep custom aliases in the same lookup table (or enforce a shared UNIQUE index on short_code) and reserve namespace rules: either allow hyphens/lengths != 7 for custom aliases (disjoint from 7-char alphanumeric Base62), or check alias availability with an explicit INSERT ... ON CONFLICT DO NOTHING and insert the custom alias into the edge Bloom Filter upon creation. Auto-generated 7-char codes still come straight from the Hi-Lo allocator with Feistel scrambling."
+  - prompt: "A single celebrity link spikes to 300,000 redirects/sec — enough to saturate even a single Redis cluster shard holding that hot key. How do you protect Redis from hot-key meltdown?"
+    strongAnswerHint: "Layer three defenses: (1) add a tiny in-process L1 cache (e.g., Caffeine with 30–60 s TTL and 10k-entry cap) inside each stateless Redirect API pod so the top viral links are served from local JVM heap with zero Redis network hops; (2) replicate hot keys across Redis read replicas or use key salting for extreme cases; (3) optionally put a CDN edge worker (with short TTL or edge-triggered async beacon) in front of the redirect tier for global sub-20 ms redirects."
+furtherReading:
+  - title: "MDN Web Docs — Redirections in HTTP"
+    url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Redirections"
+    note: "Clear breakdown of permanent (301/308) versus temporary (302/307) redirects, browser caching rules, and when to choose each status code."
+  - title: "RFC 9110 — HTTP Semantics: Redirection 3xx"
+    url: "https://datatracker.ietf.org/doc/html/rfc9110#name-redirection-3xx"
+    note: "The authoritative HTTP specification defining cacheability defaults for 301 Moved Permanently and 302 Found responses."
+  - title: "PostgreSQL Documentation — CREATE SEQUENCE"
+    url: "https://www.postgresql.org/docs/current/sql-createsequence.html"
+    note: "Official reference for INCREMENT BY and CACHE sequence parameters that power lock-free Hi-Lo range block allocators."
+  - title: "Redis Documentation — Redis Strings"
+    url: "https://redis.io/docs/latest/develop/data-types/strings/"
+    note: "Official guide to O(1) GET/SET string caching, TTL expiration, and memory sizing for high-throughput point lookups like URL redirects."
+---
+
+A URL shortener looks deceptively simple as a 10-line CRUD app, yet scaling it to 25,000 viral clicks/second tests every classic backend discipline: collision-free ID encoding, cache-aside hot-key reads, HTTP semantics, cache-penetration defense, and decoupled event analytics.

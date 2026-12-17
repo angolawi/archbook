@@ -1,0 +1,189 @@
+---
+slug: "consensus"
+title: "Consensus & Leader Election"
+subtitle: "How Raft elects leaders, replicates logs, and survives split votes and network partitions."
+moduleId: "distributed-systems"
+tradeoffs:
+  - approach: "Raft (etcd / Zeebe / Kafka KRaft)"
+    strengths: "Decomposes consensus into clear leader election, log replication, and safety rules; strong leadership simplifies log ordering and operational debugging."
+    weaknesses: "All writes serialize through one Leader and pay a cross-AZ majority fsync RTT; cluster sizes above 5–7 degrade write latency."
+    bestFor: "Metadata stores (etcd, Kubernetes), workflow engines (Camunda Zeebe), and Kafka KRaft controller quorums needing linearizable state."
+  - approach: "Multi-Paxos / ZooKeeper Zab"
+    strengths: "Battle-tested over decades in Chubby, Spanner, and legacy Kafka/HBase; Zab guarantees primary-order atomic broadcast with high throughput."
+    weaknesses: "Subtler protocol edge cases around membership changes and leader recovery; historically harder to implement correctly from scratch than Raft."
+    bestFor: "Established distributed storage engines (Spanner Paxos groups, ZooKeeper ensembles) where the consensus engine is already proven."
+  - approach: "3-Node Quorum (f = 1) vs 5-Node Quorum (f = 2)"
+    strengths: "3 nodes minimize hardware cost and cross-AZ replication fan-out; 5 nodes survive one unplanned failure even while a second node is down for maintenance."
+    weaknesses: "3 nodes lose quorum if a node crashes during a rolling restart; 5 nodes require 3 ACKs per write and two extra servers."
+    bestFor: "3 nodes for standard HA or dev/staging; 5 nodes for mission-critical production control planes (etcd, KRaft, Zeebe)."
+  - approach: "Single Leader Without Consensus / Manual Failover"
+    strengths: "Minimal write latency (no majority round-trip) and trivial topology when strong automatic failover is unnecessary."
+    weaknesses: "Manual promotion causes minutes of downtime and risks split-brain if an old primary resumes accepting writes without term fencing."
+    bestFor: "Non-critical internal services or read-heavy caches where brief write outages and manual intervention are acceptable."
+failureModes:
+  - name: "Even Cluster Size (N = 4) Giving Worse Availability Than N = 3"
+    symptom: "Operators add a 4th node to a 3-node Raft cluster expecting higher resilience, yet the cluster suffers more frequent outages because losing 2 nodes breaks the 3/4 quorum — identical fault tolerance (f = 1) across more hosts."
+    mitigation: "Always deploy odd voter counts (2f + 1: 3 or 5). If you need extra read capacity without hurting quorum math, add non-voting learner/observer nodes."
+  - name: "Disk fsync Latency Triggering Spurious Leader Elections"
+    symptom: "Shared EBS volumes or noisy-neighbor disk stalls push Raft WAL fsync latency past electionTimeout (150–300 ms), causing Followers to miss heartbeats and launch nonstop Term storms."
+    mitigation: "Isolate the Raft WAL onto dedicated low-latency local NVMe or provisioned-IOPS SSDs, monitor wal_fsync_duration_seconds p99, and tune election timeout above p99.9 disk + network latency."
+  - name: "Stale Linearizable Read From Partitioned Old Leader Without ReadIndex"
+    symptom: "A network partition isolates Old Leader N1, a new Leader N3 commits updates in Term 5, yet clients still routed to N1 read stale values because N1 hasn't learned it was deposed."
+    mitigation: "Serve linearizable reads using Raft ReadIndex (Leader confirms quorum via a heartbeat round before answering) or tightly bounded leader leases with monotonic clock checks."
+  - name: "Slow Follower Falling Behind Log Compaction Threshold (Snapshot Storm)"
+    symptom: "A paused or restarting Follower lags past the Leader's compacted log index, forcing the Leader to stream multi-gigabyte InstallSnapshot transfers that saturate NICs and stall live AppendEntries."
+    mitigation: "Size log retention buffers generously to cover normal restart windows, rate-limit InstallSnapshot bandwidth, and alert early on Raft replication lag before compaction triggers."
+codeExample:
+  title: "Java 21 — Raft RequestVote & AppendEntries Term-Fencing State Machine"
+  language: "java"
+  summary: "Core Raft term-fencing, log-completeness voting guard, and higher-term step-down rules — the exact safety invariants powering Camunda Zeebe brokers and Apache Kafka KRaft controllers."
+  code: |
+    package com.archbook.consensus;
+
+    /**
+     * Minimal Raft consensus state machine illustrating monotonic term fencing,
+     * single-vote-per-term enforcement, and the Log Completeness voting rule.
+     *
+     * Used in production by:
+     * - Camunda Zeebe (Atomix Raft partitions replicating workflow state)
+     * - Apache Kafka KRaft (Raft quorum replacing ZooKeeper for cluster metadata)
+     * - etcd / CockroachDB / TiKV (multi-Raft storage groups)
+     */
+    public final class RaftNode {
+
+        public enum Role { FOLLOWER, CANDIDATE, LEADER }
+
+        public record VoteRequest(long term, String candidateId, long lastLogIndex, long lastLogTerm) {}
+        public record VoteResponse(long term, boolean voteGranted) {}
+        public record AppendEntriesRequest(long term, String leaderId, long prevLogIndex, long prevLogTerm, long leaderCommit) {}
+        public record AppendEntriesResponse(long term, boolean success) {}
+
+        private final String nodeId;
+        private Role role = Role.FOLLOWER;
+
+        // Persistent state (must be fsynced to WAL before replying to any RPC)
+        private long currentTerm = 0;
+        private String votedFor = null;
+        private long lastLogIndex = 0;
+        private long lastLogTerm = 0;
+        private long commitIndex = 0;
+
+        public RaftNode(String nodeId) {
+            this.nodeId = nodeId;
+        }
+
+        // Rule 1: Any RPC carrying a strictly higher term immediately fences this node
+        // and forces it to step down to FOLLOWER (preventing stale leaders).
+        private void stepDownIfHigherTerm(long incomingTerm) {
+            if (incomingTerm > currentTerm) {
+                currentTerm = incomingTerm;
+                role = Role.FOLLOWER;
+                votedFor = null;
+            }
+        }
+
+        // Rule 2: Log Completeness — candidate's log must be at least as up-to-date
+        // as this voter's log (compare lastLogTerm first, then lastLogIndex).
+        private boolean isCandidateLogUpToDate(long candLastTerm, long candLastIndex) {
+            if (candLastTerm != this.lastLogTerm) {
+                return candLastTerm > this.lastLogTerm;
+            }
+            return candLastIndex >= this.lastLogIndex;
+        }
+
+        public synchronized VoteResponse onRequestVote(VoteRequest req) {
+            // Reject stale candidates from older terms immediately
+            if (req.term() < currentTerm) {
+                return new VoteResponse(currentTerm, false);
+            }
+            stepDownIfHigherTerm(req.term());
+
+            boolean canVote = (votedFor == null || votedFor.equals(req.candidateId()));
+            boolean logUpToDate = isCandidateLogUpToDate(req.lastLogTerm(), req.lastLogIndex());
+
+            if (canVote && logUpToDate) {
+                votedFor = req.candidateId(); // Persist to WAL before returning!
+                resetElectionTimer();
+                return new VoteResponse(currentTerm, true);
+            }
+            return new VoteResponse(currentTerm, false);
+        }
+
+        public synchronized AppendEntriesResponse onAppendEntries(AppendEntriesRequest req) {
+            // Fence deposed leaders still broadcasting from an older term
+            if (req.term() < currentTerm) {
+                return new AppendEntriesResponse(currentTerm, false);
+            }
+            stepDownIfHigherTerm(req.term());
+
+            // Valid heartbeat or replication from current term's Leader: reset timer
+            role = Role.FOLLOWER;
+            resetElectionTimer();
+
+            if (req.leaderCommit() > commitIndex) {
+                commitIndex = Math.min(req.leaderCommit(), lastLogIndex);
+            }
+            return new AppendEntriesResponse(currentTerm, true);
+        }
+
+        private void resetElectionTimer() {
+            // Resets randomized 150-300 ms election deadline on valid leader contact
+        }
+    }
+quiz:
+  - id: "raf-q1"
+    question: "In a 5-node Raft cluster, a network partition isolates Old Leader Node 1 and Follower Node 2 on one side while Nodes 3, 4, and 5 remain connected on the other side. What happens to writes sent to both sides?"
+    options:
+      - "The 3-node majority elects a new Leader in a higher Term and commits writes; Old Leader Node 1 cannot reach a 3-node quorum so its writes never commit — preventing split-brain."
+      - "Both sides commit writes independently and merge their logs with Last-Write-Wins after the partition heals."
+      - "Neither side can commit writes until all 5 nodes reconnect."
+      - "Old Leader Node 1 automatically drops quorum requirements to 2/5 to keep accepting writes."
+    correctIndex: 0
+    explanation: "Raft requires a strict majority (3 of 5) to elect a Leader and commit log entries. The 3-node side forms a quorum in a higher Term, while the 2-node minority can never commit, guaranteeing zero split-brain."
+  - id: "raf-q2"
+    question: "Why does Raft prevent a lagging Follower (missing recently committed log entries) from winning an election after the Leader crashes?"
+    options:
+      - "Followers must wait 60 seconds before campaigning so they can finish copying logs from disk."
+      - "The crashed Leader sends a handover token naming its successor before shutting down."
+      - "Voters enforce the Log Completeness Rule in RequestVote, denying votes to any Candidate whose (lastLogTerm, lastLogIndex) is less up-to-date than their own."
+      - "Clients vote directly in Raft elections and pick whichever node has the lowest ping."
+    correctIndex: 2
+    explanation: "Because every committed entry resides on a majority of nodes and any winning Candidate must gather votes from a majority, the two majorities overlap in at least one voter holding all committed entries — which rejects any less up-to-date Candidate."
+  - id: "raf-q3"
+    question: "An engineering team upgrades a 3-node etcd Raft cluster to 4 nodes hoping to survive 2 simultaneous node failures. What actually happens?"
+    options:
+      - "Fault tolerance increases from f = 1 to f = 2 because there are 4 replicas."
+      - "Fault tolerance remains f = 1 (quorum jumps from 2/3 to 3/4), so 4 nodes actually have worse availability than 3 nodes while costing more."
+      - "Raft automatically splits a 4-node cluster into two independent 2-node shards."
+      - "Write latency drops in half because 4 nodes balance writes evenly."
+    correctIndex: 1
+    explanation: "Quorum is ⌊N / 2⌋ + 1. For N = 3, quorum is 2 (tolerates 1 failure). For N = 4, quorum is 3 — still tolerating only 1 failure (4 - 3 = 1), but now any 2 failures out of 4 hosts cause an outage. Always run odd sizes (2f + 1: 3 or 5)."
+  - id: "raf-q4"
+    question: "A 5-node Kafka KRaft cluster starts experiencing frequent unexpected leader re-elections every few minutes even though all servers are alive and network ping is < 1 ms. What is the most likely root cause?"
+    options:
+      - "Clients are sending too many read-only metadata queries."
+      - "The cluster has an odd number of nodes instead of an even number."
+      - "Randomized election timeouts are disabled once the cluster reaches Term 10."
+      - "Disk fsync spikes or long JVM GC pauses delay AppendEntries heartbeats past electionTimeout, causing Followers to time out and start new elections."
+    correctIndex: 3
+    explanation: "Raft persists terms and log entries with fsync before acknowledging RPCs. Slow shared storage or stop-the-world GC pauses can stall heartbeats beyond electionTimeout, triggering spurious elections and Term storms."
+interviewQuestions:
+  - prompt: "Walk through what happens in a 5-node Raft cluster when a network partition isolates the current Leader with 1 Follower, and then heals 30 seconds later."
+    strongAnswerHint: "During the partition, the 3-node majority times out, increments to Term T+1, and elects a new Leader that commits new entries. The old Leader (Term T) on the 2-node side cannot collect 3 ACKs, so any client writes it receives remain uncommitted. When the partition heals, the old Leader receives an AppendEntries heartbeat with Term T+1 > T, immediately steps down to Follower, truncates its uncommitted entries that conflict with the new Leader's log, and catches up cleanly."
+  - prompt: "Even though a partitioned Old Leader cannot commit new writes in Raft, can it still violate linearizability on reads? How do etcd and Raft solve this?"
+    strongAnswerHint: "Yes — if the old Leader serves reads straight from its local state machine without checking quorum, clients can observe stale values committed before the new Leader took over. Raft solves linearizable reads via ReadIndex (the Leader records its commitIndex, sends a heartbeat round to confirm majority leadership, and then responds) or Lease Read (relying on bounded clock drift within electionTimeout, faster but sensitive to clock skew/GC pauses)."
+  - prompt: "Why do Kubernetes (etcd), Camunda Zeebe, and Kafka KRaft almost always deploy 3 or 5 consensus nodes rather than 4 or 15?"
+    strongAnswerHint: "Odd sizes follow N = 2f + 1: 4 nodes still only tolerate f = 1 failure like 3 nodes while raising quorum to 3/4 and expanding the failure surface. Going up to 15 nodes raises fault tolerance to f = 7, but every write must replicate and fsync across 8 nodes per commit, multiplying network fan-out and tail latency. Five nodes (f = 2) is the production sweet spot because it survives one unplanned crash during a planned rolling restart."
+furtherReading:
+  - title: "The Raft Consensus Algorithm — Official Site & Paper"
+    url: "https://raft.github.io/"
+    note: "Home of the original Ongaro & Ousterhout Raft paper ('In Search of an Understandable Consensus Algorithm'), interactive visualizer, and production implementations."
+  - title: "The Secret Lives of Data — Raft Visualization"
+    url: "https://thesecretlivesofdata.com/raft/"
+    note: "Classic step-by-step animated walkthrough of leader election, split votes, log replication, and network partition recovery."
+  - title: "etcd Documentation — Why Raft & Fault Tolerance Sizing"
+    url: "https://etcd.io/docs/latest/learning/why/"
+    note: "Practical production guide explaining why etcd uses Raft, the 2f + 1 cluster sizing table, and operational quorum trade-offs."
+---
+
+Consensus is the bedrock underneath every strongly consistent distributed system — turning unreliable machines and flaky networks into a single, fault-tolerant state machine without split-brain.

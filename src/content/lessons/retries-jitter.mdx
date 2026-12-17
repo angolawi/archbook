@@ -1,0 +1,201 @@
+---
+slug: "retries-jitter"
+title: "Timeouts, Retries & Jitter"
+subtitle: "Stop retry storms from turning minor brownouts into full cascading outages."
+moduleId: "resilience"
+tradeoffs:
+  - approach: "Immediate Retry"
+    strengths: "Recovers in milliseconds from single dropped packets or brief leader failovers with almost zero added latency on isolated glitches."
+    weaknesses: "Hammers an overloaded downstream instantaneously, turning minor brownouts into self-inflicted DDoS storms — especially across multiple hops."
+    bestFor: "Rare, isolated transient link glitches only when paired with a single retry attempt and strict circuit-breaker or budget caps."
+  - approach: "Fixed Exponential Backoff"
+    strengths: "Gives a degraded service progressively larger recovery windows (100 ms → 200 ms → 400 ms) instead of hammering it every millisecond."
+    weaknesses: "Deterministic sleep schedules synchronize thousands of failing clients into lockstep thundering-herd waves that repeatedly knock the target back down."
+    bestFor: "Single-tenant background jobs or low-concurrency workers where client collision is negligible."
+  - approach: "Exponential Backoff + Full Jitter"
+    strengths: "Randomizes each wait uniformly across [0, min(cap, base × 2^n)], breaking synchronized spikes and minimizing total work and tail recovery time."
+    weaknesses: "Still allows up to R× traffic amplification if an entire downstream is hard-down, and does not stop multi-hop amplification by itself."
+    bestFor: "Standard production HTTP/gRPC service-to-service retries at a single layer for transient 503, 429, and timeout errors."
+  - approach: "Retry Budget + Deadline Propagation"
+    strengths: "Caps fleet-wide retry overhead at ≤ 10% (1.1× max load) during hard outages and cancels zombie requests whose caller already timed out."
+    weaknesses: "Requires tracking shared success/retry token ratios per downstream and propagating deadline headers consistently across every service hop."
+    bestFor: "High-throughput microservice meshes and payment/checkout critical paths that must survive downstream brownouts without cascading."
+failureModes:
+  - name: "Multi-Hop Multiplicative Retry Storm (3^N)"
+    symptom: "A brief 15% error spike on Payment Partner triggers 3× retries at Checkout, 3× at API Gateway, and 3× at Mobile Clients — unleashing 27× traffic that pins CPU at 100% until all services collapse."
+    mitigation: "Retry at ONE well-defined layer only (typically the edge or immediate caller), disable automatic retries in intermediate SDKs/proxies, and enforce a per-service 10% Retry Budget."
+  - name: "Synchronized Thundering Herd Without Jitter"
+    symptom: "After a 1-second downstream hiccup, 5,000 clients all sleep 100 ms, then 200 ms, then 400 ms in lockstep — causing sawtooth CPU spikes that re-crash the service every backoff interval."
+    mitigation: "Always apply Full Jitter — sleep = random(0, min(cap, base × 2^attempt)) — and honor server-returned Retry-After headers on HTTP 429 and 503 responses."
+  - name: "Retrying Non-Idempotent Mutations Creating Duplicate Charges"
+    symptom: "Checkout hits a 2-second read timeout on POST /charges after the payment partner already committed the debit; an automatic retry charges the customer's card twice (or three times)."
+    mitigation: "Never blindly retry mutating POST requests. Require a client-generated Idempotency-Key persisted atomically by the receiver, and restrict automatic retries strictly to transient errors (503, 429, IO/timeout) — never 400/404/422."
+  - name: "Missing Connect/Read Timeouts Exhausting Tomcat Threads"
+    symptom: "An HTTP client uses an infinite or 60-second default read timeout; when one external partner hangs on a locked DB query, all 200 Tomcat worker threads pin permanently and freeze unrelated healthy endpoints."
+    mitigation: "Explicitly configure both connect timeout (e.g., 300–500 ms) and read timeout (e.g., 1.5–2 s) on every RestClient/WebClient bean, bounded further by the propagated end-to-end request deadline."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — Bounded RestClient Timeouts + Resilience4j Full Jitter Retry with Idempotency-Key"
+  language: "java"
+  summary: "Configures explicit connect (500 ms) and read (2 s) timeouts on RestClient, attaches an Idempotency-Key header for safe mutation retries, and wraps calls in a Resilience4j Retry using randomized exponential backoff (jitter) strictly on transient 503/IO failures."
+  code: |
+    package com.archbook.resilience;
+
+    import io.github.resilience4j.core.IntervalFunction;
+    import io.github.resilience4j.retry.Retry;
+    import io.github.resilience4j.retry.RetryConfig;
+    import java.io.IOException;
+    import java.math.BigDecimal;
+    import java.net.http.HttpClient;
+    import java.time.Duration;
+    import java.time.Instant;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.context.annotation.Configuration;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.client.JdkClientHttpRequestFactory;
+    import org.springframework.stereotype.Service;
+    import org.springframework.web.client.HttpServerErrorException;
+    import org.springframework.web.client.ResourceAccessException;
+    import org.springframework.web.client.RestClient;
+
+    record ChargeRequest(String orderId, BigDecimal amount) {}
+    record ChargeResponse(String chargeId, String status) {}
+
+    @Configuration
+    class PaymentClientConfig {
+
+        // 1. Explicit connect (500 ms) + read (2 s) timeouts prevent thread-pool starvation
+        @Bean
+        RestClient paymentRestClient() {
+            HttpClient jdkClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(500))
+                .build();
+
+            JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(jdkClient);
+            factory.setReadTimeout(Duration.ofSeconds(2));
+
+            return RestClient.builder()
+                .baseUrl("https://payments.partner.internal")
+                .requestFactory(factory)
+                .build();
+        }
+
+        // 2. Bounded single-layer retry with randomized exponential backoff (jitter)
+        @Bean
+        Retry paymentPartnerRetry() {
+            // Randomized exponential backoff (base 100ms, 2x multiplier, 0.5 randomization -> jittered)
+            IntervalFunction jitteredBackoff = IntervalFunction.ofExponentialRandomBackoff(
+                Duration.ofMillis(100),
+                2.0,
+                0.5,
+                Duration.ofSeconds(2)
+            );
+
+            RetryConfig config = RetryConfig.custom()
+                .maxAttempts(3) // 1 initial attempt + 2 retries max
+                .intervalFunction(jitteredBackoff)
+                // Only retry transient network/timeout errors or 503/429 — NEVER 400/404/422
+                .retryExceptions(ResourceAccessException.class, IOException.class)
+                .retryOnException(ex ->
+                    ex instanceof HttpServerErrorException serverEx
+                        && serverEx.getStatusCode() == HttpStatus.SERVICE_UNAVAILABLE
+                )
+                .build();
+
+            return Retry.of("payment-partner", config);
+        }
+    }
+
+    @Service
+    public class PaymentGatewayClient {
+
+        private final RestClient restClient;
+        private final Retry paymentRetry;
+
+        public PaymentGatewayClient(RestClient paymentRestClient, Retry paymentPartnerRetry) {
+            this.restClient = paymentRestClient;
+            this.paymentRetry = paymentPartnerRetry;
+        }
+
+        public ChargeResponse chargeWithDeadline(
+            ChargeRequest request,
+            String idempotencyKey,
+            Instant requestDeadline
+        ) {
+            return Retry.decorateSupplier(paymentRetry, () -> {
+                // 3. Deadline propagation: abort before doing zombie work
+                long remainingMs = Duration.between(Instant.now(), requestDeadline).toMillis();
+                if (remainingMs < 150) {
+                    throw new IllegalStateException("Request deadline nearly exhausted: " + remainingMs + "ms left");
+                }
+
+                // 4. Idempotency-Key ensures a retried timeout never double-charges the customer
+                return restClient.post()
+                    .uri("/v1/charges")
+                    .header("Idempotency-Key", idempotencyKey)
+                    .header("X-Request-Deadline-Ms", String.valueOf(remainingMs))
+                    .body(request)
+                    .retrieve()
+                    .body(ChargeResponse.class);
+            }).get();
+        }
+    }
+quiz:
+  - id: "ret-q1"
+    question: "Your checkout architecture has three hops: Mobile Client → API Gateway → Checkout API → Payment Partner. Each of the three callers enables 3 automatic retries on 503 errors. If Payment Partner suffers a brief brownout, what is the worst-case downstream traffic amplification?"
+    options:
+      - "3× (only the innermost hop retries while outer hops wait)."
+      - "9× (3 + 3 + 3 additive retries across the three layers)."
+      - "27× (3 × 3 × 3 multiplicative amplification across the three layers)."
+      - "1.1× (HTTP automatically caps retries across microservice hops)."
+    correctIndex: 2
+    explanation: "Retries multiply across call depth: each of the Mobile Client's 3 attempts triggers up to 3 attempts at the API Gateway (9×), each of which triggers up to 3 attempts at Checkout API (27×). Always retry at a single well-defined layer and cap total retries with a retry budget."
+  - id: "ret-q2"
+    question: "After a 1-second Payment Partner hiccup, 5,000 clients all fail at t = 0 and use deterministic exponential backoff (100 ms, 200 ms, 400 ms). Why does the partner keep collapsing even though clients are backing off?"
+    options:
+      - "Because all 5,000 clients sleep for the exact same deterministic intervals and wake up in synchronized thundering-herd spikes; adding Full Jitter randomizes waits across [0, min(cap, base × 2^n)] to flatten the load."
+      - "Because exponential backoff is incompatible with HTTP/2 keep-alive connections."
+      - "Because 100 ms is too long and clients should retry immediately with 0 ms delay instead."
+      - "Because TCP automatically converts deterministic retries into UDP broadcasts."
+    correctIndex: 0
+    explanation: "Fixed exponential backoff without jitter preserves client synchronization: every client that failed together retries together at t = 100 ms, 300 ms, and 700 ms. Full Jitter spreads retries uniformly across the backoff window so the server sees a smooth trickle instead of hammer waves."
+  - id: "ret-q3"
+    question: "Which combination of HTTP response/failure and request type is SAFE to retry automatically from Checkout API?"
+    options:
+      - "HTTP 400 Bad Request on POST /v1/charges with an invalid card number."
+      - "HTTP 404 Not Found on GET /v1/customers/99999."
+      - "A socket read timeout on POST /v1/charges with no Idempotency-Key header."
+      - "HTTP 503 Service Unavailable or a socket timeout on POST /v1/charges that includes a stable Idempotency-Key header enforced by the receiver."
+    correctIndex: 3
+    explanation: "Never retry 4xx client errors (400/404/422) because repeating the same bad input will fail identically, and never retry non-idempotent POST mutations after a timeout without an Idempotency-Key — the first attempt may have already charged the card."
+  - id: "ret-q4"
+    question: "You already enforce single-layer retries with Full Jitter (max 3 attempts), yet when Payment Partner goes completely hard-down (100% errors), your fleet still sends 3× normal traffic. What two mechanisms prevent self-DDoS and wasted work?"
+    options:
+      - "Removing all connect and read timeouts so requests wait patiently until the partner reboots."
+      - "A per-service Retry Budget (capping retries to ≤ 10% of normal request volume via a token bucket) paired with end-to-end Deadline Propagation so hops abort when insufficient time remains."
+      - "Switching from Full Jitter back to immediate 0 ms retries so errors finish faster."
+      - "Enabling 3× retries at every intermediate gateway and proxy to share the load evenly."
+    correctIndex: 1
+    explanation: "Per-request retry limits cannot detect a fleet-wide outage. A 10% Retry Budget caps total load at 1.1× when a dependency is hard-down, while Deadline Propagation cancels requests early once the caller's end-to-end budget is nearly exhausted."
+interviewQuestions:
+  - prompt: "Our checkout service went completely unresponsive during a 2-minute slowdown at a third-party shipping API, even though 80% of traffic was browsing product pages that never call shipping. Diagnose what happened and how you fix it."
+    strongAnswerHint: "Classic thread-pool exhaustion caused by missing/excessive HTTP connect and read timeouts on the shipping RestClient/WebClient: hung sockets pinned all 200 shared Tomcat worker threads. Fix immediately by setting explicit tight connect (300–500 ms) and read timeouts (1–2 s), then layer on bulkhead isolation (dedicated thread/semaphore pool for shipping) and a circuit breaker so a slow third party can never starve unrelated endpoints."
+  - prompt: "Design a retry strategy for a 4-hop microservices checkout flow (`Mobile → Edge Gateway → Order Service → Payment Service → Bank`). Where should retries live, how do you avoid retry storms, and how do you prevent double charges?"
+    strongAnswerHint: "Retry at only ONE layer per failure boundary (e.g., Payment Service retries transient Bank 503/timeouts; intermediate hops propagate errors without stacking retries so you avoid 3^N amplification). Require client-generated Idempotency-Keys on all payment mutations, use bounded attempts (max 2–3) with Full Jitter, honor Retry-After headers, cap fleet-wide retries with a 10% Retry Budget token bucket, and propagate an end-to-end X-Request-Deadline so retries never execute past the caller's SLO."
+  - prompt: "Explain the difference between Fixed Exponential Backoff, Equal Jitter, and Full Jitter — and why AWS recommends Full Jitter under heavy contention."
+    strongAnswerHint: "Fixed exponential backoff sleeps base × 2^n deterministically, keeping simultaneously failed clients synchronized in thundering-herd spikes. Equal Jitter sleeps half the window plus random(0, half), guaranteeing a minimum wait but still clustering clients in the second half. Full Jitter sleeps random(0, min(cap, base × 2^n)), spreading retries uniformly across the entire window — AWS simulations show Full Jitter produces both the lowest server work and fastest client completion times."
+furtherReading:
+  - title: "AWS Builders' Library — Timeouts, retries, and backoff with jitter"
+    url: "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+    note: "Definitive field guide by Marc Brooker covering timeout sizing, retry amplification, token-bucket retry budgets, and why retries must live at a single layer."
+  - title: "AWS Architecture Blog — Exponential Backoff And Jitter"
+    url: "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"
+    note: "Classic simulation comparing No Jitter, Full Jitter, Equal Jitter, and Decorrelated Jitter under heavy contention, proving how Full Jitter breaks thundering herds."
+  - title: "Resilience4j Documentation — Retry"
+    url: "https://resilience4j.readme.io/docs/retry"
+    note: "Official Java/Spring Boot reference for configuring RetryConfig, IntervalFunction.ofExponentialRandomBackoff, exception predicates, and Micrometer retry metrics."
+  - title: "Google SRE Book — Handling Overload"
+    url: "https://sre.google/sre-book/handling-overload/"
+    note: "Google's production playbook introducing per-client 10% retry budgets, client-side throttling, load shedding, and end-to-end deadline propagation."
+---
+
+Timeouts bound how long a failure can hold your threads, single-layer Full Jitter turns retry stampedes into gentle ripples, and retry budgets plus deadline propagation keep brownouts from becoming cascading outages.

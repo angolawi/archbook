@@ -1,0 +1,178 @@
+---
+slug: "tls-mtls"
+title: "TLS, mTLS & Transport Security"
+subtitle: "TLS 1.3 handshake costs, certificate chains, TLS termination vs re-encryption, and mutual TLS."
+moduleId: "security"
+tradeoffs:
+  - approach: "Edge TLS Termination (HTTP Inside VPC)"
+    strengths: "Centralizes public certificates at the Load Balancer / WAF, enables L7 routing and payload inspection, and avoids TLS CPU/certificate management on backend pods."
+    weaknesses: "Leaves east-west traffic inside the VPC in plaintext — vulnerable to compromised hosts, sidecar sniffers, and fails strict PCI-DSS / zero-trust compliance."
+    bestFor: "Low-sensitivity public websites or tightly isolated dev environments where simplicity outweighs zero-trust internal encryption."
+  - approach: "TLS Re-Encryption (One-Way TLS to Pods)"
+    strengths: "Preserves L7 WAF/ingress inspection at the edge while encrypting the second hop all the way to every Spring Boot pod, closing internal network sniffing."
+    weaknesses: "Adds a second TLS handshake and internal cert lifecycle; one-way TLS still only proves the server's identity, so any rogue pod inside the VPC can call the API."
+    bestFor: "Regulated workloads needing end-to-end encryption in transit before full service-mesh mTLS or workload identity is rolled out."
+  - approach: "Mutual TLS (mTLS) / Service Mesh"
+    strengths: "Cryptographically authenticates both server and caller via short-lived X.509 / SPIFFE certificates, blocking lateral movement at the TLS layer with zero static API keys."
+    weaknesses: "Requires automated PKI infrastructure (SPIRE, Istio, or cert-manager), careful trust-anchor rotation, and connection pooling to amortize handshake CPU."
+    bestFor: "Zero-trust microservice clusters, payment ledgers, B2B banking APIs, and multi-tenant Kubernetes platforms."
+  - approach: "TLS 1.3 0-RTT Resumption vs 1-RTT Full"
+    strengths: "0-RTT sends application bytes alongside ClientHello on repeat visits, shaving a full round trip on high-latency mobile networks compared to 1-RTT handshakes."
+    weaknesses: "0-RTT early data is NOT replay-safe — a network attacker can capture and resend the encrypted packet, duplicating non-idempotent writes like transfers or debits."
+    bestFor: "Use 0-RTT strictly for read-only, idempotent GET endpoints; keep 1-RTT full handshakes + persistent HTTP/2 pools for all mutating APIs."
+failureModes:
+  - name: "Forgotten Certificate Expiry Triggering Total Outage"
+    symptom: "A manually renewed 1-year TLS certificate expires at 3 AM — every browser, mobile app, and downstream service immediately fails handshakes with ERR_CERT_DATE_INVALID / SSLHandshakeException, causing a 100% outage."
+    mitigation: "Replace yearly manual renewals with automated short-lived certificates (24-hour leaf certs via cert-manager, SPIRE, or Istio), enable Spring Boot SSL Bundle reload-on-update, and alert on certificate TTL remaining."
+  - name: "Disabling Hostname Verification (TrustAllCerts) Enabling Silent MITM"
+    symptom: "A developer bypasses a staging self-signed cert error with a custom TrustAllCerts X509TrustManager or NoopHostnameVerifier that ships to production — TLS stays green in logs while an active MITM transparently intercepts and alters every call."
+    mitigation: "Never disable X.509 chain or SAN hostname verification in code; load internal private CAs cleanly via Spring Boot SSL Bundles or JDK truststores and enforce static analysis checks banning TrustAll managers."
+  - name: "Enabling TLS 1.3 0-RTT on Non-Idempotent Payment Endpoints Allowing Replay"
+    symptom: "To shave 30 ms off mobile checkout latency, the CDN enables TLS 1.3 Early Data (0-RTT) globally — a malicious Wi-Fi router replays a captured POST /api/v1/transfers flight, triggering duplicate debits."
+    mitigation: "Disable TLS 1.3 0-RTT on all POST/PUT/PATCH/DELETE routes (or reject requests carrying the Early-Data: 1 header with HTTP 425 Too Early) and enforce idempotency keys on every financial mutation."
+  - name: "Missing Connection Pooling Repeating Expensive TLS Handshakes on Every Request"
+    symptom: "A microservice instantiates a new HTTP client per request instead of reusing a pooled client — p95 latency spikes by +40 ms and pod CPU saturates at 90% running redundant ECDHE and RSA/ECDSA verifications."
+    mitigation: "Configure a shared RestClient / HttpClient with persistent HTTP/1.1 keep-alive or HTTP/2 multiplexing, tune max connections per route, and monitor TLS handshake rate vs total request rate."
+codeExample:
+  title: "Spring Boot 3.2+ (Java 21) — Zero-Boilerplate mTLS & Hot-Reload via SSL Bundles"
+  language: "java"
+  summary: "Configures a single PEM SSL Bundle (reload-on-update: true) that secures both inbound Tomcat (client-auth: need) and an outbound pooled mTLS RestClient with zero manual SSLContext code."
+  code: |
+    // 1) application.yml — Spring Boot 3.2+ SSL Bundles with hot-reload
+    /*
+    spring:
+      ssl:
+        bundle:
+          pem:
+            payments-mtls:
+              reload-on-update: true              # Watches mounted 24h certs (SPIRE / cert-manager)
+              keystore:
+                certificate: file:/etc/certs/tls.crt
+                private-key: file:/etc/certs/tls.key
+              truststore:
+                certificate: file:/etc/certs/ca.crt
+              protocol: TLSv1.3                   # Enforce 1-RTT + Forward Secrecy (ECDHE)
+
+    server:
+      port: 8443
+      ssl:
+        bundle: payments-mtls
+        client-auth: need                         # Strict mTLS: reject callers without valid X.509
+    */
+
+    package com.archbook.security.mtls;
+
+    import java.net.http.HttpClient;
+    import java.security.cert.X509Certificate;
+    import java.time.Duration;
+    import javax.net.ssl.SSLParameters;
+    import org.springframework.boot.ssl.SslBundles;
+    import org.springframework.boot.web.client.ClientHttpRequestFactories;
+    import org.springframework.boot.web.client.ClientHttpRequestFactorySettings;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.context.annotation.Configuration;
+    import org.springframework.http.client.JdkClientHttpRequestFactory;
+    import org.springframework.web.bind.annotation.GetMapping;
+    import org.springframework.web.bind.annotation.RequestAttribute;
+    import org.springframework.web.bind.annotation.RestController;
+    import org.springframework.web.client.RestClient;
+
+    @Configuration
+    public class MtlsClientConfig {
+
+        @Bean
+        public RestClient paymentsMtlsClient(SslBundles sslBundles) {
+            // Pulls key + trust material from the hot-reloadable SSL Bundle (no raw SSLContext code)
+            var bundle = sslBundles.getBundle("payments-mtls");
+
+            // Enforce strict HTTPS hostname (SAN) verification + TLS 1.3
+            var sslParams = new SSLParameters();
+            sslParams.setEndpointIdentificationAlgorithm("HTTPS");
+            sslParams.setProtocols(new String[] { "TLSv1.3" });
+
+            // Reuse persistent HTTP/2 connections to amortize mTLS handshake latency & CPU
+            var pooledHttpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_2)
+                .connectTimeout(Duration.ofSeconds(2))
+                .sslContext(bundle.createSslContext())
+                .sslParameters(sslParams)
+                .build();
+
+            return RestClient.builder()
+                .baseUrl("https://payments-api.internal:8443")
+                .requestFactory(new JdkClientHttpRequestFactory(pooledHttpClient))
+                .build();
+        }
+    }
+
+    @RestController
+    class MtlsIdentityController {
+
+        @GetMapping("/internal/v1/whoami")
+        public String callerIdentity(
+            @RequestAttribute("jakarta.servlet.request.X509Certificate") X509Certificate[] chain
+        ) {
+            // Verified by Tomcat during the mTLS handshake before Spring handles the request
+            return "Verified mTLS caller: " + chain[0].getSubjectX500Principal().getName();
+        }
+    }
+quiz:
+  - id: "tls-q1"
+    question: "How does TLS 1.3 cut full handshake latency in half (from 2 RTT in TLS 1.2 down to 1 RTT) while still guaranteeing Perfect Forward Secrecy?"
+    options:
+      - "It skips verifying the server's X.509 certificate chain until after the first HTTP response."
+      - "It replaces asymmetric cryptography with a static pre-shared AES key hardcoded in every browser."
+      - "It disables ephemeral Diffie-Hellman key exchange and encrypts directly with the server's static RSA key."
+      - "It removes legacy non-PFS cipher suites so the client can speculatively send its ephemeral ECDHE key share inside the very first ClientHello flight, letting the server derive keys and reply with ServerHello + Certificate + Finished in 1 RTT."
+    correctIndex: 3
+    explanation: "Because TLS 1.3 standardizes on a small set of ephemeral ECDHE groups and AEAD ciphers, the client includes its key share right in ClientHello. The server can immediately compute shared traffic keys and send ServerHello, its encrypted certificate, and Finished in one round trip."
+  - id: "tls-q2"
+    question: "Your Payments API runs behind an ingress load balancer using TLS Re-Encryption (one-way TLS to every Spring Boot pod). A compromised marketing pod inside the same Kubernetes VPC calls the Payments API directly over HTTPS. What happens?"
+    options:
+      - "The TLS handshake immediately fails because Kubernetes automatically blocks cross-namespace HTTPS."
+      - "The TLS handshake succeeds because one-way TLS only verifies the server's certificate — without Mutual TLS (client-auth: need), the server never authenticates the calling workload."
+      - "The server's Leaf certificate automatically rejects any caller whose DNS name contains 'marketing'."
+      - "TLS 1.3 downgrades the connection to plaintext HTTP whenever the caller is inside a private VPC."
+    correctIndex: 1
+    explanation: "Standard one-way TLS encrypts traffic in transit and proves the server's identity to the client, but it does not prove who the client is. Enforcing mTLS requires the caller to present a valid X.509 certificate signed by the internal CA."
+  - id: "tls-q3"
+    question: "Why should TLS 1.3 0-RTT Early Data NEVER be enabled on a non-idempotent POST /api/v1/payments/transfer endpoint?"
+    options:
+      - "Because 0-RTT sends HTTP headers and JSON bodies in unencrypted plaintext."
+      - "Because 0-RTT only works over UDP and drops packets larger than 512 bytes."
+      - "Because 0-RTT early data lacks replay protection — a network attacker can capture and resend the encrypted flight to execute the transfer multiple times."
+      - "Because 0-RTT forces the server to regenerate its Root CA private key on every request."
+    correctIndex: 2
+    explanation: "TLS 1.3 0-RTT encrypts early data using a resumed PSK before fresh server randomness is exchanged, which means an active on-path attacker can replay that exact encrypted flight. Restrict 0-RTT to strictly idempotent GET requests or return HTTP 425 Too Early."
+  - id: "tls-q4"
+    question: "What is the strongest way to prevent 3 AM certificate-expiry outages across a 200-pod Spring Boot mTLS cluster?"
+    options:
+      - "Issue automated short-lived certificates (e.g., 24h TTL via cert-manager / SPIRE / Istio) rotated well before expiry and hot-reloaded via Spring Boot SSL Bundles (reload-on-update: true) with zero restarts."
+      - "Generate a single 10-year wildcard certificate manually and bake it into the Docker image."
+      - "Disable certificate expiration checks in the JVM truststore so expired certs keep working."
+      - "Set a calendar reminder on one senior engineer's phone to SSH into every pod once a year."
+    correctIndex: 0
+    explanation: "Automated short-lived certificates paired with hot-reloading (like Spring Boot SSL Bundles or Envoy SDS) turn rotation into a continuous, tested, zero-downtime operation while drastically shrinking the blast radius of any leaked private key."
+interviewQuestions:
+  - prompt: "Walk through what happens during a TLS 1.3 handshake from the moment a client opens a TCP connection to the first encrypted HTTP byte — and explain why Forward Secrecy matters."
+    strongAnswerHint: "After the TCP 3-way handshake, the client sends ClientHello with supported AEAD ciphers and an ephemeral ECDHE key share. The server picks a cipher, derives handshake keys immediately, and replies in 1 RTT with ServerHello (its key share), encrypted Certificate + CertificateVerify (proving possession of the leaf private key), and Finished. The client validates the X.509 chain (signature → Intermediate → Root CA, SAN hostname match, notAfter) and sends Finished + encrypted HTTP. Because ECDHE keys are ephemeral and discarded per session, a future leak of the server's long-term private key cannot decrypt past captured traffic."
+  - prompt: "When designing a high-throughput fintech platform on Kubernetes, how do you choose between Edge TLS Termination, TLS Re-Encryption, and full mTLS (Service Mesh vs app-level Spring SSL Bundles)?"
+    strongAnswerHint: "Edge termination alone leaves east-west VPC traffic plaintext and fails zero-trust/PCI-DSS. For sensitive services, terminate external public TLS at the ingress/WAF for L7 inspection, then enforce mTLS end-to-end internally so every hop is both encrypted and cryptographically caller-authenticated. Compare sidecar service meshes (Istio/Envoy — zero app code, uniform SPIFFE certs, extra proxy hop/memory) against native app mTLS (Spring Boot SSL Bundles + SPIRE/cert-manager — zero proxy hop, full JVM control, requires consistent library config across polyglot fleets)."
+  - prompt: "After enabling mTLS across 40 microservices, p99 latency jumped by 55 ms and pod CPU spiked 35%. How do you diagnose and fix it without weakening transport security?"
+    strongAnswerHint: "Check the ratio of TLS handshakes to HTTP requests — a spike usually reveals missing connection pooling (new TCP+mTLS handshake per call), overly short keep-alive timeouts, or L4 load balancing pinning long-lived HTTP/2 connections unevenly. Enable persistent HTTP/1.1 keep-alive or HTTP/2 connection pools, upgrade to TLS 1.3 with ECDSA P-256 certificates (much faster signing than RSA-4096), enable TLS session ticket resumption (keeping 0-RTT off for non-idempotent POSTs), and use L7/mesh load balancing so HTTP/2 streams spread evenly across pods."
+furtherReading:
+  - title: "IETF RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3"
+    url: "https://datatracker.ietf.org/doc/html/rfc8446"
+    note: "The official TLS 1.3 specification covering the 1-RTT handshake, mandatory AEAD + Forward Secrecy, X.509 authentication, and 0-RTT replay considerations."
+  - title: "The Illustrated TLS 1.3 Connection (xargs.org)"
+    url: "https://tls13.xargs.org/"
+    note: "Byte-by-byte interactive walkthrough of every packet, key derivation step, and handshake flight in a real TLS 1.3 connection."
+  - title: "Spring Boot Reference — SSL Bundles & Hot Reload"
+    url: "https://docs.spring.io/spring-boot/reference/features/ssl.html"
+    note: "Official Spring Boot documentation for configuring PEM/JKS SSL Bundles, client-auth mTLS, RestClient wiring, and reload-on-update without restarts."
+  - title: "Istio Security Concepts — Mutual TLS Authentication"
+    url: "https://istio.io/latest/docs/concepts/security/#mutual-tls-authentication"
+    note: "How a production service mesh automates SPIFFE X.509 workload identities, short-lived certificate rotation, and strict east-west mTLS."
+---
+
+Transport security is the foundation beneath every API token and microservice boundary: TLS 1.3 protects data and proves who the server is in a single round trip, while Mutual TLS (mTLS) with automated short-lived certificates extends cryptographic identity to every caller inside your cluster.

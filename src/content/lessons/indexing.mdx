@@ -1,0 +1,139 @@
+---
+slug: "indexing"
+title: "Storage Engines & Indexing"
+subtitle: "How B-Trees, LSM-Trees, composite indexes, and covering scans decide query latency."
+moduleId: "data-storage"
+tradeoffs:
+  - approach: "B-Tree Index (PostgreSQL / InnoDB)"
+    strengths: "Predictable O(log N) reads (3–4 page hops), native sorted range scans, and a single authoritative location per key for row-level locking."
+    weaknesses: "In-place 8 KB page updates cause random disk I/O, page splits, and write amplification under high-churn random inserts."
+    bestFor: "General-purpose OLTP relational workloads, range queries, sorting (ORDER BY), and transactional APIs."
+  - approach: "LSM-Tree (RocksDB / Cassandra)"
+    strengths: "Converts random writes into sequential WAL + MemTable appends and immutable SSTable flushes; high write throughput and strong disk compression."
+    weaknesses: "Reads may check multiple SSTable levels (mitigated by Bloom filters); background compaction competes for CPU and I/O and can stall writes if starved."
+    bestFor: "High-ingest telemetry, time-series streams, write-heavy key-value stores, and Kafka Streams local state stores."
+  - approach: "Composite + Covering Index (INCLUDE)"
+    strengths: "One leftmost-prefix tree serves multiple filter patterns; INCLUDE columns enable Index-Only Scans with zero random heap table fetches."
+    weaknesses: "Larger leaf pages increase memory footprint in shared_buffers and add maintenance cost whenever included columns are updated."
+    bestFor: "Hot multi-tenant OLTP queries filtering by equality + time range and projecting a narrow set of columns."
+  - approach: "Hash & Partial Indexes"
+    strengths: "Partial indexes (WHERE status = 'PENDING') shrink index size by 90%+ by indexing only active rows; Hash indexes give compact O(1) equality lookups."
+    weaknesses: "Hash indexes cannot support range queries (<, >, BETWEEN) or sorting; partial indexes only trigger when query predicates match the WHERE filter."
+    bestFor: "Outbox/job queues with a tiny active subset (partial index) or exact-match lookups on long opaque tokens/UUIDs."
+failureModes:
+  - name: "Index Bloat & Page Splits"
+    symptom: "Random UUIDv4 primary keys or heavy UPDATE/DELETE churn leave B-Tree leaf pages half-empty, doubling index size on disk and evicting hot pages from shared_buffers."
+    mitigation: "Prefer monotonic time-ordered keys (UUIDv7 / BIGSERIAL), set fillfactor (e.g. 80–90) on update-heavy tables, and rebuild bloated indexes online with REINDEX INDEX CONCURRENTLY."
+  - name: "Leftmost-Prefix Violation & Function Wrapping"
+    symptom: "A query filters WHERE LOWER(email) = ? or only on the second column of (tenant_id, status), silently falling back to a full Sequential Scan on 50M rows."
+    mitigation: "Always put equality predicates first and range columns last; avoid wrapping indexed columns in functions (or create a matching expression index like CREATE INDEX ON users (LOWER(email)))."
+  - name: "LSM Compaction Stall & Space Amplification"
+    symptom: "Sustained ingest outpaces background compaction in RocksDB/Cassandra, causing L0 SSTables to pile up until the engine throttles foreground writes and spikes p99 latency."
+    mitigation: "Size compaction threads and NVMe I/O headroom for peak write rate, monitor L0 file count and pending compaction bytes, and keep 20–50% free disk headroom for temporary merge space."
+  - name: "Over-Indexing Hot OLTP Tables"
+    symptom: "Adding 8+ overlapping indexes to a high-write orders table multiplies WAL volume, kills HOT (Heap-Only Tuple) updates in Postgres, and increases write p95 latency 4–5×."
+    mitigation: "Audit unused indexes via pg_stat_user_indexes, consolidate overlapping single-column trees into composite indexes, and drop any index with zero scans over a full release cycle."
+codeExample:
+  title: "PostgreSQL Flyway Migration + Spring Data JPA — Concurrent Covering Index & EXPLAIN Verification"
+  language: "sql"
+  summary: "Creates a production-safe composite covering index without blocking writes, pairs it with a narrow Spring Data projection, and verifies zero heap fetches with EXPLAIN (ANALYZE, BUFFERS)."
+  code: |
+    -- V2026_05_01__idx_orders_tenant_status_covering.sql
+    -- Note: Flyway must run this migration outside a transaction (e.g. non-transactional)
+    -- because CREATE INDEX CONCURRENTLY cannot execute inside a BEGIN/COMMIT block.
+    CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_tenant_status_created_cov
+      ON orders (tenant_id, status, created_at DESC)
+      INCLUDE (total_cents)
+      WHERE status IN ('PAID', 'PENDING');
+
+    -- Verify the query hits an Index-Only Scan with Heap Fetches: 0
+    EXPLAIN (ANALYZE, BUFFERS)
+    SELECT created_at, total_cents
+    FROM orders
+    WHERE tenant_id = 42
+      AND status = 'PAID'
+      AND created_at >= now() - INTERVAL '30 days'
+    ORDER BY created_at DESC
+    LIMIT 50;
+
+    /* Spring Data JPA Repository (Java 21 + Spring Boot 3)
+       Projecting ONLY indexed + INCLUDE columns guarantees Index-Only Scan eligibility:
+
+       public interface OrderSummaryView {
+           Instant getCreatedAt();
+           long getTotalCents();
+       }
+
+       public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
+           @Query("""
+               SELECT o.createdAt AS createdAt, o.totalCents AS totalCents
+               FROM OrderEntity o
+               WHERE o.tenantId = :tenantId
+                 AND o.status = :status
+                 AND o.createdAt >= :since
+               ORDER BY o.createdAt DESC
+               """)
+           List<OrderSummaryView> findRecentSummaries(
+               Long tenantId, OrderStatus status, Instant since, Pageable page);
+       }
+    */
+quiz:
+  - id: "idx-q1"
+    question: "You create a composite B-Tree index on orders(tenant_id, status, created_at). Which query CANNOT use this index efficiently via the leftmost-prefix rule?"
+    options:
+      - "WHERE tenant_id = 42 AND status = 'PAID' AND created_at >= '2026-01-01'"
+      - "WHERE status = 'PAID' AND created_at >= '2026-01-01'"
+      - "WHERE tenant_id = 42 AND status = 'PAID'"
+      - "WHERE tenant_id = 42"
+    correctIndex: 1
+    explanation: "Because keys are sorted primarily by tenant_id, skipping tenant_id breaks the leftmost prefix — matching 'PAID' rows are scattered across every tenant's subtree, forcing a sequential or bitmap scan."
+  - id: "idx-q2"
+    question: "Why does adding INCLUDE (total_cents) to a PostgreSQL B-Tree index speed up SELECT total_cents queries on a 50M-row table?"
+    options:
+      - "It stores total_cents in the leaf pages so Postgres can answer the query via an Index-Only Scan without random heap table fetches."
+      - "It converts the B-Tree into an in-memory Redis hash table automatically."
+      - "It disables WAL logging for updates to total_cents."
+      - "It prevents autovacuum from ever scanning the orders table."
+    correctIndex: 0
+    explanation: "Covering indexes store non-key payload columns in B-Tree leaves. Once the visibility map confirms pages are all-visible, Postgres returns the projected columns directly from the index without touching the heap."
+  - id: "idx-q3"
+    question: "In an LSM-Tree engine like RocksDB, what is the primary job of per-SSTable Bloom filters stored in RAM?"
+    options:
+      - "To compress SSTable blocks on disk using LZ4."
+      - "To sort incoming writes before appending them to the WAL."
+      - "To reject nonexistent keys in O(k) memory lookups so point reads skip disk SSTables that definitely do not contain the key."
+      - "To guarantee zero write amplification during background compaction."
+    correctIndex: 2
+    explanation: "Without Bloom filters, a lookup for a missing key must probe the MemTable and every overlapping SSTable level on disk. A Bloom filter has zero false negatives, letting the engine skip ~99% of irrelevant SSTables in RAM."
+  - id: "idx-q4"
+    question: "Why should you use CREATE INDEX CONCURRENTLY instead of plain CREATE INDEX on a live production PostgreSQL table?"
+    options:
+      - "CONCURRENTLY builds a smaller index on disk with zero bloat."
+      - "Plain CREATE INDEX takes a SHARE lock that blocks all INSERT, UPDATE, and DELETE writes for the entire build duration, whereas CONCURRENTLY allows normal writes to continue."
+      - "CONCURRENTLY automatically replicates the index to Cassandra and RocksDB."
+      - "Plain CREATE INDEX only works on tables with fewer than 1 million rows."
+    correctIndex: 1
+    explanation: "On a large production table, plain CREATE INDEX can stall all writes for minutes and cause an outage. CREATE INDEX CONCURRENTLY builds the index in two passes without holding a write-blocking table lock."
+interviewQuestions:
+  - prompt: "A multi-tenant orders table has 80M rows and slows down on WHERE tenant_id = ? AND status = ? AND created_at >= ? ORDER BY created_at DESC. How would you index it and verify your fix in production?"
+    strongAnswerHint: "Create a composite covering index CONCURRENTLY on (tenant_id, status, created_at DESC) INCLUDE (needed_cols) — equality columns first, range/sort column last. Verify with EXPLAIN (ANALYZE, BUFFERS) that Postgres chooses an Index-Only Scan with low shared buffer reads and near-zero Heap Fetches, and monitor autovacuum on the visibility map."
+  - prompt: "Why would an engineering team choose an LSM-Tree storage engine (RocksDB / Cassandra) over a B-Tree engine (PostgreSQL) for an IoT telemetry ingestion pipeline, and what operational risks come with that choice?"
+    strongAnswerHint: "At tens of thousands of random writes/sec, B-Trees suffer random 8 KB page writes, page splits, and high write amplification. LSM-Trees absorb writes sequentially via WAL + MemTable + immutable SSTable flushes. The trade-offs are higher read amplification (needing Bloom filters + block cache), background compaction CPU/IO contention, compaction stalls if writes outpace merges, and temporary space amplification."
+  - prompt: "Your team added 10 indexes to a hot payments table and now INSERT latency tripled even though CPU is modest. What is happening under the hood and how do you fix it?"
+    strongAnswerHint: "Every INSERT/UPDATE must traverse and dirty pages across all 10 B-Trees, multiplying WAL writes, triggering page splits, disabling PostgreSQL HOT updates, and thrashing shared_buffers. Audit pg_stat_user_indexes for unused/duplicate indexes, consolidate overlapping single-column indexes into leftmost-prefix composites, and use partial indexes where only a small active slice is queried."
+furtherReading:
+  - title: "PostgreSQL Documentation — Indexes"
+    url: "https://www.postgresql.org/docs/current/indexes.html"
+    note: "Official reference on B-Tree, Hash, GIN, GiST, partial indexes, Index-Only Scans, and CONCURRENTLY builds."
+  - title: "PostgreSQL Documentation — Multicolumn Indexes"
+    url: "https://www.postgresql.org/docs/current/indexes-multicolumn.html"
+    note: "Exact rules for composite B-Tree column ordering, leftmost-prefix matching, and planner selectivity."
+  - title: "RocksDB Wiki — Architecture Overview"
+    url: "https://github.com/facebook/rocksdb/wiki/RocksDB-Overview"
+    note: "Deep dive into MemTables, WAL, SSTable levels, Bloom filters, and leveled vs universal compaction."
+  - title: "Use The Index, Luke — Guide to Database Performance"
+    url: "https://use-the-index-luke.com/"
+    note: "Practical, visual handbook on B-Tree internals, composite column order, covering indexes, and avoiding index-breaking SQL."
+---
+
+The gap between a 2.4-second outage and a 2-millisecond query almost always comes down to how your storage engine lays out pages on disk — and whether your indexes match the exact shape of both your reads and your writes.

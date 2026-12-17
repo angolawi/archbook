@@ -1,0 +1,275 @@
+---
+slug: "case-chat-system"
+title: "Design a Real-Time Chat System"
+subtitle: "Stateful WebSocket gateways, presence heartbeats, message ordering, fan-out, and offline sync."
+moduleId: "case-studies"
+tradeoffs:
+  - approach: "WebSockets vs Long Polling vs SSE"
+    strengths: "WebSockets (RFC 6455) give true full-duplex push over a single TCP connection with 2–6 byte framing overhead and sub-50 ms latency for both sends and receives."
+    weaknesses: "Gateways become stateful (draining deploys and L4 sticky routing require care), whereas SSE is server-to-client only (needing separate HTTP POSTs to send) and Long Polling burns reconnect headers on every message."
+    bestFor: "Interactive 1-on-1 and group chat, typing indicators, and collaborative apps (use SSE for unidirectional live feeds or AI token streaming; Long Polling only as a legacy firewall fallback)."
+  - approach: "Redis Pub/Sub vs Kafka for Gateway Routing"
+    strengths: "Redis Pub/Sub delivers cross-gateway frames in sub-millisecond fire-and-forget latency with simple per-gateway channels (gw:<podId>), keeping online DM hops ultra-fast."
+    weaknesses: "Redis Pub/Sub is ephemeral — if a gateway pod restarts mid-flight, unconsumed frames vanish unless persisted first; Kafka adds durability, replay, and backpressure for group fan-out at slightly higher hop latency."
+    bestFor: "Combine both: persist to the message store first, use Redis Pub/Sub (or Redis Streams) for hot 1-on-1 gateway push, and use Kafka for async group fan-out, push notifications, and search indexing."
+  - approach: "LSM Wide-Column (Cassandra / ScyllaDB) vs Relational Postgres for Message History"
+    strengths: "LSM wide-column stores excel at append-heavy writes partitioned by (channel_id, time_bucket) and clustered by Snowflake message_id DESC — scaling linearly to trillions of messages with fast recent-slice range scans."
+    weaknesses: "Rigid query patterns (no ad-hoc cross-channel joins or full-text search without a secondary index/Elasticsearch) and partition hot-spotting if mega-channels omit time bucketing; Postgres offers richer SQL/ACID but hits B-Tree write amplification and shard-management overhead earlier."
+    bestFor: "ScyllaDB / Cassandra for high-volume immutable chat logs (billions–trillions of rows); sharded PostgreSQL for smaller enterprise workspaces or strongly relational metadata (users, permissions, channel memberships)."
+  - approach: "Heartbeat TTL Presence vs Connection-Drop Presence"
+    strengths: "20-second client heartbeats refreshing a 60-second Redis TTL absorb brief mobile cell handoffs and elevator blips silently, and pairing TTL keys with viewport-scoped lazy fetches cuts presence traffic by >95%."
+    weaknesses: "A user who genuinely closes the app appears online for up to 40–60 seconds until the TTL expires, whereas instant TCP disconnect callbacks reflect drop-offs immediately at the cost of N×M fan-out storms."
+    bestFor: "Heartbeat TTL + lazy viewport subscription for any consumer or mobile chat app at scale; instant disconnect detection only for small, tightly coupled desktop collaboration rooms."
+failureModes:
+  - name: "Stateful Gateway Deploy Dropping 100k Connections Simultaneously — Thundering Reconnect Storm"
+    symptom: "A rolling Kubernetes deploy kills Gateway pods abruptly, disconnecting 100k WebSockets per pod at once. All clients reconnect in the same second, hammering TLS handshakes, JWT verification, Redis Session writes, and ScyllaDB cursor catch-up queries into a cascading outage."
+    mitigation: "Drain stateful gateways gradually over minutes by sending an application-level RECONNECT_JITTER frame with randomized backoff (e.g., 5–60 s) before closing sockets, cap concurrent pod evictions with strict PodDisruptionBudgets, and rate-limit reconnect bursts at the edge."
+  - name: "Relying on Client Timestamps Causing Out-of-Order Chat History"
+    symptom: "Alice's phone clock is 90 seconds behind NTP while Bob's is 30 seconds ahead. Replies render above the questions that prompted them, and cursor catch-up (WHERE ts > last_seen_ts) silently skips messages with skewed past timestamps."
+    mitigation: "Ignore device clocks for ordering and sync. Assign a monotonic server-side 64-bit Snowflake ID (or per-channel sequence) in the Message Service before persistence, and drive both UI rendering and WHERE message_id > cursor catch-up strictly from that ID."
+  - name: "Unbounded Presence Fan-Out on Flaky Mobile Networks"
+    symptom: "Commuters moving between subway stations flap TCP connections 10×/min. Eagerly broadcasting online/offline state to every user's 500-person contact list generates 20× more traffic than actual chat messages and starves message delivery queues."
+    mitigation: "Decouple presence from raw TCP connect/disconnect events: refresh SETEX presence:<userId> 60 online via lightweight 20-second heartbeats, and switch from global fan-out to lazy viewport queries (or scoped subscriptions) only for contacts currently visible on screen."
+  - name: "Hot Partition in Mega-Group Channels"
+    symptom: "A viral announcement channel with 100k+ members writes all messages into a single ScyllaDB partition keyed only by channel_id, creating a multi-gigabyte hot partition on one node while server-side push fan-out floods every gateway pod."
+    mitigation: "Bucket ScyllaDB partitions by (channel_id, time_bucket) (e.g., 10-day buckets) to bound partition size, and switch rooms above a member threshold (e.g., >500–1,000 members) from per-user push fan-out to channel-scoped subscriptions with gateway coalescing or client pull."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — Stateful WebSocket Gateway, Redis Session Registry, Pub/Sub Router & Snowflake Persistence"
+  language: "java"
+  summary: "Combines a Spring TextWebSocketHandler holding local live sockets, a Redis Session Registry mapping userId → gatewayId, a Redis Pub/Sub cross-gateway listener, and a Snowflake-ordered message persistence service with offline push fallback."
+  code: |
+    package com.archbook.chat;
+
+    import com.fasterxml.jackson.databind.ObjectMapper;
+    import java.io.IOException;
+    import java.time.Duration;
+    import java.util.Map;
+    import java.util.concurrent.ConcurrentHashMap;
+    import java.util.concurrent.atomic.AtomicLong;
+    import org.springframework.beans.factory.annotation.Value;
+    import org.springframework.data.redis.connection.Message;
+    import org.springframework.data.redis.connection.MessageListener;
+    import org.springframework.data.redis.core.StringRedisTemplate;
+    import org.springframework.stereotype.Component;
+    import org.springframework.stereotype.Service;
+    import org.springframework.web.socket.*;
+    import org.springframework.web.socket.handler.TextWebSocketHandler;
+
+    record InboundChatFrame(String clientMsgId, String channelId, String recipientId, String body) {}
+    record PersistedMessage(long messageId, String channelId, String senderId, String recipientId, String body) {}
+
+    interface MessageStorePort {
+        // Partitioned LSM store (ScyllaDB/Cassandra): PRIMARY KEY ((channel_id, bucket), message_id)
+        void append(PersistedMessage msg);
+    }
+
+    interface PushNotificationPort {
+        // APNs / FCM fallback when recipient has no live WebSocket session
+        void enqueueOfflinePush(String userId, PersistedMessage msg);
+    }
+
+    @Component
+    class SnowflakeIdGenerator {
+        private static final long EPOCH_MS = 1704067200000L; // 2024-01-01T00:00:00Z
+        private final long nodeId;
+        private final AtomicLong seq = new AtomicLong(0);
+
+        SnowflakeIdGenerator(@Value("${chat.node-id:1}") long nodeId) {
+            this.nodeId = nodeId & 0x3FF; // 10 bits
+        }
+
+        long nextId() {
+            long ts = (System.currentTimeMillis() - EPOCH_MS) << 22;
+            long n = nodeId << 12;
+            long s = seq.getAndIncrement() & 0xFFF; // 12 bits
+            return ts | n | s;
+        }
+    }
+
+    @Service
+    class ChatRoutingService {
+        private static final Duration SESSION_TTL = Duration.ofMinutes(5);
+        private static final Duration PRESENCE_TTL = Duration.ofSeconds(60);
+
+        private final StringRedisTemplate redis;
+        private final SnowflakeIdGenerator idGen;
+        private final MessageStorePort store;
+        private final PushNotificationPort pushPort;
+        private final ObjectMapper json;
+
+        ChatRoutingService(
+            StringRedisTemplate redis,
+            SnowflakeIdGenerator idGen,
+            MessageStorePort store,
+            PushNotificationPort pushPort,
+            ObjectMapper json
+        ) {
+            this.redis = redis;
+            this.idGen = idGen;
+            this.store = store;
+            this.pushPort = pushPort;
+            this.json = json;
+        }
+
+        void registerSession(String userId, String gatewayId) {
+            redis.opsForValue().set("sess:" + userId, gatewayId, SESSION_TTL);
+            refreshPresence(userId);
+        }
+
+        void refreshPresence(String userId) {
+            // 20s client heartbeat refreshes 60s TTL — absorbs brief mobile blips silently
+            redis.opsForValue().set("presence:" + userId, "online", PRESENCE_TTL);
+        }
+
+        void unregisterSession(String userId, String gatewayId) {
+            String key = "sess:" + userId;
+            if (gatewayId.equals(redis.opsForValue().get(key))) {
+                redis.delete(key);
+            }
+        }
+
+        PersistedMessage persistAndRoute(String senderId, InboundChatFrame frame) throws IOException {
+            // 1. Stamp monotonic 64-bit Snowflake ID & persist durably BEFORE pushing
+            PersistedMessage msg = new PersistedMessage(
+                idGen.nextId(), frame.channelId(), senderId, frame.recipientId(), frame.body()
+            );
+            store.append(msg);
+
+            // 2. Look up recipient's live gateway pod in Redis Session Registry
+            String targetGateway = redis.opsForValue().get("sess:" + frame.recipientId());
+            if (targetGateway == null) {
+                // Offline path: wake via APNs/FCM; device catches up WHERE message_id > cursor
+                pushPort.enqueueOfflinePush(frame.recipientId(), msg);
+            } else {
+                // Online path: publish to recipient gateway's dedicated Redis Pub/Sub channel
+                redis.convertAndSend("gw:" + targetGateway, json.writeValueAsString(msg));
+            }
+            return msg;
+        }
+    }
+
+    @Component
+    public class ChatWebSocketGateway extends TextWebSocketHandler implements MessageListener {
+        private final String gatewayId;
+        private final ChatRoutingService routing;
+        private final ObjectMapper json;
+        // Local in-RAM socket table for users currently connected to THIS pod
+        private final Map<String, WebSocketSession> localSockets = new ConcurrentHashMap<>();
+
+        public ChatWebSocketGateway(
+            @Value("${chat.gateway-id:gw-a}") String gatewayId,
+            ChatRoutingService routing,
+            ObjectMapper json
+        ) {
+            this.gatewayId = gatewayId;
+            this.routing = routing;
+            this.json = json;
+        }
+
+        @Override
+        public void afterConnectionEstablished(WebSocketSession session) {
+            String userId = (String) session.getAttributes().get("userId");
+            localSockets.put(userId, session);
+            routing.registerSession(userId, gatewayId);
+        }
+
+        @Override
+        protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
+            String senderId = (String) session.getAttributes().get("userId");
+            String payload = message.getPayload();
+            if ("PING".equals(payload)) {
+                routing.refreshPresence(senderId);
+                session.sendMessage(new TextMessage("PONG"));
+                return;
+            }
+            InboundChatFrame frame = json.readValue(payload, InboundChatFrame.class);
+            PersistedMessage persisted = routing.persistAndRoute(senderId, frame);
+            // ACK sender with canonical Snowflake ID so client orders & deduplicates cleanly
+            session.sendMessage(new TextMessage(json.writeValueAsString(Map.of(
+                "type", "ACK",
+                "clientMsgId", frame.clientMsgId(),
+                "messageId", persisted.messageId()
+            ))));
+        }
+
+        @Override
+        public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+            String userId = (String) session.getAttributes().get("userId");
+            localSockets.remove(userId, session);
+            routing.unregisterSession(userId, gatewayId);
+        }
+
+        // Subscribed to Redis Pub/Sub channel "gw:" + gatewayId for cross-pod delivery
+        @Override
+        public void onMessage(Message message, byte[] pattern) {
+            try {
+                PersistedMessage msg = json.readValue(message.getBody(), PersistedMessage.class);
+                WebSocketSession target = localSockets.get(msg.recipientId());
+                if (target != null && target.isOpen()) {
+                    target.sendMessage(new TextMessage(json.writeValueAsString(msg)));
+                }
+            } catch (IOException ignored) {
+                // Socket closed mid-flight; message is already durable for cursor catch-up
+            }
+        }
+    }
+quiz:
+  - id: "chat-q1"
+    question: "Alice holds an open WebSocket on Gateway Pod A while Bob holds his WebSocket on Gateway Pod B in a 500-pod fleet. What is the cleanest way for Gateway A to deliver Alice's message to Bob?"
+    options:
+      - "Broadcast every DM over UDP multicast to all 500 gateway pods and let 499 pods drop it."
+      - "Force Alice and Bob to close their sockets and reconnect until the load balancer puts them on the same pod."
+      - "Persist the message first, look up user:bob → gw-B in a Redis Session Registry, and publish the frame to gw-B's dedicated Pub/Sub (or Kafka) channel so Gateway B pushes it down Bob's live socket."
+      - "Have Gateway A poll Bob's mobile device directly over HTTP GET every second."
+    correctIndex: 2
+    explanation: "Stateful WebSocket pods must route to the exact pod holding the recipient's TCP file descriptor. A Redis Session Registry (user → gatewayId) plus per-gateway Pub/Sub channels keeps broker channel count O(pods) and delivers cross-pod DMs in under 50 ms."
+  - id: "chat-q2"
+    question: "Why should a distributed chat system order messages and power offline catch-up with server-generated 64-bit Snowflake IDs instead of mobile device timestamps?"
+    options:
+      - "Client clocks drift due to NTP skew or manual edits, which scrambles conversation order and causes cursor queries (WHERE ts > last_ts) to permanently miss messages — whereas server-side Snowflake IDs are time-sortable, unique, and monotonic per channel."
+      - "Mobile operating systems prohibit apps from reading the current UTC timestamp."
+      - "Snowflake IDs compress message text payloads by 90% inside Cassandra."
+      - "Snowflake IDs eliminate the need for any database persistence."
+    correctIndex: 0
+    explanation: "Mobile clocks cannot be trusted for causal ordering or gap-free pagination. Server-generated 64-bit Snowflake IDs embed timestamp + node + sequence bits without a central auto-increment lock, guaranteeing clean sorting and WHERE message_id > cursor catch-up."
+  - id: "chat-q3"
+    question: "Bob enters a subway tunnel (offline) and also reads chat on his laptop later that evening. How do you ensure zero lost messages and clean multi-device synchronization?"
+    options:
+      - "Buffer messages exclusively in Gateway B's JVM heap until Bob's phone reconnects, then delete them."
+      - "Delete each message from the database the instant it is pushed to Bob's first online device."
+      - "Drop messages sent while Bob is offline and ask Alice's app to resend them manually."
+      - "Persist every message durably in the channel store, send an APNs/FCM wake-up push while Bob has no active socket, and maintain an independent last_acked_message_id cursor per device so both phone and laptop fetch WHERE message_id > cursor on reconnect."
+    correctIndex: 3
+    explanation: "Keeping durable channel history plus a lightweight per-device cursor lets every device catch up independently without deleting messages for sibling devices, while APNs/FCM alerts offline users."
+  - id: "chat-q4"
+    question: "Your chat app broadcasts 'Online/Offline' immediately whenever a WebSocket connects or disconnects, and commuter cell handoffs are melting the presence service. What is the standard production fix?"
+    options:
+      - "Disable TLS encryption on presence frames so each broadcast takes fewer CPU cycles."
+      - "Have clients send lightweight heartbeats every ~20 s to refresh a 60 s Redis TTL key (absorbing brief network blips silently), and lazily fetch or subscribe only to contacts currently visible in the user's viewport."
+      - "Require users to click a manual 'I am Online' button every 10 seconds."
+      - "Store every friend's online status in a global PostgreSQL table locked with SERIALIZABLE transactions."
+    correctIndex: 1
+    explanation: "Decoupling presence from raw TCP flaps with 20s heartbeats and a 60s Redis TTL absorbs transient drops without broadcasting, and viewport-scoped lazy fetches eliminate wasteful N×M fan-out to off-screen contacts."
+interviewQuestions:
+  - prompt: "How would you handle a zero-downtime deployment of 500 stateful WebSocket Gateway pods holding 50 million live connections without triggering a thundering reconnect storm?"
+    strongAnswerHint: "Never kill pods abruptly with SIGTERM. Shift the pod out of L4 load-balancer rotation (readiness=false) so no new connections arrive, then have the pod send a custom RECONNECT_JITTER control frame to batches of existing clients over 5–10 minutes with randomized backoff (e.g., 5–60 s). Enforce tight Kubernetes PodDisruptionBudgets (e.g., max 2–5% draining at once) and protect auth/cursor-sync endpoints with token-bucket admission control."
+  - prompt: "How does your fan-out and storage design change between a 1-on-1 DM, a 250-person team group, and a 200,000-member creator broadcast channel?"
+    strongAnswerHint: "DMs persist once to ScyllaDB keyed by (channel_id, bucket) + message_id and route via Redis Session lookup + per-gateway Pub/Sub. Small groups (≤500) publish to Kafka where async fan-out workers resolve member gateways and coalesce deliveries per gateway pod (sending one frame per target pod with a recipient list). Mega channels (100k+) avoid per-member write amplification completely: write once to a bucketed channel partition and let active clients subscribe to channel-scoped streams on gateways or pull via cursor."
+  - prompt: "A user taps 'Send' on spotty 3G, never receives the server ACK due to a dropped packet, and their client retries the same message twice. How do you prevent duplicate bubbles in Bob's chat?"
+    strongAnswerHint: "Generate a client-side UUID (client_msg_id) on the initial tap and send it with every retry. The Message Service checks a short-lived Redis deduplication cache (SETNX dedup:<channelId>:<clientMsgId> <snowflakeId> EX 300) or idempotency column before persisting — on retry it returns the original canonical Snowflake messageId in the ACK without inserting or re-fanning-out a second copy."
+furtherReading:
+  - title: "IETF RFC 6455 — The WebSocket Protocol"
+    url: "https://datatracker.ietf.org/doc/html/rfc6455"
+    note: "Official specification covering the HTTP Upgrade handshake, binary/text framing, ping/pong heartbeats, and clean close codes."
+  - title: "Redis Documentation — Redis Pub/Sub"
+    url: "https://redis.io/docs/latest/develop/pubsub/"
+    note: "Official guide to Redis Pub/Sub semantics, sharded Pub/Sub (SPUBLISH/SSUBSCRIBE), and why fire-and-forget channels must be paired with durable storage."
+  - title: "Discord Engineering — How Discord Stores Trillions of Messages"
+    url: "https://discord.com/blog/how-discord-stores-trillions-of-messages"
+    note: "Deep production case study migrating from Cassandra to ScyllaDB with (channel_id, bucket) partition keys, Snowflake IDs, and request coalescing for mega-servers."
+  - title: "Spring Framework Reference — WebSocket Support"
+    url: "https://docs.spring.io/spring-framework/reference/web/websocket.html"
+    note: "Authoritative guide to building production TextWebSocketHandler gateways, session interceptors, heartbeats, and broker relays in Spring Boot 3."
+---
+
+A real-time chat system is a masterclass in managing **stateful connections at scale**: combine persistent WebSocket gateways, Redis session lookup and Pub/Sub routing, Snowflake-ordered LSM history, per-device reconnect cursors, hybrid group fan-out, and TTL-smoothed presence to deliver sub-50 ms messages reliably across 50M devices.

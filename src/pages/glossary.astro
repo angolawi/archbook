@@ -1,0 +1,12 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import GlossaryView from '@/components/GlossaryView';
+---
+
+<BaseLayout
+  title="Glossary · Archbook"
+  description="Sharp definitions of distributed systems, load balancing, caching, messaging, and resilience concepts."
+  activeNav="glossary"
+>
+  <GlossaryView client:load />
+</BaseLayout>

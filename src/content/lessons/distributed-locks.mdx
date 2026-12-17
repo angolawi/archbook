@@ -1,0 +1,178 @@
+---
+slug: "distributed-locks"
+title: "Distributed Locks & Fencing Tokens"
+subtitle: "Why naive Redis SETNX locks fail under GC pauses — and how monotonic fencing tokens protect storage."
+moduleId: "distributed-systems"
+tradeoffs:
+  - approach: "Redis SET NX PX + Lua (Efficiency Lock)"
+    strengths: "Sub-2 ms acquisition latency, minimal infrastructure footprint, atomic TTL expiry prevents crash deadlocks, and Lua compare-and-delete prevents deleting another owner's lease."
+    weaknesses: "Async primary-replica failover can lose active locks; provides no monotonic fencing token, so JVM GC pauses or network delays can still cause concurrent writes."
+    bestFor: "Efficiency locks where occasional overlap wastes compute rather than corrupting data (cache warmups, deduplicating best-effort notifications, non-critical cron jobs)."
+  - approach: "Redlock Across 5 Independent Redis Nodes"
+    strengths: "Eliminates single-node Redis failover loss by acquiring a 3-of-5 majority across independent primaries without relying on async replication."
+    weaknesses: "Higher operational overhead (5 independent Redis instances) and still relies on wall-clock timing assumptions (NTP clock jumps or GC pauses can break exclusivity without storage fencing)."
+    bestFor: "High-availability efficiency locks where you cannot tolerate a single Redis node outage, paired with idempotent downstream operations."
+  - approach: "Consensus Lease (etcd / ZooKeeper) + Fencing Token"
+    strengths: "Raft/ZAB linearizable leases survive leader failover intact and emit a strictly monotonic revision/zxid fencing token that Storage validates on every write."
+    weaknesses: "Higher lock latency (~8–15 ms quorum round trip), extra consensus cluster to operate, and requires the backing datastore to store and check last_fencing_token."
+    bestFor: "Strict correctness critical sections spanning external storage or distributed resources (leader election, exclusive shard ownership, settlement batches)."
+  - approach: "PostgreSQL Advisory Lock / Row Lock + Version Check"
+    strengths: "Reuses your existing ACID database with zero extra lock cluster; pg_try_advisory_xact_lock ties lock lifetime directly to the transaction, and row locks / fencing columns enforce safety atomically inside Storage."
+    weaknesses: "Tied to database connection pool capacity and single-DB scaling boundary; long-held session advisory locks risk connection starvation if transactions are kept open across slow I/O."
+    bestFor: "Financial ledgers, billing jobs, and inventory mutations whose source of truth already lives in PostgreSQL."
+failureModes:
+  - name: "JVM Stop-the-World GC Pause Outliving Lock TTL"
+    symptom: "Pod A acquires a 10 s lock, freezes for 15 s in a Full GC pause right before writing, its lease expires, Pod B acquires the lock and commits, and then Pod A wakes up and silently overwrites Pod B's state."
+    mitigation: "Attach a strictly monotonic fencing token from a consensus lock service (or DB sequence) to every lease and reject stale writes in Storage using WHERE last_fencing_token < :token."
+  - name: "Plain DEL Releasing Another Worker's Lock"
+    symptom: "A slow worker finishes after its Redis TTL expired and runs DEL lock:billing — deleting the newly acquired lock of a second worker and letting a third worker enter concurrently."
+    mitigation: "Store a cryptographically unique owner UUID in the lock value and release exclusively via an atomic Redis Lua script that compares GET(KEYS[1]) == ARGV[1] before calling DEL."
+  - name: "Async Redis Failover Losing Lock State"
+    symptom: "Redis primary grants a lock to Pod A and crashes before asynchronous replication copies the key to its standby; Sentinel promotes the standby empty and grants the same lock to Pod B."
+    mitigation: "Never rely on async-replicated Redis for correctness locks; use a Raft/ZAB consensus store (etcd, ZooKeeper) or PostgreSQL advisory/row locks + fencing tokens for safety-critical state."
+  - name: "Relying on Watchdog Renewal When Network Partitions Worker From Storage"
+    symptom: "A background watchdog thread (such as Redisson's lease renewal) keeps extending the lock while the worker thread stalls or a partial partition delays in-flight writes, creating false confidence that the critical section cannot overlap."
+    mitigation: "Treat watchdog renewal only as an optimization to reduce premature expiry — never as a substitute for storage-side fencing token validation or idempotent conditional updates."
+codeExample:
+  title: "Java 21 + Spring Boot — Safe Redis Lua Lock Release & Postgres Storage Fencing Token Check"
+  language: "java"
+  summary: "Combines an atomic Redis SET NX PX + Lua compare-and-delete efficiency lock with PostgreSQL storage-side monotonic fencing token enforcement to reject zombie writes after GC pauses."
+  code: |
+    package com.archbook.locking;
+
+    import java.time.Duration;
+    import java.util.List;
+    import java.util.Optional;
+    import java.util.UUID;
+    import org.springframework.data.redis.core.StringRedisTemplate;
+    import org.springframework.data.redis.core.script.DefaultRedisScript;
+    import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+    import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+    import org.springframework.stereotype.Service;
+
+    @Service
+    public class SafeLockAndFencingService {
+
+        // Atomic compare-and-delete: only delete the Redis key if we still own it
+        private static final DefaultRedisScript<Long> SAFE_UNLOCK_LUA = new DefaultRedisScript<>(
+            """
+            if redis.call('GET', KEYS[1]) == ARGV[1] then
+                return redis.call('DEL', KEYS[1])
+            else
+                return 0
+            end
+            """,
+            Long.class
+        );
+
+        private final StringRedisTemplate redis;
+        private final NamedParameterJdbcTemplate jdbc;
+
+        public SafeLockAndFencingService(StringRedisTemplate redis, NamedParameterJdbcTemplate jdbc) {
+            this.redis = redis;
+            this.jdbc = jdbc;
+        }
+
+        // 1. Efficiency lock in Redis: atomic SET NX PX + Lua owner-checked unlock
+        public Optional<String> tryAcquireRedisLock(String lockKey, Duration ttl) {
+            String ownerToken = UUID.randomUUID().toString();
+            Boolean acquired = redis.opsForValue().setIfAbsent(lockKey, ownerToken, ttl);
+            return Boolean.TRUE.equals(acquired) ? Optional.of(ownerToken) : Optional.empty();
+        }
+
+        public boolean releaseRedisLock(String lockKey, String ownerToken) {
+            Long deleted = redis.execute(SAFE_UNLOCK_LUA, List.of(lockKey), ownerToken);
+            return Long.valueOf(1L).equals(deleted);
+        }
+
+        // 2. Correctness guard at Storage: monotonically increasing fencing token from etcd/DB sequence
+        //    Even if Pod A wakes up from a 15s JVM GC pause with token #33 after Pod B wrote #34,
+        //    Postgres deterministically rejects the stale write (0 rows updated).
+        public void applyFencedAccountDebit(UUID accountId, long amountCents, long fencingToken) {
+            String sql = """
+                UPDATE accounts
+                   SET balance_cents = balance_cents - :amount,
+                       last_fencing_token = :token
+                 WHERE id = :id
+                   AND last_fencing_token < :token
+                """;
+
+            var params = new MapSqlParameterSource()
+                .addValue("id", accountId)
+                .addValue("amount", amountCents)
+                .addValue("token", fencingToken);
+
+            int updated = jdbc.update(sql, params);
+            if (updated == 0) {
+                throw new StaleFencingTokenException(
+                    "Rejected stale write for account " + accountId + " with token #" + fencingToken
+                );
+            }
+        }
+
+        public static class StaleFencingTokenException extends RuntimeException {
+            public StaleFencingTokenException(String message) {
+                super(message);
+            }
+        }
+    }
+quiz:
+  - id: "lock-q1"
+    question: "Pod A acquires a 10-second lock in a linearizable etcd cluster, then freezes for 15 seconds in a stop-the-world JVM GC pause right before writing to PostgreSQL. Meanwhile, Pod B acquires the expired lock and writes. What happens when Pod A wakes up if PostgreSQL does NOT check fencing tokens?"
+    options:
+      - "etcd automatically sends a TCP reset to kill Pod A's PostgreSQL connection."
+      - "Java's garbage collector rolls back Pod A's stack frame before sending the SQL query."
+      - "Pod A resumes unaware its lease expired and sends its stale write to PostgreSQL, silently overwriting Pod B's update."
+      - "PostgreSQL automatically queries etcd before executing every UPDATE statement."
+    correctIndex: 2
+    explanation: "A lock service cannot reach inside a paused JVM or intercept packets already queued for Storage. Without a monotonic fencing token verified by PostgreSQL, Pod A's zombie write overwrites Pod B's data."
+  - id: "lock-q2"
+    question: "Why must a Redis lock release execute a Lua compare-and-delete script instead of running plain DEL lock:billing (or client-side GET followed by DEL)?"
+    options:
+      - "Lua scripts automatically replicate locks synchronously across all Redis replicas before returning."
+      - "Plain DEL can delete another worker's newly acquired lock after TTL expiry, and a separate GET + DEL still has a race window between the two round trips — Lua executes both checks atomically on Redis's single thread."
+      - "Redis deprecates the DEL command whenever a key has a PX expiration."
+      - "Lua scripts generate monotonic fencing tokens guaranteed to survive primary failover."
+    correctIndex: 1
+    explanation: "If Pod A's TTL expires and Pod B acquires the key, plain DEL erases Pod B's lock. Even client-side GET then DEL can race if the key expires between the two commands; a Redis Lua script evaluates GET == ownerToken and DEL as one indivisible operation."
+  - id: "lock-q3"
+    question: "Your team runs a midnight cron job across 4 Spring Boot pods. One job warms a Redis product cache; another job settles customer billing balances in PostgreSQL. Following Martin Kleppmann's rule, how should you lock each job?"
+    options:
+      - "Use plain Redis SETNX without TTL for both jobs to avoid premature lock expiry."
+      - "Use Redlock across 5 Redis nodes for billing without any database checks, because 5 nodes eliminate GC pause bugs."
+      - "Use local Java ReentrantLock in both jobs because Kubernetes pods share memory."
+      - "Use a simple Redis SET NX PX + Lua lock for the cache warmer (efficiency), and use consensus leases + storage-checked fencing tokens — or PostgreSQL advisory/row locks + idempotent constraints — for billing (correctness)."
+    correctIndex: 3
+    explanation: "Cache warming is an efficiency problem where rare overlap is harmless, making a lightweight Redis SET NX + Lua lock ideal. Billing is a correctness problem where duplicate or out-of-order writes corrupt money, requiring storage-enforced fencing tokens or transactional database locks/constraints."
+  - id: "lock-q4"
+    question: "Why can't a single async-replicated Redis primary + standby reliably supply monotonic fencing tokens during a failover?"
+    options:
+      - "If the primary crashes before async replication ships the lock key and counter increment to the standby, the promoted standby can grant a duplicate lock and reuse a lower or identical token number."
+      - "Redis keys are limited to 16-bit integers, so fencing tokens wrap around every minute."
+      - "PostgreSQL refuses to accept numeric tokens generated outside of ZooKeeper."
+      - "Redis Sentinel blocks all INCR commands for 10 minutes after every failover."
+    correctIndex: 0
+    explanation: "Fencing tokens must be strictly monotonically increasing across failures. Because async Redis replication can drop recent writes on failover, the promoted replica can roll back both the lock state and any in-Redis counter — violating monotonicity."
+interviewQuestions:
+  - prompt: "Walk through why a distributed lock backed by a linearizable Raft cluster (like etcd) STILL cannot guarantee data safety on its own — and how fencing tokens close the gap."
+    strongAnswerHint: "Even if the lock service never grants two leases simultaneously, client processes run in an asynchronous environment: Pod A can acquire a lease, stall in a JVM GC pause or network delay past the lease TTL, and wake up after Pod B has acquired the next lease and written to Storage. Closing the safety loop requires the lock service to issue a strictly monotonic fencing token (e.g., etcd Raft mod_revision) with each lease, and Storage to persist and check WHERE last_fencing_token < :token atomically on every write."
+  - prompt: "What was the core disagreement in the famous Kleppmann vs Antirez Redlock debate, and what practical rule do you follow in production?"
+    strongAnswerHint: "Antirez proposed Redlock (majority lock across 5 independent Redis nodes) to eliminate single-node Redis async failover risk. Kleppmann argued Redlock still relies on bounded execution and synchronized wall-clock assumptions (NTP jumps, GC pauses) and lacks monotonic fencing tokens, making it unsafe for correctness. In practice: use simple single-node Redis SET NX PX + Lua for efficiency locks (avoiding duplicate work), and use consensus leases + storage fencing tokens — or database locks/unique constraints — whenever correctness is required."
+  - prompt: "Suppose your entire billing workflow reads and writes a single PostgreSQL database. Do you even need Redis or etcd for distributed locking?"
+    strongAnswerHint: "Usually no. Adding an external lock service introduces split-brain failure modes between the lock service and Postgres. Instead, use PostgreSQL directly: SELECT ... FOR UPDATE SKIP LOCKED for claimable job queues, pg_try_advisory_xact_lock(hashtext('billing-job')) for transaction-scoped mutual exclusion, and UNIQUE idempotency constraints (e.g., UNIQUE(customer_id, billing_cycle)) so duplicate charges are structurally impossible even under retries or worker crashes."
+furtherReading:
+  - title: "Martin Kleppmann — How to do distributed locking"
+    url: "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
+    note: "The seminal essay explaining efficiency vs correctness locks, why GC pauses defeat pure lock services, how fencing tokens protect Storage, and the critique of Redlock."
+  - title: "Redis Documentation — Distributed Locks with Redis"
+    url: "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/"
+    note: "Official Redis specification covering atomic SET NX PX, safe Lua compare-and-delete release scripts, and the Redlock algorithm across N independent instances."
+  - title: "Salvatore Sanfilippo (antirez) — Is Redlock safe?"
+    url: "https://antirez.com/news/101"
+    note: "The creator of Redis's direct response to Martin Kleppmann's analysis, examining practical clock drift assumptions, monotonic clocks, and failure boundaries in Redlock."
+  - title: "PostgreSQL Documentation — Advisory Locks"
+    url: "https://www.postgresql.org/docs/current/explicit-locking.html#ADVISORY-LOCKS"
+    note: "Official PostgreSQL reference on session-level and transaction-level advisory locks (pg_try_advisory_xact_lock), an ACID alternative when your source of truth is already Postgres."
+---
+
+Distributed locks are deceptively easy to build and notoriously easy to get subtly wrong — knowing when a fast Redis lease is enough and when Storage must enforce monotonic fencing tokens keeps financial and mission-critical systems free from silent corruption.

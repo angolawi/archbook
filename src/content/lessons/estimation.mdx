@@ -1,0 +1,98 @@
+---
+slug: "estimation"
+title: "Back-of-Envelope Estimation"
+subtitle: "Turn DAU and payload sizes into QPS, storage, bandwidth, and fleet estimates in two minutes."
+moduleId: "foundations"
+tradeoffs:
+  - approach: "Quick Powers-of-10 Estimates vs Exact Arithmetic"
+    strengths: "Keeps interview momentum high and surfaces real bottlenecks (disk vs RAM vs QPS) in under 2 minutes."
+    weaknesses: "15–20% rounding drift (e.g., 86,400 ≈ 10⁵), acceptable only when paired with headroom multipliers."
+    bestFor: "Initial sizing and architectural gating before diving into detailed schema and protocols."
+  - approach: "Single Beefy Primary + Archival vs Early Sharding"
+    strengths: "Keeping active hot data under ~5 TB on one primary preserves ACID joins and cuts operational burden."
+    weaknesses: "Requires lifecycle archival jobs (e.g., partitioning by month and shipping cold partitions to S3)."
+    bestFor: "Whenever 5-year storage looks huge because of append-only history that is rarely queried after 90 days."
+failureModes:
+  - name: "Forgetting Replication & Index Overhead"
+    symptom: "Logical data is 4 TB, so team provisions a 5 TB disk — and runs out of space at month 6 due to B-Tree indexes, WAL logs, and 3× replicas."
+    mitigation: "Multiply logical payload size by ~1.5×–2× for indexes/bloat and ×3 for multi-AZ durability."
+  - name: "Doing Math That Never Connects to the Design"
+    symptom: "Spending 10 interview minutes calculating bandwidth to three decimal places and then never using the number."
+    mitigation: "State one explicit architectural consequence immediately after each calculation (e.g. '40 GB hot working set fits in one Redis cluster')."
+codeExample:
+  title: "Java 21 — Reusable Capacity Estimator Record for Architecture Reviews"
+  language: "java"
+  summary: "Encapsulates quick back-of-envelope QPS, pod count, Redis RAM, and 5-year storage math in a clean immutable Java record."
+  code: |
+    package com.archbook.capacity;
+
+    public record CapacityEstimate(
+        long avgQps,
+        long peakQps,
+        int recommendedPods,
+        long hotCacheGb,
+        long fiveYearReplicatedTb
+    ) {
+        public static CapacityEstimate calculate(
+                long dau,
+                int reqsPerUserPerDay,
+                int peakMultiplier,
+                double writeFraction,
+                int avgPayloadKb,
+                int safeQpsPerPod) {
+
+            long dailyReqs = dau * reqsPerUserPerDay;
+            long avgQps = Math.max(1, dailyReqs / 86_400);
+            long peakQps = avgQps * peakMultiplier;
+            int pods = Math.max(2, (int) Math.ceil((double) peakQps / safeQpsPerPod));
+
+            double dailyWriteGb = (dailyReqs * writeFraction * avgPayloadKb) / (1024.0 * 1024.0);
+            long hotCacheGb = Math.max(2, Math.round(dailyWriteGb * 2.5));
+            long fiveYearTb = Math.max(1, Math.round((dailyWriteGb * 365 * 5 * 3) / 1024.0));
+
+            return new CapacityEstimate(avgQps, peakQps, pods, hotCacheGb, fiveYearTb);
+        }
+    }
+quiz:
+  - id: "est-q1"
+    question: "A service has 50M daily active users, and each user makes 20 requests/day. Using the 10⁵ sec/day shortcut, what is the approximate average QPS?"
+    options:
+      - "10,000 QPS (10⁹ daily requests ÷ 10⁵ seconds)."
+      - "1,000 QPS."
+      - "100,000 QPS."
+      - "500 QPS."
+    correctIndex: 0
+    explanation: "50M × 20 = 1B (10⁹) requests/day. Dividing by ~10⁵ seconds/day yields ~10,000 average QPS (exact: 11,574 QPS)."
+  - id: "est-q2"
+    question: "An instant messaging app stores 100M messages/day averaging 1 KB each. Roughly how much logical storage does it accumulate per year (before replication)?"
+    options:
+      - "~36.5 TB/year (100 GB/day × 365 days)."
+      - "~365 GB/year."
+      - "~3.6 PB/year."
+      - "~3.6 TB/year."
+    correctIndex: 0
+    explanation: "100M × 1 KB = 100 GB/day. Multiplying by 365 days gives 36,500 GB ≈ 36.5 TB/year before replication and indexes."
+  - id: "est-q3"
+    question: "You estimate 5,000 peak QPS of 1 KB JSON payloads. Which tier is most likely to need careful design first?"
+    options:
+      - "Database write contention / caching strategy — because 5,000 × 1 KB is only ~40 Mbps of network bandwidth (trivial for a 10 Gbps NIC)."
+      - "Network card saturation on the edge load balancer."
+      - "DNS resolution limits."
+      - "Client browser memory."
+    correctIndex: 0
+    explanation: "5,000 QPS × 1 KB = 5 MB/s = 40 Mbps — less than 0.5% of a 10 Gbps link. Small JSON APIs hit DB I/O or lock contention long before network bandwidth."
+interviewQuestions:
+  - prompt: "How many bytes is a typical Postgres row for a URL shortener or payment ledger entry, and why does real disk usage exceed the raw column sum?"
+    strongAnswerHint: "Account for 24-byte Postgres tuple header, alignment padding, B-Tree index overhead (often 30–60% extra), MVCC dead-tuple bloat between vacuums, and 3× replication."
+  - prompt: "When an interviewer says 'skip deep math and keep moving', what two numbers should you still confirm?"
+    strongAnswerHint: "Always confirm peak QPS (read vs write) and active dataset size (fits in RAM/single DB vs requires sharding)."
+furtherReading:
+  - title: "Latency Numbers Every Programmer Should Know (Interactive)"
+    url: "https://colin-scott.github.io/personal_website/research/interactive_latency.html"
+    note: "Visualizes how L1 cache, RAM, NVMe SSD, and cross-datacenter network latencies compare across decades."
+  - title: "Latency Numbers Every Programmer Should Know (Gist Reference)"
+    url: "https://gist.github.com/jboner/2841832"
+    note: "Quick-reference table of nanosecond-to-millisecond hardware latency orders of magnitude."
+---
+
+Good back-of-envelope estimation is never about showing off arithmetic — it is a fast compass that tells you whether a problem fits on a single Postgres node or genuinely demands caches, queues, and shards.

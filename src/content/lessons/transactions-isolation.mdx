@@ -1,0 +1,181 @@
+---
+slug: "transactions-isolation"
+title: "Transactions & Isolation Levels"
+subtitle: "Dirty reads, phantom reads, write skew, MVCC snapshots, and optimistic vs pessimistic locking."
+moduleId: "data-storage"
+tradeoffs:
+  - approach: "READ COMMITTED (Postgres Default)"
+    strengths: "Non-blocking MVCC reads, zero serialization aborts, highest throughput for single-row OLTP updates."
+    weaknesses: "Allows non-repeatable reads, read skew across multi-query reports, and lost updates on read-modify-write."
+    bestFor: "Default CRUD APIs paired with atomic SQL updates (SET stock = stock - 1 WHERE stock > 0) or @Version checks."
+  - approach: "REPEATABLE READ (MVCC Snapshot Isolation)"
+    strengths: "Pins one consistent transaction-wide snapshot with zero read locks; in Postgres also blocks phantoms and same-row lost updates."
+    weaknesses: "Still vulnerable to multi-row write skew; concurrent same-row updates throw SQLSTATE 40001 requiring retries."
+    bestFor: "Financial reconciliation reports, consistent multi-query exports, and pg_dump backups."
+  - approach: "SERIALIZABLE (Postgres SSI)"
+    strengths: "Strongest isolation guarantee — automatically detects multi-row write skew cycles without holding blocking read locks."
+    weaknesses: "Predicate lock tracking overhead and elevated 40001 abort/retry rates under high contention; requires idempotent retry loops."
+    bestFor: "Strict cross-row invariants (on-call rosters, double-entry limits, seat/slot rules) under low-to-moderate contention."
+  - approach: "Pessimistic FOR UPDATE (+ SKIP LOCKED)"
+    strengths: "Eliminates retry thrashing on hot rows by queuing writers in order; SKIP LOCKED enables high-throughput DB work queues."
+    weaknesses: "Holds row locks for transaction duration, risking lock waits, connection pool starvation, and deadlocks if lock ordering varies."
+    bestFor: "Hot flash-sale inventory rows, account balance debits (lock by ascending account ID), and transactional outbox workers."
+failureModes:
+  - name: "Silent Lost Update on Read-Modify-Write"
+    symptom: "Two concurrent Spring Boot requests load the same entity under READ COMMITTED, decrement stock in Java, and call save() — both commit and inventory oversells."
+    mitigation: "Add JPA @Version for optimistic locking, use atomic conditional SQL (UPDATE ... SET stock = stock - 1 WHERE stock >= 1), or lock with SELECT ... FOR UPDATE."
+  - name: "Write Skew on Multi-Row Invariants"
+    symptom: "Under REPEATABLE READ, two users simultaneously withdraw from linked accounts or leave an on-call shift empty by updating disjoint rows — zero row locks collide, so both commit."
+    mitigation: "Run the invariant check under SERIALIZABLE with 40001 retries, lock a shared parent row (SELECT ... FOR UPDATE), or enforce a Postgres EXCLUSION constraint."
+  - name: "Long-Running Idle-in-Transaction Blocking VACUUM & Locks"
+    symptom: "A service opens @Transactional, calls a slow external HTTP API (30 s), and stalls; open snapshots prevent Postgres autovacuum from reclaiming dead MVCC tuples, causing table bloat and lock pileups."
+    mitigation: "Never perform external HTTP/RPC I/O inside @Transactional; set idle_in_transaction_session_timeout and lock_timeout in Postgres and HikariCP."
+  - name: "Serialization Failure (SQLSTATE 40001) Without Retry Loop"
+    symptom: "Enabling REPEATABLE READ or SERIALIZABLE causes sudden HTTP 500 bursts (CannotAcquireLockException / SerializationFailureException) during traffic peaks."
+    mitigation: "Wrap @Transactional service entry points in a bounded retry loop with jitter (@Retryable on CannotAcquireLockException / ObjectOptimisticLockingFailureException) and keep transactions short and side-effect-free."
+codeExample:
+  title: "Spring Boot 3 + Postgres — Optimistic @Version, Pessimistic FOR UPDATE & 40001 Serializable Retry"
+  language: "java"
+  summary: "Shows when to use JPA @Version, @Lock(PESSIMISTIC_WRITE) for hot rows, and @Retryable with SERIALIZABLE isolation to safely handle Postgres SQLSTATE 40001 aborts."
+  code: |
+    package com.archbook.ledger;
+
+    import jakarta.persistence.Entity;
+    import jakarta.persistence.Id;
+    import jakarta.persistence.LockModeType;
+    import jakarta.persistence.QueryHint;
+    import jakarta.persistence.Version;
+    import org.springframework.dao.CannotAcquireLockException;
+    import org.springframework.dao.OptimisticLockingFailureException;
+    import org.springframework.data.jpa.repository.JpaRepository;
+    import org.springframework.data.jpa.repository.Lock;
+    import org.springframework.data.jpa.repository.Query;
+    import org.springframework.data.jpa.repository.QueryHints;
+    import org.springframework.retry.annotation.Backoff;
+    import org.springframework.retry.annotation.Retryable;
+    import org.springframework.stereotype.Service;
+    import org.springframework.transaction.annotation.Isolation;
+    import org.springframework.transaction.annotation.Transactional;
+
+    @Entity
+    class InventoryItem {
+        @Id String sku;
+        int stock;
+
+        @Version // Optimistic CAS: generates UPDATE ... WHERE sku = ? AND version = ?
+        long version;
+    }
+
+    interface InventoryRepository extends JpaRepository<InventoryItem, String> {
+
+        // Pessimistic lock for hot flash-sale SKUs; fail fast after 2s instead of hanging threads
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "2000"))
+        @Query("select i from InventoryItem i where i.sku = :sku")
+        InventoryItem findBySkuForUpdate(String sku);
+    }
+
+    @Service
+    public class ConcurrencyGuardService {
+
+        private final InventoryRepository inventory;
+        private final OnCallRepository onCall;
+
+        public ConcurrencyGuardService(InventoryRepository inventory, OnCallRepository onCall) {
+            this.inventory = inventory;
+            this.onCall = onCall;
+        }
+
+        // 1. Low contention: Optimistic @Version retries cleanly without holding DB row locks
+        @Retryable(
+            retryFor = OptimisticLockingFailureException.class,
+            maxAttempts = 4,
+            backoff = @Backoff(delay = 25, multiplier = 2.0, random = true)
+        )
+        @Transactional
+        public void reserveOptimistic(String sku, int qty) {
+            InventoryItem item = inventory.findById(sku).orElseThrow();
+            if (item.stock < qty) throw new IllegalStateException("Out of stock");
+            item.stock -= qty; // Hibernate appends AND version = ? on flush
+        }
+
+        // 2. Hot SKU: Pessimistic SELECT ... FOR UPDATE serializes writers without retry thrashing
+        @Transactional
+        public void reserveHotSku(String sku, int qty) {
+            InventoryItem item = inventory.findBySkuForUpdate(sku);
+            if (item.stock < qty) throw new IllegalStateException("Out of stock");
+            item.stock -= qty;
+        }
+
+        // 3. Multi-row invariant (Write Skew): Postgres SERIALIZABLE (SSI) + 40001 retry loop
+        @Retryable(
+            retryFor = CannotAcquireLockException.class, // Maps Postgres SQLSTATE 40001
+            maxAttempts = 5,
+            backoff = @Backoff(delay = 30, multiplier = 2.0, random = true)
+        )
+        @Transactional(isolation = Isolation.SERIALIZABLE)
+        public void leaveOnCallShift(String shiftId, String doctorId) {
+            long activeDoctors = onCall.countActiveInShift(shiftId);
+            if (activeDoctors <= 1) {
+                throw new IllegalStateException("At least one doctor must remain on call");
+            }
+            onCall.markOffDuty(shiftId, doctorId);
+        }
+    }
+quiz:
+  - id: "tx-q1"
+    question: "Under PostgreSQL's default READ COMMITTED isolation, Transaction B runs two SELECT queries inside a single transaction while Transaction A commits a transfer between them. What happens?"
+    options:
+      - "Transaction B automatically aborts with SQLSTATE 40001."
+      - "Transaction A blocks on a shared read lock until Transaction B commits."
+      - "Transaction B's second SELECT takes a fresh snapshot and can see Tx A's committed update — causing a non-repeatable read / read skew."
+      - "Transaction B reads Transaction A's uncommitted rows before Tx A commits."
+    correctIndex: 2
+    explanation: "Under READ COMMITTED, PostgreSQL assigns a new MVCC snapshot to every individual SQL statement. Dirty reads are prevented and readers never block writers, but two queries inside one transaction can observe different committed states."
+  - id: "tx-q2"
+    question: "During a flash sale, 200 concurrent threads try to decrement stock on the exact same hot SKU row. Which strategy avoids both overselling and severe retry thrashing?"
+    options:
+      - "Running read-modify-write under READ COMMITTED without any version column or lock."
+      - "Using SELECT ... FOR UPDATE (or a single atomic UPDATE ... SET stock = stock - 1 WHERE sku = ? AND stock >= 1) to serialize writes on that hot row."
+      - "Adding JPA @Version with 100 retries under READ UNCOMMITTED."
+      - "Caching the stock counter in Redis with a 5-minute TTL and writing to Postgres asynchronously."
+    correctIndex: 1
+    explanation: "Under extreme contention on a single hot row, optimistic locking causes 199 out of 200 threads to fail and retry repeatedly (thrashing). Pessimistic SELECT ... FOR UPDATE or an atomic conditional UPDATE serializes access cleanly without wasted retries."
+  - id: "tx-q3"
+    question: "Two on-call doctors both run under REPEATABLE READ (Snapshot Isolation), query COUNT(*) = 2 active doctors, and each updates their own distinct row to on_call = false. Both commit, leaving 0 doctors on call. What anomaly is this and how does PostgreSQL prevent it?"
+    options:
+      - "Write skew — prevented by SERIALIZABLE (SSI detecting rw-dependency cycles and aborting one transaction with 40001) or explicitly locking the shared shift/parent row with FOR UPDATE."
+      - "Dirty read — prevented by enabling PostgreSQL WAL fsync."
+      - "Phantom cache miss — prevented by adding a JPA @Version column to each doctor row."
+      - "Deadlock — prevented by lowering isolation to READ COMMITTED."
+    correctIndex: 0
+    explanation: "Because Alice and Bob modify disjoint rows, neither Snapshot Isolation's first-committer-wins check nor per-row @Version detects a conflict. Preventing write skew requires SERIALIZABLE (SSI), locking a shared parent/read-set row with FOR UPDATE, or an exclusion constraint."
+  - id: "tx-q4"
+    question: "A Spring Boot service annotates a method with @Transactional(isolation = Isolation.SERIALIZABLE) and calls an external payment gateway HTTP API (taking 8 seconds) inside the transaction. What production problems does this cause?"
+    options:
+      - "None — Postgres automatically pauses the transaction while waiting for HTTP."
+      - "Only slightly slower JSON serialization on the JVM."
+      - "Postgres silently downgrades the transaction to READ UNCOMMITTED after 5 seconds."
+      - "Held DB connections starve HikariCP, long-lived MVCC snapshots block autovacuum (causing table bloat), and widened transaction windows drastically increase 40001 serialization aborts."
+    correctIndex: 3
+    explanation: "Transactions must stay as short as possible and contain only database operations. Holding a transaction open across external network calls exhausts connection pools, holds back VACUUM's xmin horizon, and magnifies lock waits and SSI abort rates."
+interviewQuestions:
+  - prompt: "How does PostgreSQL MVCC allow readers to never block writers — and what operational cost does MVCC introduce?"
+    strongAnswerHint: "Each UPDATE writes a new tuple version tagged with xmin/xmax transaction IDs instead of overwriting in place, so readers inspect the version visible to their snapshot without taking read locks. The cost is dead tuple accumulation (table/index bloat) that autovacuum must reclaim, plus transaction ID wraparound monitoring and avoiding long idle-in-transaction sessions."
+  - prompt: "You need to guarantee zero double-booking for medical appointment slots (e.g., Dr. Silva from 10:00–10:30). Compare SERIALIZABLE, SELECT FOR UPDATE, and a Postgres EXCLUSION constraint."
+    strongAnswerHint: "SELECT FOR UPDATE only locks existing rows, so two concurrent INSERTs for an empty slot won't collide unless you lock a materialized parent row (e.g., doctor_day). SERIALIZABLE catches the write skew via SSI predicate locks but needs 40001 retry loops. A Postgres GiST EXCLUSION constraint on (doctor_id WITH =, time_range WITH &&) enforces non-overlapping ranges directly in the index with zero write-skew window and fast deterministic 23P01 conflict errors."
+  - prompt: "Two concurrent fund transfers run: Transfer 1 debits Account A then credits Account B; Transfer 2 debits Account B then credits Account A. Both use SELECT ... FOR UPDATE. What happens and how do you eliminate it permanently?"
+    strongAnswerHint: "They can deadlock (Tx 1 locks A waiting for B; Tx 2 locks B waiting for A) until Postgres's deadlock detector aborts one transaction with SQLSTATE 40P01. Eliminate deadlocks structurally by imposing a canonical lock acquisition order — always lock rows sorted by ascending account_id (min(A, B) first, then max(A, B))."
+furtherReading:
+  - title: "PostgreSQL Documentation — Transaction Isolation"
+    url: "https://www.postgresql.org/docs/current/transaction-iso.html"
+    note: "Authoritative reference on Read Committed, Repeatable Read, and Serializable Snapshot Isolation (SSI) behavior and 40001 retry semantics."
+  - title: "PostgreSQL Documentation — Explicit Locking"
+    url: "https://www.postgresql.org/docs/current/explicit-locking.html"
+    note: "Detailed guide to row-level lock modes (FOR UPDATE, FOR NO KEY UPDATE, FOR SHARE, SKIP LOCKED), table locks, and deadlock prevention."
+  - title: "Spring Framework Reference — Transaction Management"
+    url: "https://docs.spring.io/spring-framework/reference/data-access/transaction.html"
+    note: "Official documentation covering @Transactional isolation levels, propagation rules, rollback semantics, and proxy pitfalls in Spring Boot."
+---
+
+Understanding how MVCC snapshots, row locks, and serialization anomalies interact separates backend systems that merely work in staging from ones that stay exact under real concurrent load.

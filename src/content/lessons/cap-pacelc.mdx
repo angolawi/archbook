@@ -1,0 +1,174 @@
+---
+slug: "cap-pacelc"
+title: "CAP & PACELC Theorems"
+subtitle: "What really happens during a network partition — and the latency vs consistency trade-off in normal operation."
+moduleId: "distributed-systems"
+tradeoffs:
+  - approach: "PC/EC (etcd, Spanner, Raft/Zeebe)"
+    strengths: "Linearizable reads and writes with zero split-brain divergence; fences isolated minorities cleanly so invariants never break."
+    weaknesses: "Every write pays synchronous quorum round-trip latency even on healthy networks; isolated minority regions return 503 during splits."
+    bestFor: "Financial ledgers, distributed locks, workflow state machines (Zeebe), cluster metadata, and strict inventory reservations."
+  - approach: "PA/EL (Cassandra ONE, DynamoDB Eventual)"
+    strengths: "Ultra-low local read/write latency (~5–15 ms) and continuous availability even when cross-region links are completely severed."
+    weaknesses: "Serves stale reads and permits concurrent conflicting writes during partitions; requires CRDTs, version vectors, or business merge logic on heal."
+    bestFor: "Shopping carts, product catalogs, social likes/counters, session metadata, and high-throughput telemetry ingestion."
+  - approach: "PA/EC (MongoDB Tunable Quorum)"
+    strengths: "Keeps strong primary/majority consistency during healthy operation while allowing tunable read preferences or degraded availability policies under faults."
+    weaknesses: "Misconfigured write concern (w:1) or read preference (secondaryPreferred) silently weakens guarantees and can roll back unacknowledged writes after failover."
+    bestFor: "Mixed-criticality operational workloads that need per-query consistency tuning between strict writes and scalable secondary reads."
+  - approach: "Single-Region Primary + Async Read Replica"
+    strengths: "Simple mental model, fast local primary writes (EL across regions), and cheap horizontal read scaling without cross-region consensus overhead."
+    weaknesses: "Single-region write SPOF (failover takes seconds to minutes) and asynchronous replica lag risks data loss (RPO > 0) plus stale read-after-write anomalies."
+    bestFor: "Most SaaS backends where regional primary durability is sufficient and cross-region replicas serve analytics or warm disaster recovery."
+failureModes:
+  - name: "Treating \"CA\" as a Production Choice"
+    symptom: "A team deploys a multi-region cluster assuming both 100% uptime and strong consistency — when a transit fiber flap hits, the minority either stalls unexpectedly (503 outage) or accepts split-brain writes that corrupt state."
+    mitigation: "Accept that partitions (P) are inevitable in any networked system; explicitly classify every endpoint as CP (fail closed with 503/timeout) or AP (serve stale/local with merge rules) and chaos-test partitions in staging."
+  - name: "Silent Conflict Loss with Last-Write-Wins After Partition Heal"
+    symptom: "An AP store stays 200 OK during a 4-minute split while two regions update the same cart or profile; when the network heals, wall-clock LWW silently discards one user's committed update because of NTP clock skew."
+    mitigation: "Never rely on raw wall-clock timestamps for valuable domain writes; use CRDTs (add-wins sets, PN-counters), append-only event logs with deterministic business merge, or route high-value mutations through a CP ledger."
+  - name: "Cross-Region Sync Latency Destroying Checkout SLO"
+    symptom: "Enabling synchronous geo-replicated consensus (EC) across US, EU, and APAC adds 150–250 ms to every SQL round trip, turning a 6-query checkout flow into a 1.5-second p95 timeout storm."
+    mitigation: "Evaluate the ELC half of PACELC: co-locate the quorum majority near active users (regional homing / Raft voter placement), batch writes into single round trips, and downgrade non-critical reads to local EL replicas."
+  - name: "Partial/Asymmetric Partition Fooling Health Checks"
+    symptom: "Region A can reach the load balancer and clients, Region B can reach the load balancer, yet A ↔ B traffic drops 60% of packets — naive HTTP /health endpoints stay green on both sides while replication stalls or flaps."
+    mitigation: "Verify quorum reachability inside readiness probes (separate /livez from /readyz), enforce lease/fencing tokens on leaders, and shed minority traffic automatically when peer heartbeats miss quorum."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — Per-Operation CP Ledger vs AP Catalog Routing & Graceful 503 Degradation"
+  language: "java"
+  summary: "Routes balance-critical ledger operations to a CP quorum store (failing closed with HTTP 503 when quorum is lost) while serving product catalog views from a fast local AP replica with explicit staleness metadata."
+  code: |
+    package com.archbook.consistency;
+
+    import java.math.BigDecimal;
+    import java.time.Duration;
+    import java.time.Instant;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.web.bind.annotation.*;
+
+    // Explicit per-operation consistency contract — never one blanket DB label
+    enum ConsistencyPolicy {
+        CP_QUORUM,   // Linearizable: fail closed (503) if minority loses quorum
+        AP_LOCAL     // Low-latency EL/AP: serve local replica + advertise staleness
+    }
+
+    record LedgerBalance(String accountId, BigDecimal available, long commitTerm) {}
+    record CatalogItem(String sku, String title, BigDecimal price, Instant syncedAt) {}
+
+    class QuorumUnavailableException extends RuntimeException {
+        QuorumUnavailableException(String msg) { super(msg); }
+    }
+
+    interface LedgerQuorumPort {
+        // Requires Raft / majority quorum read (PC/EC)
+        LedgerBalance readLinearizable(String accountId) throws QuorumUnavailableException;
+        LedgerBalance debitWithQuorum(String accountId, BigDecimal amount) throws QuorumUnavailableException;
+    }
+
+    interface LocalCatalogReplicaPort {
+        // Reads from nearest regional replica (PA/EL) — stays 200 OK during WAN split
+        CatalogItem readLocalReplica(String sku);
+    }
+
+    @RestController
+    @RequestMapping("/api/v1")
+    public class ConsistencyAwareController {
+
+        private final LedgerQuorumPort cpLedger;
+        private final LocalCatalogReplicaPort apCatalog;
+
+        public ConsistencyAwareController(LedgerQuorumPort cpLedger, LocalCatalogReplicaPort apCatalog) {
+            this.cpLedger = cpLedger;
+            this.apCatalog = apCatalog;
+        }
+
+        // 1. CP path: Payments & balance checks refuse to serve potentially stale money
+        @PostMapping("/ledger/{accountId}/debit")
+        public ResponseEntity<?> debitAccount(
+            @PathVariable String accountId,
+            @RequestParam BigDecimal amount
+        ) {
+            try {
+                LedgerBalance updated = cpLedger.debitWithQuorum(accountId, amount);
+                return ResponseEntity.ok()
+                    .header("X-Consistency-Policy", ConsistencyPolicy.CP_QUORUM.name())
+                    .body(updated);
+            } catch (QuorumUnavailableException ex) {
+                // Fail closed on minority partition — never risk double-spend
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .header("Retry-After", "5")
+                    .header("X-Consistency-Policy", ConsistencyPolicy.CP_QUORUM.name())
+                    .body("Region temporarily fenced: quorum unreachable");
+            }
+        }
+
+        // 2. AP/EL path: Product pages prioritize low latency & uptime over instant sync
+        @GetMapping("/catalog/{sku}")
+        public ResponseEntity<CatalogItem> getCatalogItem(@PathVariable String sku) {
+            CatalogItem item = apCatalog.readLocalReplica(sku);
+            long lagSec = Math.max(0, Duration.between(item.syncedAt(), Instant.now()).toSeconds());
+
+            return ResponseEntity.ok()
+                .header("X-Consistency-Policy", ConsistencyPolicy.AP_LOCAL.name())
+                .header("X-Replica-Lag-Seconds", String.valueOf(lagSec))
+                .body(item);
+        }
+    }
+quiz:
+  - id: "cap-q1"
+    question: "A product manager asks for a globally replicated \"CA\" database that stays 100% available in both US and EU with strong linearizable consistency at all times. Why is this impossible in production?"
+    options:
+      - "Because SQL databases do not support more than one geographic region."
+      - "Because network partitions (P) between regions are inevitable — when the link breaks while both sides remain reachable by clients, the system must either refuse requests on at least one side (CP) or serve potentially stale/diverged data (AP)."
+      - "Because TCP automatically downgrades all connections to UDP across oceans."
+      - "Because Consistency and Availability can never coexist even when the network is completely healthy."
+    correctIndex: 1
+    explanation: "In any distributed system over a real network, partitions cannot be ruled out. When US and EU cannot communicate, each node must decide whether to reject operations to preserve linearizability (CP) or continue serving locally and accept divergence (AP)."
+  - id: "cap-q2"
+    question: "Your geo-replicated cluster runs on a completely healthy network with zero partitions for 99.95% of the year, yet checkout writes still take 140 ms p95. Which framework explains this steady-state trade-off?"
+    options:
+      - "CAP's \"CA\" mode, which mandates 140 ms delays on all healthy networks."
+      - "ACID Atomicity, which forbids asynchronous disk writes."
+      - "PACELC's \"Else (E) → Latency (L) vs Consistency (C)\" branch: paying synchronous cross-region quorum RTT guarantees fresh consistency (EC) at the cost of higher write latency."
+      - "Consistent hashing, which routes every write through three random continents."
+    correctIndex: 2
+    explanation: "CAP only governs behavior during a network partition. Daniel Abadi's PACELC theorem adds the Else branch for healthy networks: choosing strong consistency (EC) requires synchronous cross-node coordination (paying WAN RTT), whereas choosing low latency (EL) uses local writes with asynchronous replication."
+  - id: "cap-q3"
+    question: "An e-commerce platform must handle a cross-region fiber cut gracefully. What is the strongest architectural strategy for its Payment Ledger versus its Shopping Cart?"
+    options:
+      - "Apply CAP per operation: route Payment Ledger mutations through a CP quorum path (returning 503 on an isolated minority rather than double-spending) while keeping Shopping Cart reads/writes AP with CRDT/add-wins merge on heal."
+      - "Make both Payment Ledger and Shopping Cart AP with wall-clock Last-Write-Wins so neither ever returns an error."
+      - "Disable replication entirely and put both services on a single unbacked VM."
+      - "Force Shopping Cart product views to wait for global synchronous Raft consensus across five continents."
+    correctIndex: 0
+    explanation: "CP vs AP is a per-operation design decision, not a rigid label for an entire company. Financial debits must fail closed to prevent double-spends (CP), whereas shopping carts tolerate brief divergence and merge cleanly after the partition heals (AP)."
+  - id: "cap-q4"
+    question: "In PACELC terminology, how are etcd / Google Spanner (Raft/Paxos consensus) typically classified compared to Cassandra configured with Consistency Level ONE?"
+    options:
+      - "etcd/Spanner are PA/EL; Cassandra ONE is PC/EC."
+      - "Both are CA/EL because modern cloud networks never partition."
+      - "etcd/Spanner are PA/EC; Cassandra ONE is PC/EL."
+      - "etcd/Spanner are PC/EC (favor consistency during partitions and synchronous quorum consistency in normal operation); Cassandra ONE is PA/EL (favor availability during partitions and low local latency in normal operation)."
+    correctIndex: 3
+    explanation: "Consensus-backed stores like etcd, Spanner, and Zeebe/Raft choose Consistency both during a partition (fencing minorities — PC) and during normal operation (waiting for majority commit — EC). Cassandra with CL=ONE responds locally immediately (EL) and stays available across splits (PA)."
+interviewQuestions:
+  - prompt: "Why do senior engineers say 'please stop calling databases CP or AP' — and how do you frame consistency choices in a system design interview?"
+    strongAnswerHint: "CAP defines C strictly as linearizability and A as every non-failing node responding — most real systems fall on a spectrum and vary per operation, quorum setting (W+R>N), and read preference. Frame choices per endpoint: identify which invariants cannot tolerate divergence (payments, unique locks → PC/EC) and which prioritize local latency/availability with explicit merge semantics (carts, feeds, catalogs → PA/EL)."
+  - prompt: "During a 3-minute network partition between US-East and EU-West, your AP user-profile service accepted concurrent edits on both sides. How do you avoid losing updates when the partition heals?"
+    strongAnswerHint: "Avoid naive wall-clock Last-Write-Wins (NTP clock skew silently drops commits). Instead, track causality with version vectors/dotted version vectors, model fields with CRDTs (LWW-Element-Set per field or Add-Wins OR-Set for collections), or store immutable domain events and run deterministic domain reconciliation (or surface conflicts to the user when fields truly collide)."
+  - prompt: "Your multi-region PostgreSQL/Spanner checkout flow hits 220 ms p95 write latency on a completely healthy network due to PC/EC consensus. How would you bring p95 under 40 ms without corrupting customer balances?"
+    strongAnswerHint: "Use PACELC thinking: home each user's shard/account leader and Raft voting majority in the user's home region (regional homing) so quorum commits stay intra-region (~10–15 ms) while keeping async/non-voting read replicas in remote regions for disaster recovery and local EL catalog reads. Only cross-region transfers pay inter-region coordination."
+furtherReading:
+  - title: "Martin Kleppmann — Please Stop Calling Databases CP or AP"
+    url: "https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html"
+    note: "Essential critique showing why CAP's formal definitions are narrower than casual labels and why consistency guarantees must be analyzed per operation."
+  - title: "Eric Brewer (InfoQ) — CAP Twelve Years Later: How the \"Rules\" Have Changed"
+    url: "https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/"
+    note: "Eric Brewer's own retrospective explaining why '2 of 3' is misleading, how partition recovery works, and why modern systems blend C and A."
+  - title: "Jepsen — Consistency Models"
+    url: "https://jepsen.io/consistency"
+    note: "Interactive map of distributed consistency models (linearizability, causal, sequential, eventual) from Kyle Kingsbury's real-world fault-injection tests."
+---
+
+CAP explains how your system survives rare network splits, while PACELC explains the latency-versus-consistency price your users pay every millisecond the network is healthy.

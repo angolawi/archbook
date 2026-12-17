@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LessonWorkbench from '@/components/LessonWorkbench';
+import { LESSONS, type LessonMeta } from '@/data/curriculum';
+import { getDiagramForLesson } from '@/data/diagrams';
+
+export async function getStaticPaths() {
+  const mdxEntries = await getCollection('lessons');
+  const mdxBySlug = new Map(mdxEntries.map((e) => [e.data.slug, e.data]));
+
+  const paths: Array<{
+    params: { slug: string; step: string };
+    props: { lesson: LessonMeta; stepNumber: number; mdxData: (typeof mdxEntries)[number]['data'] };
+  }> = [];
+
+  for (const lesson of LESSONS) {
+    if (lesson.status !== 'published') continue;
+    const diagram = getDiagramForLesson(lesson.slug);
+    const mdxData = mdxBySlug.get(lesson.slug);
+    if (!diagram || !mdxData) continue;
+
+    for (const s of diagram.steps) {
+      paths.push({
+        params: { slug: lesson.slug, step: String(s.step) },
+        props: { lesson, stepNumber: s.step, mdxData }
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { lesson, stepNumber, mdxData } = Astro.props;
+const diagram = getDiagramForLesson(lesson.slug)!;
+const activeStep = diagram.steps[stepNumber - 1];
+---
+
+<BaseLayout
+  title={`${lesson.title} — Step ${stepNumber}: ${activeStep?.title ?? ''} · Archbook`}
+  description={lesson.subtitle}
+  activeNav="learn"
+  showMenuButton={true}
+  lockViewport={true}
+>
+  <LessonWorkbench
+    client:load
+    slug={lesson.slug}
+    initialStep={stepNumber}
+    postDiagram={mdxData}
+  />
+</BaseLayout>

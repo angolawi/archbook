@@ -1,0 +1,169 @@
+---
+slug: "circuit-breaker"
+title: "Circuit Breaker Pattern"
+subtitle: "Fail fast when a dependency degrades, probe recovery in half-open state, and serve graceful fallbacks."
+moduleId: "resilience"
+tradeoffs:
+  - approach: "Count-Based Sliding Window"
+    strengths: "Fixed O(1) memory ring buffer with predictable sample sizes (e.g., last 50 calls); reacts within milliseconds during high-throughput traffic spikes."
+    weaknesses: "Retains stale failure counts indefinitely during low-traffic windows (like 3 AM), causing delayed recovery or unexpected trips hours after a transient blip."
+    bestFor: "Steady, high-QPS internal services where the window refreshes completely every few seconds."
+  - approach: "Time-Based Sliding Window"
+    strengths: "Automatically ages out old failures after the configured time horizon (e.g., 60 s), keeping error rates fresh across diurnal traffic peaks and quiet overnight periods."
+    weaknesses: "Requires pairing with a sensible minimumNumberOfCalls guard so low-volume windows do not calculate noisy percentages from 1 or 2 requests."
+    bestFor: "Most production APIs and third-party partner integrations with variable traffic patterns across the day."
+  - approach: "Fail-Fast With Cached/Degraded Fallback"
+    strengths: "Turns downstream outages into sub-20 ms degraded responses (cached risk score, local rules, async queue) instead of user-facing 503 errors, preserving checkout conversion."
+    weaknesses: "Adds staleness, business-risk boundaries (e.g., capping degraded order amounts), and secondary code paths that easily rot if never exercised in chaos tests."
+    bestFor: "Non-critical enrichments, recommendations, and tiered fraud/scoring checks where a bounded degraded policy is safer than halting the whole flow."
+  - approach: "Per-Instance vs Mesh/Gateway Circuit Breaker (Envoy Outlier Detection)"
+    strengths: "Application-level breakers (Resilience4j) know domain exceptions, typed fallbacks, and business risk; mesh/gateway breakers (Envoy outlier detection) eject bad pods uniformly across polyglot fleets with zero app code."
+    weaknesses: "Per-instance breakers hold independent state (50 pods each send 5 probes = 250 probe calls on recovery), whereas mesh-level breakers lack domain context for semantic fallbacks or custom 4xx vs 5xx business rules."
+    bestFor: "Use Envoy outlier detection for L7 pod-level ejection and connection-pool caps, paired with Resilience4j inside the app for partner-level state machines and typed domain fallbacks."
+failureModes:
+  - name: "Tripping on Client 4xx Validation Errors Causing Self-Inflicted Outage"
+    symptom: "A mobile release sends malformed card payloads triggering hundreds of HTTP 400/422 responses; the circuit breaker counts them as downstream faults, trips OPEN, and blocks every valid customer from checking out."
+    mitigation: "Explicitly classify exceptions: record only infrastructure/availability faults (5xx, timeouts, IOExceptions) via recordExceptions and list domain/validation errors (4xx, IllegalArgumentException) under ignoreExceptions."
+  - name: "Ignoring Slow 200 OK Brownouts Allowing Thread Exhaustion"
+    symptom: "A partner's database locks up and every Fraud-Check call starts returning HTTP 200 after 2.8 seconds — error rate stays at 0%, the breaker remains CLOSED, and Checkout exhausts all 200 Tomcat threads."
+    mitigation: "Configure slowCallDurationThreshold (e.g., 1.5 s, strictly below your upstream timeout) alongside slowCallRateThreshold (e.g., 50%) so latency brownouts trip OPEN before thread pools saturate."
+  - name: "Low minimumNumberOfCalls Tripping on One Blip at 3 AM"
+    symptom: "During overnight low traffic, a single transient network packet drop produces 1 failure out of 1 call (100% failure rate), tripping the breaker OPEN for 30–60 seconds and paging on-call for a non-event."
+    mitigation: "Set minimumNumberOfCalls (e.g., 20) high enough for statistical significance and pair it with a TIME_BASED window (e.g., 60 s) so isolated blips never trip the circuit."
+  - name: "Missing Fallback Causing Worse UX Than Necessary"
+    symptom: "The circuit breaker trips OPEN and protects Checkout threads cleanly, yet bubbles raw CallNotPermittedException as an unhandled HTTP 500 across the entire checkout screen even when a safe cached or rule-based check exists."
+    mitigation: "Provide an explicit typed fallback method per dependency — serve cached scores or enqueue async manual review for low-risk paths, and return structured 503 + Retry-After only for flows that must fail closed."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — Resilience4j TIME_BASED Circuit Breaker with Slow-Call Detection & Typed Fallback"
+  language: "java"
+  summary: "Configures a TIME_BASED Resilience4j circuit breaker that ignores 4xx client validation errors, trips on both 5xx failures and >1.5 s slow brownouts, and falls back to bounded local velocity rules when OPEN."
+  code: |
+    package com.archbook.resilience;
+
+    import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+    import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+    import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig.SlidingWindowType;
+    import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+    import io.github.resilience4j.common.circuitbreaker.configuration.CircuitBreakerConfigCustomizer;
+    import java.math.BigDecimal;
+    import java.time.Duration;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.context.annotation.Configuration;
+    import org.springframework.stereotype.Service;
+
+    record FraudDecision(boolean approved, String source, boolean asyncReviewRequired) {}
+
+    @Configuration
+    class FraudCircuitBreakerConfig {
+
+        @Bean
+        CircuitBreakerConfigCustomizer fraudPartnerCustomizer() {
+            return CircuitBreakerConfigCustomizer.of("fraudPartner", builder -> builder
+                // TIME_BASED avoids stale failure counts during quiet overnight hours
+                .slidingWindowType(SlidingWindowType.TIME_BASED)
+                .slidingWindowSize(60)                          // evaluate last 60 seconds
+                .minimumNumberOfCalls(20)                       // ignore single 3 AM blips
+                .failureRateThreshold(50f)                      // trip OPEN at >= 50% faults
+                .slowCallDurationThreshold(Duration.ofMillis(1500)) // catch slow 200 brownouts
+                .slowCallRateThreshold(50f)
+                .waitDurationInOpenState(Duration.ofSeconds(30))
+                .permittedNumberOfCallsInHalfOpenState(5)       // bounded recovery probes
+                .automaticTransitionFromOpenToHalfOpenEnabled(true)
+                // Critical: never trip the breaker on caller 4xx / domain validation errors
+                .ignoreExceptions(IllegalArgumentException.class)
+            );
+        }
+    }
+
+    @Service
+    public class FraudCheckService {
+
+        private static final BigDecimal SAFE_DEGRADED_LIMIT = new BigDecimal("250.00");
+        private final FraudPartnerHttpClient partnerClient;
+        private final AsyncReviewPublisher reviewQueue;
+
+        public FraudCheckService(FraudPartnerHttpClient partnerClient, AsyncReviewPublisher reviewQueue) {
+            this.partnerClient = partnerClient;
+            this.reviewQueue = reviewQueue;
+        }
+
+        @CircuitBreaker(name = "fraudPartner", fallbackMethod = "evaluateFallback")
+        public FraudDecision evaluateOrder(String orderId, BigDecimal amount) {
+            if (amount.signum() <= 0) {
+                // Ignored by breaker — caller bug must never trip OPEN for healthy shoppers
+                throw new IllegalArgumentException("Order amount must be positive");
+            }
+            return partnerClient.score(orderId, amount);
+        }
+
+        // Typed fallback invoked on OPEN (CallNotPermittedException) or partner timeouts/5xx
+        private FraudDecision evaluateFallback(String orderId, BigDecimal amount, Throwable cause) {
+            // Re-throw ignored business errors so callers still receive HTTP 400
+            if (cause instanceof IllegalArgumentException badInput) {
+                throw badInput;
+            }
+            // Domain-safe degradation: auto-approve small orders + async review; fail closed on large ones
+            if (amount.compareTo(SAFE_DEGRADED_LIMIT) <= 0) {
+                reviewQueue.enqueueForPostCheck(orderId, cause instanceof CallNotPermittedException);
+                return new FraudDecision(true, "LOCAL_VELOCITY_FALLBACK", true);
+            }
+            return new FraudDecision(false, "FAIL_CLOSED_HIGH_VALUE", true);
+        }
+    }
+quiz:
+  - id: "cb-q1"
+    question: "Your Fraud-Check partner experiences a database lock-up and starts returning HTTP 200 OK after 2.6 seconds instead of 20 ms. Your circuit breaker has failureRateThreshold = 50% but no slow-call threshold configured. What happens?"
+    options:
+      - "The breaker immediately trips OPEN because HTTP 200 responses over 1 second are automatically treated as 503 errors."
+      - "The breaker sees 0% HTTP failures, stays CLOSED, and Checkout continues blocking threads for 2.6 seconds until its entire thread pool is exhausted."
+      - "The breaker transitions directly to HALF-OPEN and halves Checkout's thread pool size."
+      - "Spring Boot automatically converts slow HTTP 200 calls into cached fallbacks without needing Resilience4j settings."
+    correctIndex: 1
+    explanation: "Without slowCallDurationThreshold and slowCallRateThreshold, a breaker only tracks thrown exceptions and 5xx errors. Slow 200 OK brownouts look 'successful' while silently pinning every caller thread until cascading failure hits."
+  - id: "cb-q2"
+    question: "Why does a circuit breaker enter HALF-OPEN instead of switching directly from OPEN back to CLOSED after waitDurationInOpenState expires?"
+    options:
+      - "Because CLOSED state cannot evaluate a sliding window until an operator restarts the service."
+      - "Because HALF-OPEN disables all timeouts so the downstream partner can take as long as it wants."
+      - "Because HTTP clients forbid sending traffic after a 30-second pause unless two DNS lookups succeed first."
+      - "To test recovery safely with a small bounded batch of real probe calls (e.g., 5 requests) while keeping bulk traffic shielded — preventing a sudden 100% traffic surge from crashing a barely-recovered dependency."
+    correctIndex: 3
+    explanation: "Jumping directly from OPEN to CLOSED dumps 100% of production traffic onto a cold-starting or still-sick dependency. HALF-OPEN admits only a small probe batch: if they pass, it closes; if they fail, it trips straight back to OPEN."
+  - id: "cb-q3"
+    question: "A buggy frontend deployment sends invalid promo codes that cause your downstream Pricing API to return HTTP 400 Bad Request on 70% of requests. How should your circuit breaker handle these 4xx responses?"
+    options:
+      - "Ignore client 4xx validation/domain exceptions via ignoreExceptions so bad caller input never trips the breaker and breaks checkout for healthy users."
+      - "Count every 400 Bad Request as a fatal dependency outage and trip OPEN immediately."
+      - "Retry every 400 Bad Request five times with exponential backoff inside the circuit breaker."
+      - "Lower minimumNumberOfCalls to 1 so the very first 400 error opens the circuit."
+    correctIndex: 0
+    explanation: "HTTP 4xx validation errors mean the dependency is alive and enforcing business rules — counting them as infrastructure failures lets one malformed caller trigger a self-inflicted outage for every legitimate customer."
+  - id: "cb-q4"
+    question: "When layering Resilience4j decorators around an external HTTP call, what dangerous interaction happens if Retry wraps CircuitBreaker without careful exception filtering?"
+    options:
+      - "CircuitBreaker can no longer transition from CLOSED to OPEN."
+      - "TimeLimiter stops enforcing deadlines on slow network sockets."
+      - "If Retry does not ignore CallNotPermittedException, every fast-fail from an OPEN breaker triggers useless retry loops (or amplifies load when HALF-OPEN) — either put CircuitBreaker outside Retry or exclude CallNotPermittedException from retries."
+      - "TIME_BASED sliding windows automatically revert to COUNT_BASED."
+    correctIndex: 2
+    explanation: "When Retry sits outside CircuitBreaker, each retry hits the breaker; if Retry isn't configured to ignore CallNotPermittedException, it wastes CPU/latency retrying fast-fails. Ordering Bulkhead → CircuitBreaker → TimeLimiter → Retry (or ignoring CallNotPermittedException on outer Retry) avoids fighting the breaker."
+interviewQuestions:
+  - prompt: "Our Checkout service calls a third-party Fraud API. Yesterday the Fraud API slowed from 20 ms to 3 s, and even our unrelated /catalog endpoint went down with 504s. How would you prevent this cascade?"
+    strongAnswerHint: "Explain thread-pool exhaustion: blocking Tomcat threads on 3 s partner sockets starved /catalog. Fix with defense in depth: (1) strict connect/read timeouts, (2) a Bulkhead isolating Fraud-Check concurrency from /catalog, (3) a TIME_BASED Circuit Breaker with both failureRateThreshold and slowCallDurationThreshold (< read timeout) plus minimumNumberOfCalls, and (4) a domain-safe fallback (local velocity rules + async review for small orders; fail-closed for high-value transfers)."
+  - prompt: "You run 60 replicas of Checkout behind Kubernetes, each with an in-memory Resilience4j Circuit Breaker set to permittedNumberOfCallsInHalfOpenState = 5. What happens when the partner's 30 s cooldown expires, and how do you mitigate it?"
+    strongAnswerHint: "Because per-instance breakers track state independently, all 60 pods can transition to HALF-OPEN around the same time, sending up to 60 × 5 = 300 simultaneous probe calls onto a fragile partner (synchronized probe stampede). Mitigate by adding jitter to waitDurationInOpenState, keeping half-open probe counts small (1–3 per pod), using Envoy outlier detection / centralized gateway shedding at the edge, or coordinating health signals where appropriate."
+  - prompt: "When should a Circuit Breaker fail closed (return 503) versus serve a degraded 200 fallback? Give concrete examples from payments and e-commerce."
+    strongAnswerHint: "Degrade gracefully (200 with cached/default data or async queue) for non-critical enrichments: product recommendations, loyalty point display, shipping ETA badges, or low-value fraud checks backed by local velocity rules + post-hoc review. Fail closed (fast 503 + Retry-After) when serving stale or guessed answers violates strict financial/security invariants: high-value wire transfers, ledger debits, password/MFA verification, or regulated sanctions screening."
+furtherReading:
+  - title: "Martin Fowler — CircuitBreaker"
+    url: "https://martinfowler.com/bliki/CircuitBreaker.html"
+    note: "The canonical reference explaining the Closed, Open, and Half-Open state machine, electrical analogy, and how fail-fast protects caller resources."
+  - title: "Resilience4j — CircuitBreaker Official Documentation"
+    url: "https://resilience4j.readme.io/docs/circuitbreaker"
+    note: "Complete production reference covering COUNT_BASED vs TIME_BASED ring buffers, slow-call thresholds, ignoreExceptions, and decorator aspect ordering."
+  - title: "Microsoft Azure Architecture Center — Circuit Breaker Pattern"
+    url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker"
+    note: "Detailed architectural guidance on fallback strategies, monitoring state transitions, concurrency considerations, and combining circuit breakers with retries."
+---
+
+A Circuit Breaker turns a slow, cascading dependency outage into a sub-millisecond fail-fast decision — freeing caller threads, shielding healthy endpoints, and probing recovery safely before reopening the floodgates.

@@ -1,0 +1,196 @@
+---
+slug: "delivery-guarantees"
+title: "Delivery Guarantees & Backpressure"
+subtitle: "At-most-once, at-least-once, effective exactly-once, poison pills, DLQs, and consumer lag."
+moduleId: "messaging"
+tradeoffs:
+  - approach: "At-Most-Once (Auto-Commit on Poll)"
+    strengths: "Lowest latency and simplest consumer code — offsets advance immediately upon fetch with zero deduplication tables or retry coordination."
+    weaknesses: "Any pod crash, OOM kill, or unhandled exception after poll() permanently drops in-flight messages without an alert."
+    bestFor: "High-volume, loss-tolerant telemetry such as clickstreams, UI impressions, or real-time operational metrics where a missing 0.01% sample is harmless."
+  - approach: "At-Least-Once + Idempotent Consumer"
+    strengths: "Zero message loss and effectively-once business outcomes across any external database (Postgres, MySQL, DynamoDB) or HTTP API by combining manual post-commit ACKs with an atomic processed_events primary key."
+    weaknesses: "Requires maintaining a deduplication table (with TTL/partition pruning) and designing every consumer handler to tolerate duplicate deliveries."
+    bestFor: "Production microservices handling payments, orders, inventory, and ledger updates — the industry gold standard for end-to-end reliability."
+  - approach: "Kafka Transactions EOS (Kafka → Kafka)"
+    strengths: "True broker-enforced exactly-once semantics for read-process-write stream pipelines: input consumer offsets and output topic records commit atomically under read_committed isolation."
+    weaknesses: "Adds ~15–25% latency and throughput overhead from two-phase transaction markers, and stops strictly at the Kafka boundary — external databases and HTTP APIs still require idempotency."
+    bestFor: "Pure Kafka Streams or Flink topologies transforming, enriching, or aggregating data exclusively from Kafka topics into other Kafka topics."
+  - approach: "Non-Blocking @RetryableTopic + DLT vs Blocking Seek-Retry"
+    strengths: "Non-blocking retry topics commit the failed offset and offload retries (5s → 30s → 5m) plus a Dead Letter Topic, eliminating head-of-line blocking for healthy traffic. Blocking seek-retry preserves strict per-key partition order."
+    weaknesses: "Non-blocking retries break strict ordering for the affected key while it is sidelined and create extra retry/DLT topics to monitor. Blocking retries stall the entire partition and risk rebalance loops on poison pills."
+    bestFor: "Use non-blocking @RetryableTopic + DLT for high-throughput independent workflows; reserve short bounded blocking retries only when strict per-key sequence is mandatory."
+failureModes:
+  - name: "Head-of-Line Blocking by a Single Poison Pill"
+    symptom: "A single malformed payload or deserialization error fails deterministically on every attempt; a blocking seek-and-retry loop refuses to advance the offset, halting thousands of healthy records behind it and eventually triggering consumer group rebalance storms via max.poll.interval.ms."
+    mitigation: "Route non-retryable exceptions (DeserializationException, validation failures) straight to a Dead Letter Topic (DLT) via ErrorHandlingDeserializer and non-blocking @RetryableTopic with bounded exponential backoff."
+  - name: "Ordering Violation Under Non-Blocking Retry Topics"
+    symptom: "OrderCreated (#51) fails transiently and moves to orders-retry-5s while OrderCancelled (#52) for the same orderId processes immediately on the main topic — 5 seconds later #51 succeeds and resurrects a cancelled order."
+    mitigation: "Include a monotonic entity version or state-machine guard in Postgres (e.g., reject transitions out of CANCELLED or require event_version > current_version), or use bounded in-place blocking retries when strict per-key order is non-negotiable."
+  - name: "Unmonitored DLT Silently Accumulating Failed Payments"
+    symptom: "A bad deployment routes 4,000 valid payment events into orders-dlt over a weekend, but because nobody monitors DLT consumer lag or depth, customers are never fulfilled and events eventually expire past DLT retention."
+    mitigation: "Treat DLT depth > 0 as a paged alert, configure extended retention (30+ days) on DLT topics, inspect exception stack-trace headers, deploy the fix, and run a rate-limited replay job through idempotent consumers."
+  - name: "Retention Expiry Dropping Unconsumed Lagging Records"
+    symptom: "A flash sale pushes 8,000 msg/s while consumers cap out at 3,000 msg/s; unchecked lag grows until the oldest unconsumed segments cross topic retention.ms or retention.bytes, causing Kafka brokers to evict messages permanently."
+    mitigation: "Alert on consumer lag growth rate and time-to-expiry (lag / consume rate vs retention), use JDBC batching and pull-based pause()/resume() backpressure, and autoscale workers with KEDA up to the topic's pre-sized partition count."
+codeExample:
+  title: "Spring Boot 3 + Spring Kafka — Non-Blocking @RetryableTopic, @DltHandler & Postgres Idempotency"
+  language: "java"
+  summary: "Combines manual post-DB offset semantics, exponential non-blocking retry topics (5s → 30s → 5m), a DLT handler with exception headers, and an atomic Postgres processed_events guard for effectively-once payment processing."
+  code: |
+    package com.archbook.messaging;
+
+    import java.math.BigDecimal;
+    import java.util.UUID;
+    import org.slf4j.Logger;
+    import org.slf4j.LoggerFactory;
+    import org.springframework.jdbc.core.JdbcTemplate;
+    import org.springframework.kafka.annotation.DltHandler;
+    import org.springframework.kafka.annotation.KafkaListener;
+    import org.springframework.kafka.annotation.RetryableTopic;
+    import org.springframework.kafka.retrytopic.TopicSuffixingStrategy;
+    import org.springframework.kafka.support.KafkaHeaders;
+    import org.springframework.kafka.support.serializer.DeserializationException;
+    import org.springframework.messaging.handler.annotation.Header;
+    import org.springframework.retry.annotation.Backoff;
+    import org.springframework.stereotype.Service;
+    import org.springframework.transaction.annotation.Transactional;
+
+    record PaymentRequestedEvent(UUID eventId, String orderId, BigDecimal amount) {}
+
+    /**
+     * Effectively-once payment consumer:
+     *  - At-least-once Kafka delivery (auto-commit disabled; Spring commits after handler returns)
+     *  - Atomic Postgres deduplication via processed_events(event_id PK) in the SAME transaction
+     *  - Non-blocking retry topics (5s -> 30s -> 5m) + Dead Letter Topic for poison pills
+     */
+    @Service
+    public class PaymentLedgerConsumer {
+
+        private static final Logger log = LoggerFactory.getLogger(PaymentLedgerConsumer.class);
+        private final JdbcTemplate jdbc;
+
+        public PaymentLedgerConsumer(JdbcTemplate jdbc) {
+            this.jdbc = jdbc;
+        }
+
+        @RetryableTopic(
+            attempts = "4", // 1 initial attempt + 3 delayed retries (5s -> 30s -> 5m)
+            backoff = @Backoff(delay = 5_000, multiplier = 6.0, maxDelay = 300_000),
+            topicSuffixingStrategy = TopicSuffixingStrategy.SUFFIX_WITH_DELAY_VALUE,
+            dltTopicSuffix = "-dlt",
+            // Never waste retries on permanently malformed payloads -> jump straight to DLT
+            exclude = { DeserializationException.class, IllegalArgumentException.class }
+        )
+        @KafkaListener(
+            topics = "payments.requested",
+            groupId = "payment-ledger-workers",
+            properties = {
+                "enable.auto.commit=false",
+                "max.poll.records=200" // Pull-based backpressure bound per poll batch
+            }
+        )
+        @Transactional
+        public void onPaymentRequested(PaymentRequestedEvent event) {
+            // 1. Atomic deduplication inside the SAME Postgres transaction as the ledger write
+            int inserted = jdbc.update(
+                """
+                INSERT INTO processed_events (event_id, processed_at)
+                VALUES (?, NOW())
+                ON CONFLICT (event_id) DO NOTHING
+                """,
+                event.eventId()
+            );
+
+            if (inserted == 0) {
+                // Redelivered after a pre-commit crash or DLT replay: safely no-op!
+                log.info("Skipping already processed eventId={}", event.eventId());
+                return;
+            }
+
+            // 2. Apply the business side effect atomically; if DB fails, both rows roll back
+            jdbc.update(
+                "INSERT INTO ledger_entries (order_id, amount, event_id) VALUES (?, ?, ?)",
+                event.orderId(),
+                event.amount(),
+                event.eventId()
+            );
+        }
+
+        @DltHandler
+        public void onDeadLetter(
+            PaymentRequestedEvent failedEvent,
+            @Header(KafkaHeaders.ORIGINAL_TOPIC) String originalTopic,
+            @Header(KafkaHeaders.ORIGINAL_OFFSET) long originalOffset,
+            @Header(KafkaHeaders.EXCEPTION_MESSAGE) String errorMessage
+        ) {
+            // Emit alert metric & audit metadata so on-call can fix the bug and replay safely
+            log.error(
+                "Poison pill parked in DLT: topic={} offset={} eventId={} error={}",
+                originalTopic,
+                originalOffset,
+                failedEvent != null ? failedEvent.eventId() : "unparseable",
+                errorMessage
+            );
+        }
+    }
+quiz:
+  - id: "del-q1"
+    question: "A Kafka payment consumer leaves enable.auto.commit=true and crashes with an OOM error right after poll() returns Payment #50, before writing to Postgres. What happens when the pod restarts?"
+    options:
+      - "Kafka detects the JVM crash and automatically rolls back offset 50 so the pod re-reads Payment #50."
+      - "Postgres reconstructs Payment #50 from the consumer group's __consumer_offsets log."
+      - "Spring Kafka automatically moves Payment #50 into the Dead Letter Topic before shutdown."
+      - "Because the offset was already auto-committed, the restarted pod resumes at offset 51 and Payment #50 is silently lost forever."
+    correctIndex: 3
+    explanation: "Auto-committing before processing completes produces at-most-once delivery. If the worker dies after the offset commits but before the database write commits, the broker considers the record done and never redelivers it."
+  - id: "del-q2"
+    question: "You switch to manual offset commits after Postgres commits, and a pod crashes after Postgres COMMIT but before Kafka commitSync() succeeds. How do you prevent double-charging the customer?"
+    options:
+      - "Enable Kafka Transactions (isolation.level=read_committed) on the consumer so Kafka rolls back the Postgres transaction."
+      - "Insert event_id into a processed_events table (PRIMARY KEY) with ON CONFLICT DO NOTHING inside the same Postgres transaction as the ledger debit."
+      - "Reduce max.poll.records to 1 so crashes cannot occur between Postgres and Kafka."
+      - "Switch back to enable.auto.commit=true with a shorter auto.commit.interval.ms."
+    correctIndex: 1
+    explanation: "Kafka EOS cannot wrap external databases like Postgres. Combining at-least-once delivery with an atomic deduplication check (processed_events PK in the same DB transaction) ensures redelivered messages safely no-op, achieving effectively-once semantics."
+  - id: "del-q3"
+    question: "A single corrupt JSON message (#51) enters partition 0 of orders, and your consumer uses an unbounded blocking seek-and-retry loop. What is the operational impact?"
+    options:
+      - "Head-of-line blocking stalls every valid message behind #51 in partition 0 (#52..#9000), driving consumer lag up and risking rebalance loops if max.poll.interval.ms expires."
+      - "Kafka automatically skips #51 after 3 seconds and delivers #52 to another consumer in the group."
+      - "Only messages with the same orderId as #51 pause; unrelated orders in partition 0 continue normally."
+      - "The producer receives a synchronous HTTP 400 error and deletes #51 from the partition."
+    correctIndex: 0
+    explanation: "Kafka partitions advance a single sequential offset per consumer group. Blocking indefinitely on one poison pill halts every subsequent record in that partition until the message is isolated to a retry topic or DLT."
+  - id: "del-q4"
+    question: "During a flash sale, producers write 8,000 msg/s to a 6-partition Kafka topic while each consumer pod caps at 3,000 msg/s. You enable KEDA autoscaling on consumer lag and scale to 12 pods. What actually happens?"
+    options:
+      - "All 12 pods share the 6 partitions evenly, reaching 36,000 msg/s immediately."
+      - "Kafka automatically splits the 6 partitions into 12 partitions to match the KEDA replica count."
+      - "Only 6 pods actively consume (1 per partition) while 6 pods sit idle — to exceed 6-pod throughput you must also optimize per-pod throughput (e.g., JDBC batching) or pre-size more partitions."
+      - "KEDA rejects the scale-out and pauses producers via TCP backpressure."
+    correctIndex: 2
+    explanation: "In a Kafka consumer group, at most one consumer instance can be assigned to each partition. Scaling pods past the partition count leaves extra pods idle; combine sufficient partition count with batch writes and pull-based backpressure."
+interviewQuestions:
+  - prompt: "Can you achieve true 'exactly-once' payment processing between Kafka and Postgres by enabling Kafka Transactions (EOS)? Explain why or why not."
+    strongAnswerHint: "No. Kafka's native EOS (idempotent producers + transactional.id + read_committed) is strictly atomic only across Kafka topics (Kafka-to-Kafka read-process-write). It cannot enlist Postgres or Stripe in the same 2PC transaction. For external state, use At-Least-Once delivery (manual commit after DB commit) plus an idempotent consumer writing event_id to a processed_events PK table inside the same Postgres transaction."
+  - prompt: "Compare blocking in-place retries versus non-blocking @RetryableTopic + DLT in Kafka. When does non-blocking retry introduce a subtle bug?"
+    strongAnswerHint: "Blocking retries preserve strict per-key partition order but risk head-of-line blocking and rebalance storms on poison pills. Non-blocking retry topics keep the main partition flowing at full speed, but break strict per-key ordering while a failed event waits in a retry topic — e.g., OrderCreated delayed 30s might run after OrderCancelled. Mitigate with entity version numbers or state-machine transition guards in the database."
+  - prompt: "Your Kafka consumer lag alert fires at 2 million messages during peak traffic. Walk through how you diagnose whether it is a poison pill, a downstream DB bottleneck, or under-partitioning — and how you recover safely."
+    strongAnswerHint: "Check lag distribution across partitions: lag stuck on 1 partition with flat commit rate signals a poison pill/head-of-line block; lag rising across all partitions with saturated HikariCP/DB CPU signals a downstream bottleneck. Mitigate immediately by verifying pod count <= partition count, enabling JDBC batch inserts, pausing partitions or lowering max.poll.records to protect DB pools, ensuring retention.ms won't evict lagging records, and isolating any poison pills to a DLT for post-fix idempotent replay."
+furtherReading:
+  - title: "Apache Kafka Documentation — Message Delivery Semantics"
+    url: "https://kafka.apache.org/documentation/#semantics"
+    note: "Official Kafka specification explaining at-most-once, at-least-once, idempotent producers, and transactional Kafka-to-Kafka exactly-once semantics."
+  - title: "Spring for Apache Kafka — Non-Blocking Retries (@RetryableTopic)"
+    url: "https://docs.spring.io/spring-kafka/reference/retrytopic.html"
+    note: "Complete reference for configuring @RetryableTopic exponential backoff chains, topic naming strategies, exclusion lists, and @DltHandler recovery."
+  - title: "Spring for Apache Kafka — Handling Listener Exceptions & Error Handlers"
+    url: "https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html"
+    note: "Covers DefaultErrorHandler, ErrorHandlingDeserializer for deserialization poison pills, DeadLetterPublishingRecoverer, and seek-vs-non-blocking behavior."
+  - title: "Amazon SQS Developer Guide — Using Dead-Letter Queues"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+    note: "Practical guide to maxReceiveCount thresholds, DLQ redrive/replay workflows, and alerting best practices that carry directly across brokers."
+---
+
+Reliable event-driven systems combine at-least-once transport with atomic consumer idempotency, isolate poison pills into non-blocking retry and dead-letter topics, and protect downstream databases through pull-based backpressure, batching, and lag-driven autoscaling.

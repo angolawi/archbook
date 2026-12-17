@@ -1,0 +1,56 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LessonWorkbench from '@/components/LessonWorkbench';
+import ComingSoonWorkbench from '@/components/ComingSoonWorkbench';
+import { LESSONS, type LessonMeta } from '@/data/curriculum';
+import { getDiagramForLesson } from '@/data/diagrams';
+
+export async function getStaticPaths() {
+  const mdxEntries = await getCollection('lessons');
+  const mdxBySlug = new Map(mdxEntries.map((e) => [e.data.slug, e.data]));
+
+  return LESSONS.map((lesson) => ({
+    params: { slug: lesson.slug },
+    props: {
+      lesson,
+      mdxData: mdxBySlug.get(lesson.slug) ?? null
+    }
+  }));
+}
+
+interface Props {
+  lesson: LessonMeta;
+  mdxData: {
+    slug: string;
+    tradeoffs: Array<{ approach: string; strengths: string; weaknesses: string; bestFor: string }>;
+    failureModes: Array<{ name: string; symptom: string; mitigation: string }>;
+    codeExample: { title: string; language: string; summary: string; code: string };
+    quiz: Array<{ id: string; question: string; options: string[]; correctIndex: number; explanation: string }>;
+    interviewQuestions: Array<{ prompt: string; strongAnswerHint: string }>;
+    furtherReading: Array<{ title: string; url: string; note: string }>;
+  } | null;
+}
+
+const { lesson, mdxData } = Astro.props;
+const diagram = lesson.status === 'published' ? getDiagramForLesson(lesson.slug) : undefined;
+---
+
+<BaseLayout
+  title={`${lesson.title} · Archbook`}
+  description={lesson.subtitle}
+  activeNav="learn"
+  showMenuButton={true}
+  lockViewport={true}
+>
+  {diagram && mdxData ? (
+    <LessonWorkbench
+      client:load
+      slug={lesson.slug}
+      initialStep={1}
+      postDiagram={mdxData}
+    />
+  ) : (
+    <ComingSoonWorkbench client:load lesson={lesson} />
+  )}
+</BaseLayout>

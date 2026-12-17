@@ -1,0 +1,111 @@
+---
+slug: "solid-principles"
+title: "SOLID in Production Java"
+subtitle: "Preventing brittle service layers and god classes in evolving Spring Boot codebases."
+moduleId: "code-design"
+tradeoffs:
+  - approach: "Narrow Capability Ports (ISP) vs Single Fat Gateway Interface"
+    strengths: "Callers depend only on methods they use; compile-time safety prevents UnsupportedOperationException."
+    weaknesses: "More small interface files to navigate if over-split without real capability differences."
+    bestFor: "Payment rails, notification channels, and storage capabilities with uneven feature support."
+  - approach: "Spring Strategy Auto-Discovery (OCP) vs Central Switch"
+    strengths: "New payment rails or pricing policies plug in as isolated beans with zero edits to orchestration code."
+    weaknesses: "Control flow is slightly more indirect when reading code for the first time."
+    bestFor: "Domains with frequent partner/country/method additions."
+failureModes:
+  - name: "Interface-for-Everything Ceremony"
+    symptom: "Every single internal service has an I*Service interface with exactly one *ServiceImpl, doubling boilerplate without decoupling anything."
+    mitigation: "Reserve interfaces for true architectural seams (external I/O, pluggable policies, bounded-context boundaries)."
+  - name: "Leaky Domain Port (JPA Entity in Port Signature)"
+    symptom: "OrderRepositoryPort returns a @Entity Hibernate proxy, forcing @Transactional and LazyInitializationException handling into pure domain code."
+    mitigation: "Pass immutable domain models/records across ports; keep @Entity classes strictly inside the persistence adapter."
+codeExample:
+  title: "Java 21 + Spring Boot 3 — OCP + ISP + DIP Payment Rail Registry"
+  language: "java"
+  summary: "Separates Chargeable and InstantRefundable ports (ISP/LSP) and uses Spring constructor injection for zero-edit extensibility (OCP/DIP)."
+  code: |
+    package com.archbook.payments.domain;
+
+    import java.util.List;
+    import java.util.Map;
+    import java.util.function.Function;
+    import java.util.stream.Collectors;
+    import org.springframework.stereotype.Service;
+
+    public sealed interface PaymentResult permits PaymentResult.Approved, PaymentResult.Declined {
+        record Approved(String providerRef) implements PaymentResult {}
+        record Declined(String reason) implements PaymentResult {}
+    }
+
+    // ISP: narrow capability interfaces prevent Boleto from throwing UnsupportedOperationException
+    public interface ChargeableRail {
+        PaymentMethod method();
+        PaymentResult charge(String idempotencyKey, long amountCents);
+    }
+
+    public interface InstantRefundableRail extends ChargeableRail {
+        void refund(String refundKey, String providerRef);
+    }
+
+    @Service
+    public class PaymentRouter {
+
+        private final Map<PaymentMethod, ChargeableRail> rails;
+
+        // OCP + DIP: Spring automatically discovers every ChargeableRail @Component
+        public PaymentRouter(List<ChargeableRail> discoveredRails) {
+            this.rails = discoveredRails.stream()
+                .collect(Collectors.toUnmodifiableMap(ChargeableRail::method, Function.identity()));
+        }
+
+        public PaymentResult pay(PaymentMethod method, String key, long amountCents) {
+            ChargeableRail rail = rails.get(method);
+            if (rail == null) {
+                throw new IllegalArgumentException("Unsupported payment method: " + method);
+            }
+            return rail.charge(key, amountCents);
+        }
+    }
+quiz:
+  - id: "solid-q1"
+    question: "A BoletoPaymentRail implements PaymentRail but throws UnsupportedOperationException in refund() because bank slips cannot be refunded synchronously. Which SOLID principles are violated?"
+    options:
+      - "Liskov Substitution (LSP) and Interface Segregation (ISP) — callers cannot substitute Boleto safely, and the interface bundles an unsupported capability."
+      - "Only Dependency Inversion (DIP)."
+      - "Only Single Responsibility (SRP)."
+      - "None — throwing UnsupportedOperationException is the intended use of interfaces."
+    correctIndex: 0
+    explanation: "LSP requires every implementation to honor the contract expected by callers without surprise exceptions. Splitting ChargeableRail and InstantRefundableRail fixes both ISP and LSP at compile time."
+  - id: "solid-q2"
+    question: "In Spring Boot, how does injecting List<PaymentRail> into a registry map satisfy the Open/Closed Principle (OCP)?"
+    options:
+      - "Adding a new payment rail means creating one new @Component class without modifying existing routing or checkout logic."
+      - "It prevents Spring from scanning new @Component classes at startup."
+      - "It merges all payment logic into a single static utility class."
+      - "It replaces constructor injection with field reflection."
+    correctIndex: 0
+    explanation: "The router is closed for modification yet open for extension: new beans register automatically on startup."
+  - id: "solid-q3"
+    question: "Why does Dependency Inversion (DIP) dramatically speed up unit tests in Spring Boot projects?"
+    options:
+      - "Domain use cases depend on narrow interfaces rather than JPA/HTTP clients, letting tests inject fast in-memory fakes in milliseconds without booting the Spring context."
+      - "DIP disables database indexes during Maven builds."
+      - "DIP forces every test to run inside Docker containers."
+      - "DIP skips compiling infrastructure adapters."
+    correctIndex: 0
+    explanation: "Inverting I/O dependencies lets you test complex business invariants in pure Java (~10–20 ms) while reserving slower Testcontainers tests for adapter integration."
+interviewQuestions:
+  - prompt: "How do you avoid over-applying SOLID into 'interface explosion' in a real Spring Boot codebase?"
+    strongAnswerHint: "Apply DIP/ISP at volatile seams: external I/O (DB, Kafka, HTTP partners), multi-implementation business policies, and module boundaries. Keep stable internal helpers concrete."
+  - prompt: "Give a production example where an SRP violation caused an outage or recurring team bottleneck."
+    strongAnswerHint: "A shared OrderService where a billing/tax refactor accidentally altered an optimistic lock or email side effect inside the same @Transactional method, breaking checkout."
+furtherReading:
+  - title: "Martin Fowler — Inversion of Control Containers and the Dependency Injection Pattern"
+    url: "https://martinfowler.com/articles/injection.html"
+    note: "Classic explanation of DIP, constructor injection, and decoupling domain logic from concrete plugins."
+  - title: "Spring Framework Reference — The IoC Container & Dependency Injection"
+    url: "https://docs.spring.io/spring-framework/reference/core/beans.html"
+    note: "Official Spring documentation on constructor-based DI and collection bean injection."
+---
+
+SOLID in production Java is not academic OOP trivia — it is the practical discipline that keeps Spring Boot services easy to change, safe to extend, and fast to unit test years after launch.

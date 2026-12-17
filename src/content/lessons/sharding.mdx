@@ -1,0 +1,203 @@
+---
+slug: "sharding"
+title: "Sharding & Consistent Hashing"
+subtitle: "Split datasets across nodes without hot shards, painful resharding, or cross-shard joins."
+moduleId: "data-storage"
+tradeoffs:
+  - approach: "Range-Based Sharding"
+    strengths: "Preserves key order so range scans (BETWEEN, time windows) touch only one or two shards without scatter-gather."
+    weaknesses: "Monotonic keys (timestamps, auto-increment IDs) concentrate all live writes onto the newest shard, creating severe hotspots."
+    bestFor: "Time-series archival, alphabetical directories, or ordered key-value stores with automated range splitting (e.g., CockroachDB, Spanner)."
+  - approach: "Hash Modulo (hash(k) % N)"
+    strengths: "Stateless O(1) math with near-perfect uniform write distribution across fixed shard counts and zero external metadata."
+    weaknesses: "Changing N remaps ~(N-1)/N of all keys at once (75% when scaling 3 → 4), triggering massive data migration and cache invalidation."
+    bestFor: "Fixed-size logical partition pools (e.g., 1,024 virtual shards mapped onto physical hosts via a routing table)."
+  - approach: "Consistent Hashing + Virtual Nodes"
+    strengths: "Adding or removing a node moves only ~1/N of keys; 128–256 vnodes per shard keep load skew under 5% and support heterogeneous hardware."
+    weaknesses: "Destroys key ordering (no efficient range scans) and still cannot split a single viral celebrity key on its own."
+    bestFor: "Elastic distributed caches, Dynamo-style key-value stores, stateful service routing, and dynamic storage clusters."
+  - approach: "Directory / Lookup-Table Sharding"
+    strengths: "Maximum placement flexibility — move individual enterprise tenants onto dedicated shards or rebalance arbitrarily without changing hash formulas."
+    weaknesses: "Lookup service becomes a critical hot-path dependency requiring aggressive caching, replication, and careful cache invalidation."
+    bestFor: "Multi-tenant B2B SaaS platforms where whale customers need isolated shards and custom regional residency."
+failureModes:
+  - name: "Celebrity / Mega-Tenant Hot Shard"
+    symptom: "One viral user or enterprise tenant generates 60% of writes, pinning a single shard to 98% CPU while neighboring shards sit below 20% — adding more shards does not help."
+    mitigation: "Salt hot keys with a bounded suffix (tenant#0..#N) on write and merge on read, or isolate mega-tenants onto dedicated shards via a directory override."
+  - name: "Modulo Resharding Data Storm"
+    symptom: "Scaling a 3-shard hash(k) % N cluster to 4 shards remaps 75% of all keys simultaneously, saturating disk and network bandwidth and wiping out shard-local caches."
+    mitigation: "Use consistent hashing with virtual nodes or pre-allocate a large fixed number of logical shards (e.g., 1,024) and migrate individual logical shards online with dual-write + CDC."
+  - name: "Scatter-Gather Tail Amplification on Non-Shard-Key Queries"
+    symptom: "A query filtering by email on a user_id-sharded cluster broadcasts to every shard; one slow GC pause on Shard 4 drags p95 latency for the entire request to 400+ ms."
+    mitigation: "Require the shard key in hot-path queries, maintain a small global secondary lookup table (email → user_id), or serve search/analytics from an async read projection."
+  - name: "Cross-Shard Joins & Distributed Transactions"
+    symptom: "Joining orders and order_items across different shards forces expensive application-side merges, and two-phase commit (2PC) across shards blocks locks and cuts throughput."
+    mitigation: "Co-locate parent and child entities by sharing the same shard key (e.g., tenant_id or user_id) so transactions stay single-shard ACID; use Sagas + Outbox for cross-shard workflows."
+codeExample:
+  title: "Java 21 + Spring Boot — Consistent Hash Ring with Virtual Nodes & Hot-Key Salting"
+  language: "java"
+  summary: "Thread-safe ConsistentHashRouter using a TreeMap ring with SHA-256 virtual nodes plus bounded salt suffixes for celebrity tenants."
+  code: |
+    package com.archbook.sharding.router;
+
+    import java.nio.ByteBuffer;
+    import java.nio.charset.StandardCharsets;
+    import java.security.MessageDigest;
+    import java.security.NoSuchAlgorithmException;
+    import java.util.ArrayList;
+    import java.util.Collection;
+    import java.util.List;
+    import java.util.Map;
+    import java.util.NavigableMap;
+    import java.util.Set;
+    import java.util.TreeMap;
+    import java.util.concurrent.ThreadLocalRandom;
+    import java.util.concurrent.locks.ReadWriteLock;
+    import java.util.concurrent.locks.ReentrantReadWriteLock;
+    import org.springframework.stereotype.Component;
+
+    @Component
+    public class ConsistentHashRouter {
+
+        private static final int DEFAULT_VNODES = 150;
+        private static final int HOT_KEY_BUCKETS = 4;
+
+        private final NavigableMap<Long, String> ring = new TreeMap<>();
+        private final ReadWriteLock lock = new ReentrantReadWriteLock();
+        private final Set<String> hotTenants;
+
+        public ConsistentHashRouter(Collection<String> initialShards, Set<String> hotTenants) {
+            this.hotTenants = Set.copyOf(hotTenants);
+            initialShards.forEach(shard -> addShard(shard, DEFAULT_VNODES));
+        }
+
+        public void addShard(String shardId, int vnodes) {
+            lock.writeLock().lock();
+            try {
+                for (int i = 0; i < vnodes; i++) {
+                    ring.put(hash64(shardId + "#vnode-" + i), shardId);
+                }
+            } finally {
+                lock.writeLock().unlock();
+            }
+        }
+
+        public void removeShard(String shardId, int vnodes) {
+            lock.writeLock().lock();
+            try {
+                for (int i = 0; i < vnodes; i++) {
+                    ring.remove(hash64(shardId + "#vnode-" + i));
+                }
+            } finally {
+                lock.writeLock().unlock();
+            }
+        }
+
+        /** Routes a write key, automatically appending a random salt bucket for celebrity tenants. */
+        public RoutedKey routeForWrite(String tenantKey) {
+            String effectiveKey = hotTenants.contains(tenantKey)
+                ? tenantKey + "#" + ThreadLocalRandom.current().nextInt(HOT_KEY_BUCKETS)
+                : tenantKey;
+            return new RoutedKey(effectiveKey, lookupShard(effectiveKey));
+        }
+
+        /** Returns 1 shard for normal tenants, or all N salted shards to merge for hot tenants. */
+        public List<RoutedKey> routesForRead(String tenantKey) {
+            if (!hotTenants.contains(tenantKey)) {
+                return List.of(new RoutedKey(tenantKey, lookupShard(tenantKey)));
+            }
+            List<RoutedKey> targets = new ArrayList<>(HOT_KEY_BUCKETS);
+            for (int i = 0; i < HOT_KEY_BUCKETS; i++) {
+                String saltedKey = tenantKey + "#" + i;
+                targets.add(new RoutedKey(saltedKey, lookupShard(saltedKey)));
+            }
+            return targets;
+        }
+
+        public String lookupShard(String key) {
+            lock.readLock().lock();
+            try {
+                if (ring.isEmpty()) {
+                    throw new IllegalStateException("Hash ring has no active shards");
+                }
+                long hash = hash64(key);
+                Map.Entry<Long, String> entry = ring.ceilingEntry(hash);
+                // Wrap clockwise around the ring back to the lowest token
+                return (entry != null ? entry : ring.firstEntry()).getValue();
+            } finally {
+                lock.readLock().unlock();
+            }
+        }
+
+        private static long hash64(String input) {
+            try {
+                byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(input.getBytes(StandardCharsets.UTF_8));
+                return ByteBuffer.wrap(digest, 0, Long.BYTES).getLong();
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-256 unavailable", e);
+            }
+        }
+
+        public record RoutedKey(String physicalKey, String shardId) {}
+    }
+quiz:
+  - id: "shd-q1"
+    question: "A 3-shard database routes rows using hash(user_id) % N. You add a 4th shard (N: 3 → 4). Approximately what percentage of existing keys change shard and must be migrated?"
+    options:
+      - "25% — only keys owned by the new shard move."
+      - "33% — one third of keys shift clockwise by one hop."
+      - "75% — changing the modulo divisor remaps 9 out of every 12 hash buckets."
+      - "0% — modulo hashing only affects newly inserted rows."
+    correctIndex: 2
+    explanation: "Comparing k % 3 and k % 4 over lcm(3, 4) = 12 buckets, only k mod 12 ∈ {0, 1, 2} land on the same shard (3/12 = 25%). The remaining 9/12 (75%) remap simultaneously, causing a massive migration storm."
+  - id: "shd-q2"
+    question: "Why do production consistent hash rings assign 128–256 virtual nodes (vnodes) per physical shard instead of a single ring position?"
+    options:
+      - "Vnodes smooth uneven random arc lengths to < 5% skew and spread a failed node's load evenly across all surviving peers instead of overloading one neighbor."
+      - "Vnodes enable cross-shard ACID joins without two-phase commit."
+      - "Vnodes preserve lexicographical ordering so range scans hit only one shard."
+      - "Vnodes eliminate the need to salt a single viral celebrity key."
+    correctIndex: 0
+    explanation: "With 1 token per server, random placement produces wide and narrow arcs and dumps 100% of a dead server's traffic onto its single clockwise neighbor. Interleaving 128–256 vnodes per host fixes both problems and lets larger hosts hold proportionally more vnodes."
+  - id: "shd-q3"
+    question: "Your consistent-hashed cluster has 8 healthy shards with 200 vnodes each, yet Shard 3 is pinned at 98% CPU because one enterprise tenant generates 60% of writes. What actually fixes the hotspot?"
+    options:
+      - "Add 8 more physical shards to the consistent hash ring."
+      - "Increase virtual nodes per shard from 200 to 1,000."
+      - "Switch the hash function from SHA-256 to MurmurHash3."
+      - "Salt the hot tenant's shard key across bounded buckets (tenant#0..#N) or isolate that tenant onto a dedicated shard."
+    correctIndex: 3
+    explanation: "Any deterministic hash function maps identical keys to the exact same ring point regardless of shard count or vnode count. You must either split the hot key with a bounded salt suffix (merging N buckets on read) or isolate the whale tenant on dedicated capacity."
+  - id: "shd-q4"
+    question: "An orders database is sharded by customer_id, and the support portal frequently runs SELECT * FROM orders WHERE tracking_code = ?. Latency spikes to 380 ms at p95 as you add shards. Why, and what is the cleanest fix?"
+    options:
+      - "The router is hashing tracking_code twice; fix by removing virtual nodes."
+      - "Missing the shard key triggers scatter-gather across all shards so tail latency equals the slowest shard; fix with a lightweight global lookup index (tracking_code → customer_id) or an async search projection."
+      - "Postgres cannot index VARCHAR columns inside sharded tables; fix by converting tracking_code to BIGINT."
+      - "Consistent hashing forbids WHERE clauses on non-primary columns; fix by switching to range sharding."
+    correctIndex: 1
+    explanation: "Queries without the shard key force scatter-gather fan-out across every shard, amplifying tail latency to max(shard_0..shard_N). A compact lookup table mapping tracking_code → customer_id restores fast two-hop point lookups."
+interviewQuestions:
+  - prompt: "Design the sharding strategy for a multi-tenant B2B analytics SaaS with 50,000 small workspaces and 15 enterprise giants that produce 45% of all events."
+    strongAnswerHint: "Shard by tenant_id to co-locate each workspace's tables for single-shard queries and ACID transactions. Use a directory/routing table override so the 15 enterprise giants get dedicated isolated shards (or bounded salted sub-keys tenant#0..#7 for ingest), while the 50,000 small tenants share consistent-hashed pooled shards."
+  - prompt: "How do you reshard a live 40 TB Postgres cluster from 4 shards to 8 shards with zero downtime and no lost writes?"
+    strongAnswerHint: "Avoid naive modulo % N. Pre-partition into many logical shards (e.g., 1,024) or use consistent-ring ranges. Split a shard online by: (1) provisioning the target shard, (2) streaming a consistent snapshot + live WAL changes via logical replication/CDC (Debezium/Vitess VReplication), (3) verifying row checksums, (4) briefly pausing writes (~seconds) or fencing at the router to cut over routing metadata atomically, and (5) deleting migrated ranges from the old shard."
+  - prompt: "Why is auto-incrementing BIGINT primary keys dangerous in a sharded database, and what ID scheme should you use instead?"
+    strongAnswerHint: "Auto-increment IDs collide across shards if generated locally, require a centralized bottleneck sequence, and cause monotonic write hotspots under range sharding. Use 64-bit time-sortable distributed IDs (Snowflake) or UUIDv7 — and optionally embed the logical shard ID bits inside the key so any service can route an ID without an extra lookup."
+furtherReading:
+  - title: "Vitess Docs — Sharding Concepts"
+    url: "https://vitess.io/docs/concepts/shard/"
+    note: "How Vitess models keyspaces, shards, VIndexes, and online resharding at YouTube/Slack scale."
+  - title: "Amazon DynamoDB — Partitions and Data Distribution"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.Partitions.html"
+    note: "Official breakdown of partition key hashing, storage splits, and avoiding hot partitions."
+  - title: "Redis Cluster Specification — Hash Slots & Resharding"
+    url: "https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/"
+    note: "How Redis uses 16,384 fixed hash slots (logical shards) and hash tags ({user}) for co-location."
+  - title: "Envoy Proxy — Ring Hash & Maglev Load Balancing"
+    url: "https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers"
+    note: "Production consistent hashing implementations (Ring Hash and Maglev) with minimal disruption on topology changes."
+---
+
+Sharding is the last horizontal lever you pull when a single database node hits its write or storage ceiling — because once data is split across machines, your shard key choice dictates rebalancing pain, hotspot resilience, and which queries stay fast.

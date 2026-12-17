@@ -1,0 +1,188 @@
+---
+slug: "outbox-pattern"
+title: "Transactional Outbox Pattern"
+subtitle: "Eliminate dual-write bugs between Postgres and Kafka using an outbox table and Debezium CDC."
+moduleId: "messaging"
+tradeoffs:
+  - approach: "Naive Dual Write (DB Commit + Direct Kafka Publish)"
+    strengths: "Zero extra tables, relay workers, or CDC connectors; simplest initial implementation with lowest happy-path latency (~8 ms)."
+    weaknesses: "Fundamentally non-atomic: crashing after DB commit silently drops events, while publishing before DB commit emits ghost events on rollback."
+    bestFor: "Non-critical analytics pings or best-effort cache invalidations where occasional missing or phantom events are acceptable."
+  - approach: "Outbox + Polling Relay (SELECT ... FOR UPDATE SKIP LOCKED)"
+    strengths: "100% atomic local ACID commit with zero extra infrastructure beyond Postgres and a lightweight scheduled worker — easy to ship and debug."
+    weaknesses: "Adds 200–500 ms polling latency, burns primary database IOPS on repeated SELECT/UPDATE loops, causes MVCC dead-tuple VACUUM bloat, and complicates strict per-aggregate ordering across multiple pollers."
+    bestFor: "Low-to-medium throughput services (< 500–1,000 events/s) or teams not yet operating Kafka Connect / Debezium."
+  - approach: "Outbox + Debezium Log-Based CDC"
+    strengths: "Sub-20 ms event latency with near-zero query load on Postgres by tailing the sequential WAL via pgoutput; EventRouter SMT unwraps clean domain events and preserves exact commit order per aggregate."
+    weaknesses: "Adds Kafka Connect + Debezium operational surface area and requires strict monitoring of PostgreSQL logical replication slots so stalled connectors cannot fill disk with WAL."
+    bestFor: "High-throughput, latency-sensitive production microservices (payments, orders, ledger) needing rock-solid atomicity and sub-second propagation."
+  - approach: "Listen-to-Yourself via Kafka First (Event Sourcing / Log as Source of Truth)"
+    strengths: "Eliminates the dual write by making Kafka the single commit point; the service consumes its own topic to project state into Postgres."
+    weaknesses: "Forces eventual consistency on write paths (no immediate synchronous constraint validation like unique emails or balance checks before accepting the command) and adds read-your-own-writes UX complexity."
+    bestFor: "Event-sourced or streaming-native domains where append-only ingestion speed matters more than synchronous relational invariants."
+failureModes:
+  - name: "Abandoned PostgreSQL Logical Replication Slot Filling Disk With WAL"
+    symptom: "A Debezium connector is paused, misconfigured, or deleted without dropping its pgoutput replication slot; Postgres retains every subsequent WAL segment indefinitely until the primary volume hits 100% disk and crashes the database."
+    mitigation: "Configure max_slot_wal_keep_size in PostgreSQL to cap WAL retention, alert urgently on pg_replication_slots lag bytes and inactive slots, and configure Debezium heartbeat.interval.ms so low-traffic databases advance slot LSNs."
+  - name: "Outbox Table Bloat Without Partition Drop / Cleanup"
+    symptom: "Millions of published outbox rows accumulate over weeks (or are constantly deleted row-by-row), inflating table size, degrading index scans, and triggering aggressive autovacuum CPU spikes."
+    mitigation: "With Debezium CDC, either DELETE the outbox row inside the same transaction right after INSERT (WAL still captures the INSERT!) or partition outbox_events by day/hour and DROP old partitions instantaneously instead of row-level DELETE."
+  - name: "Missing Downstream Idempotency Turning Relay Restarts Into Duplicate Charges"
+    symptom: "Debezium or the polling relay publishes order.paid, gets Kafka's ACK, and restarts milliseconds before flushing its WAL LSN offset or published_at timestamp — replaying the exact same event_id and double-charging customers."
+    mitigation: "Remember that Transactional Outbox guarantees AT-LEAST-ONCE publishing, never exactly-once by itself: pair it with a downstream processed_events(event_id PK) table updated inside the consumer's local ACID transaction."
+  - name: "Out-of-Order Publishing Under Multi-Worker Polling"
+    symptom: "Two polling relay pods run FOR UPDATE SKIP LOCKED concurrently; Worker A grabs OrderCreated and pauses for GC while Worker B grabs and publishes OrderCancelled for the same orderId first, inverting event order in Kafka."
+    mitigation: "Prefer single-stream WAL tailing via Debezium CDC (which reads commits in exact LSN order), or if polling with multiple workers, shard polling ranges deterministically by hash(aggregateid) so one worker owns each aggregate."
+codeExample:
+  title: "Spring Boot 3 + Postgres + Debezium EventRouter — Atomic Order & Outbox Insert"
+  language: "java"
+  summary: "Persists the Order entity and a Debezium EventRouter-compatible outbox_events row inside a single local @Transactional Postgres commit, eliminating direct Kafka calls from the request path."
+  code: |
+    /*
+     * PostgreSQL DDL — matches Debezium Outbox EventRouter SMT default column names:
+     *
+     * CREATE TABLE outbox_events (
+     *     id            UUID PRIMARY KEY,          -- Mapped to Kafka header: id (dedup key)
+     *     aggregatetype VARCHAR(64) NOT NULL,      -- Routes topic: outbox.event.<aggregatetype>
+     *     aggregateid   VARCHAR(64) NOT NULL,      -- Mapped to Kafka partition key (strict order)
+     *     type          VARCHAR(64) NOT NULL,      -- Domain event type header (e.g. OrderPaid)
+     *     payload       JSONB NOT NULL,            -- Clean domain event body emitted by SMT
+     *     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+     * );
+     *
+     * Debezium transforms: transforms=outbox
+     *   transforms.outbox.type=io.debezium.transforms.outbox.EventRouter
+     *   transforms.outbox.table.fields.additional.placement=type:header:eventType
+     */
+    package com.archbook.orders;
+
+    import com.fasterxml.jackson.core.JsonProcessingException;
+    import com.fasterxml.jackson.databind.ObjectMapper;
+    import java.math.BigDecimal;
+    import java.util.Map;
+    import java.util.UUID;
+    import org.springframework.jdbc.core.JdbcTemplate;
+    import org.springframework.stereotype.Service;
+    import org.springframework.transaction.annotation.Transactional;
+
+    record PayOrderCommand(String orderId, String customerId, BigDecimal amount) {}
+
+    /**
+     * Zero Kafka calls on the request path:
+     * Both `orders` and `outbox_events` commit (or roll back) in ONE local Postgres ACID TX.
+     * Debezium tails the Postgres WAL (pgoutput) and publishes to Kafka in < 20 ms.
+     */
+    @Service
+    public class OrderCheckoutService {
+
+        private final JdbcTemplate jdbc;
+        private final ObjectMapper objectMapper;
+
+        public OrderCheckoutService(JdbcTemplate jdbc, ObjectMapper objectMapper) {
+            this.jdbc = jdbc;
+            this.objectMapper = objectMapper;
+        }
+
+        @Transactional
+        public UUID markOrderPaid(PayOrderCommand cmd) {
+            // 1. Update domain state in Postgres
+            jdbc.update(
+                "INSERT INTO orders (id, customer_id, amount, status) VALUES (?, ?, ?, 'PAID')",
+                cmd.orderId(),
+                cmd.customerId(),
+                cmd.amount()
+            );
+
+            // 2. Insert Debezium EventRouter outbox row in the EXACT SAME transaction
+            UUID eventId = UUID.randomUUID();
+            String payloadJson = toJson(Map.of(
+                "eventId", eventId.toString(),
+                "orderId", cmd.orderId(),
+                "customerId", cmd.customerId(),
+                "amount", cmd.amount()
+            ));
+
+            jdbc.update(
+                """
+                INSERT INTO outbox_events (id, aggregatetype, aggregateid, type, payload)
+                VALUES (?, ?, ?, ?, ?::jsonb)
+                """,
+                eventId,
+                "Order",          // -> topic: outbox.event.Order
+                cmd.orderId(),    // -> Kafka message key (preserves per-order ordering)
+                "OrderPaid",      // -> Kafka header: eventType
+                payloadJson       // -> Unwrapped clean JSON message value
+            );
+
+            // Optional zero-bloat pattern with WAL CDC: DELETE immediately in the same TX!
+            // Postgres writes the INSERT to WAL before the DELETE, and Debezium ignores DELETEs.
+            jdbc.update("DELETE FROM outbox_events WHERE id = ?", eventId);
+
+            return eventId;
+        }
+
+        private String toJson(Object value) {
+            try {
+                return objectMapper.writeValueAsString(value);
+            } catch (JsonProcessingException ex) {
+                throw new IllegalStateException("Failed to serialize outbox payload", ex);
+            }
+        }
+    }
+quiz:
+  - id: "obx-q1"
+    question: "Order Service tries to avoid losing events by calling kafkaTemplate.send('order.paid') FIRST and committing Postgres SECOND. Why does this still fail in production?"
+    options:
+      - "Kafka rejects messages unless Postgres has already released all row locks."
+      - "Once Kafka ACKs the message it cannot be rolled back — if Postgres subsequently fails a constraint or deadlock and rolls back, downstream services process a ghost order that does not exist in Postgres."
+      - "Spring @Transactional automatically pauses Kafka producers until after HTTP 200 is returned."
+      - "Calling Kafka first doubles the number of PostgreSQL WAL segments written per transaction."
+    correctIndex: 1
+    explanation: "Swapping dual-write call order only trades missing events (DB first, Kafka fails) for ghost events (Kafka first, DB rolls back). Only a single atomic commit point — such as writing state and outbox in one local ACID transaction — eliminates dual-write bugs."
+  - id: "obx-q2"
+    question: "At 5,000 tx/s, why do high-throughput teams typically replace a SELECT ... FOR UPDATE SKIP LOCKED polling relay with Debezium Log-Based CDC?"
+    options:
+      - "Because Debezium eliminates the need for an outbox_events table in Postgres."
+      - "Because Postgres does not support FOR UPDATE SKIP LOCKED above 1,000 tx/s."
+      - "Because Debezium tails Postgres's sequential Write-Ahead Log (pgoutput) asynchronously, cutting publish latency from 200–500 ms to < 20 ms while eliminating extra SELECT/UPDATE polling IOPS and MVCC VACUUM bloat."
+      - "Because Debezium guarantees exactly-once downstream processing without idempotent consumers."
+    correctIndex: 2
+    explanation: "Postgres already writes every commit sequentially to the WAL for durability. Tailing that WAL via logical decoding avoids hammering the primary with polling queries and dead-tuple updates while delivering sub-20 ms latency."
+  - id: "obx-q3"
+    question: "What does Debezium's Outbox EventRouter SMT do with the aggregateid column of an outbox_events row?"
+    options:
+      - "It maps aggregateid to the Kafka message key so all events for the same order land on the same partition in strict commit order, while unwrapping the payload into a clean domain event."
+      - "It uses aggregateid as the PostgreSQL logical replication slot password."
+      - "It drops any event whose aggregateid is not a valid sequential integer."
+      - "It triggers a synchronous HTTP callback to the Order Service after Kafka ACKs."
+    correctIndex: 0
+    explanation: "EventRouter SMT routes the topic from aggregatetype, sets the Kafka record key from aggregateid (guaranteeing per-aggregate partition ordering), copies id into Kafka headers for deduplication, and emits the clean payload without raw CDC envelope clutter."
+  - id: "obx-q4"
+    question: "You adopt Transactional Outbox + Debezium CDC. During a deploy, Debezium publishes event evt-991, receives Kafka's ACK, and crashes before checkpointing its WAL LSN offset. What happens next?"
+    options:
+      - "Debezium detects the Kafka ACK from the JVM heap and never publishes evt-991 again."
+      - "Postgres automatically rolls back the committed order #81 so the system stays consistent."
+      - "Kafka deletes evt-991 because the Debezium replication slot disconnected."
+      - "Debezium replays from its last committed LSN and publishes evt-991 a second time — so downstream consumers MUST still deduplicate event_id atomically (at-least-once + idempotent consumer = effectively-once)."
+    correctIndex: 3
+    explanation: "Transactional Outbox guarantees at-least-once publishing, not exactly-once by itself. Because a relay or CDC connector can crash between Kafka ACK and offset checkpointing, downstream consumers must remain idempotent via a processed_events PK check."
+interviewQuestions:
+  - prompt: "Walk through how the Transactional Outbox pattern eliminates dual-write bugs — and why it still does NOT give you end-to-end 'exactly-once' delivery on its own."
+    strongAnswerHint: "Explain both dual-write failure directions (DB first → lost events on crash; Kafka first → ghost events on rollback). Outbox writes domain state + outbox_events in one local Postgres ACID TX so the database is the single commit point. Then emphasize the classic senior distinction: the relay/Debezium can crash after Kafka ACK before flushing its offset/published_at, so outbox guarantees AT-LEAST-ONCE publishing; pairing it with an idempotent consumer (processed_events PK in the consumer's local TX) achieves effectively-once."
+  - prompt: "How would you operate Debezium Outbox CDC safely in production on PostgreSQL? Name the top two operational hazards and how to prevent them."
+    strongAnswerHint: "Hazard 1: An abandoned or stalled logical replication slot pins WAL segments on disk until Postgres crashes with disk full — mitigate with max_slot_wal_keep_size, slot lag alerts, and heartbeat.interval.ms. Hazard 2: Outbox table bloat — mitigate by deleting the outbox row inside the same TX right after INSERT (WAL still emits the INSERT to Debezium!) or using time-partitioned tables with DROP PARTITION."
+  - prompt: "Why might a team start with a SKIP LOCKED polling relay instead of Debezium CDC, and what subtle ordering bug appears when you scale polling relays to multiple pods?"
+    strongAnswerHint: "Polling needs zero extra infra (no Kafka Connect cluster or logical replication privileges), making it great at < 1k events/s where 250–500 ms latency is acceptable. However, running multiple polling workers with FOR UPDATE SKIP LOCKED allows Worker B to publish event #2 for Order X while Worker A is paused mid-flight with event #1, breaking per-aggregate ordering. Fix by migrating to single-stream WAL CDC or sharding polling workers by hash(aggregateid)."
+furtherReading:
+  - title: "Microservices.io — Pattern: Transactional Outbox"
+    url: "https://microservices.io/patterns/data/transactional-outbox.html"
+    note: "Chris Richardson's canonical reference covering the dual-write problem, polling publisher vs transaction log tailing, and architectural trade-offs."
+  - title: "Debezium Documentation — Outbox Event Router SMT"
+    url: "https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html"
+    note: "Official guide to outbox table schema conventions (id, aggregatetype, aggregateid, payload), topic routing, header mapping, and zero-bloat delete-after-insert."
+  - title: "PostgreSQL Documentation — Logical Decoding Concepts"
+    url: "https://www.postgresql.org/docs/current/logicaldecoding-explanation.html"
+    note: "Explains how PostgreSQL decodes the Write-Ahead Log via replication slots and pgoutput, including WAL retention semantics and operational safeguards."
+---
+
+The Transactional Outbox pattern eliminates dual-write inconsistency by making your local ACID database transaction the single commit point, streaming committed events to Kafka via a polling relay or Debezium WAL CDC for idempotent downstream consumers.

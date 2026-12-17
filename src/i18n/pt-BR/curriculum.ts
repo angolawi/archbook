@@ -1,0 +1,426 @@
+import type { LessonMetaTranslation, ModuleTranslation } from '@/i18n/types';
+
+export const PT_BR_MODULES: Record<string, ModuleTranslation> = {
+  foundations: {
+    title: 'Fundamentos & Tráfego',
+    shortTitle: 'Fundamentos',
+    description:
+      'Requisitos, percentis de latência, estimativas, SLIs/SLOs, load balancing e proteção de tráfego.'
+  },
+  'code-design': {
+    title: 'Design de Código',
+    shortTitle: 'Design de Código',
+    description:
+      'SOLID em Java de produção, design patterns táticos, arquitetura limpa/hexagonal e DDD.'
+  },
+  'data-storage': {
+    title: 'Dados & Armazenamento',
+    shortTitle: 'Dados',
+    description:
+      'B-Trees vs LSM, transações e isolamento, replicação, sharding, consistent hashing e caching com Redis.'
+  },
+  'distributed-systems': {
+    title: 'Sistemas Distribuídos',
+    shortTitle: 'Distribuídos',
+    description:
+      'CAP & PACELC, modelos de consistência, idempotência, consenso Raft e locks distribuídos com fencing.'
+  },
+  messaging: {
+    title: 'Mensageria & Eventos',
+    shortTitle: 'Mensageria',
+    description:
+      'Filas vs logs do Kafka, garantias de entrega, transactional outbox, sagas com Zeebe/Kafka, CQRS e event sourcing.'
+  },
+  resilience: {
+    title: 'Resiliência & Operações',
+    shortTitle: 'Resiliência',
+    description:
+      'Timeouts, retries com jitter, circuit breakers, bulkheads e observabilidade em produção.'
+  },
+  security: {
+    title: 'Segurança',
+    shortTitle: 'Segurança',
+    description:
+      'OAuth 2.0 & OIDC, ciclo de vida seguro de JWT, TLS/mTLS e endurecimento de APIs.'
+  },
+  'case-studies': {
+    title: 'Estudos de Caso',
+    shortTitle: 'Estudos de Caso',
+    description:
+      'Arquiteturas completas de entrevista: encurtador de URL, chat, news feed, pagamentos instantâneos (Pix) e agendamento médico.'
+  }
+};
+
+export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
+  // 01. Fundamentos & Tráfego
+  'requirements-constraints': {
+    title: 'Requisitos & Restrições',
+    subtitle:
+      'Transforme enunciados vagos de produto em metas funcionais e não funcionais concretas.',
+    objectives: [
+      'Separar escopo funcional de restrições não funcionais',
+      'Identificar cedo gargalos ocultos de consistência e latência'
+    ]
+  },
+  'latency-throughput': {
+    title: 'Latência, Vazão & Percentis',
+    subtitle:
+      'Por que médias enganam, como filas distorcem a tail latency e a Lei de Little na prática.',
+    objectives: [
+      'Ler curvas de p50, p95 e p99 de tail latency',
+      'Entender a amplificação de cauda em fan-out'
+    ]
+  },
+  estimation: {
+    title: 'Estimativas Rápidas (Back-of-Envelope)',
+    subtitle:
+      'Converta DAU e tamanhos de payload em QPS, armazenamento, banda e tamanho da frota em dois minutos.',
+    objectives: [
+      'Converter tráfego de pico e razão leitura/escrita em número de servidores',
+      'Dimensionar caches em memória e retenção em disco rapidamente'
+    ]
+  },
+  'sli-slo': {
+    title: 'SLIs, SLOs & Error Budgets',
+    subtitle:
+      'Meça confiabilidade como o usuário realmente sente e controle o ritmo de deploys com error budgets.',
+    objectives: [
+      'Definir SLIs acionáveis a partir dos logs de requisição',
+      'Calcular disponibilidade composta entre dependências'
+    ]
+  },
+  'load-balancing': {
+    title: 'Load Balancing',
+    subtitle:
+      'Uma porta de entrada para a frota — regras de roteamento, health checks, failover e deploys sem downtime.',
+    objectives: [
+      'Por que escalar horizontalmente falha sem um distribuidor de tráfego',
+      'Round robin vs least connections sob cargas desiguais',
+      'Health checks ativos que isolam nós mortos automaticamente',
+      'Eliminando o load balancer como ponto único de falha',
+      'Roteamento L7 por path e connection draining sem downtime'
+    ]
+  },
+  'rate-limiting': {
+    title: 'Rate Limiting & Load Shedding',
+    subtitle:
+      'Proteja a capacidade downstream com token buckets, janelas deslizantes no Redis e descarte por prioridade.',
+    objectives: [
+      'Comparar token bucket, leaky bucket e contadores de janela deslizante',
+      'Aplicar limites distribuídos atomicamente no Redis'
+    ]
+  },
+
+  // 02. Design de Código
+  'solid-principles': {
+    title: 'SOLID em Java de Produção',
+    subtitle:
+      'Evite camadas de serviço frágeis e classes Deus em codebases Spring Boot que evoluem rápido.',
+    objectives: [
+      'Identificar violações de OCP e DIP na orquestração de serviços',
+      'Projetar ports estreitos e coesos'
+    ]
+  },
+  'design-patterns': {
+    title: 'Design Patterns Táticos',
+    subtitle:
+      'Strategy, Decorator, Factory e Observer aplicados a roteamento de pagamentos e middlewares.',
+    objectives: [
+      'Substituir condicionais gigantes por strategies componíveis',
+      'Empilhar resiliência transversal com decorators'
+    ]
+  },
+  'clean-hexagonal': {
+    title: 'Arquitetura Limpa & Hexagonal',
+    subtitle:
+      'Isole regras de domínio de Spring, JPA, Kafka e adaptadores HTTP usando ports & adapters.',
+    objectives: [
+      'Inverter dependências de infraestrutura de forma limpa',
+      'Manter testes unitários rápidos sem subir o contexto Spring'
+    ]
+  },
+  ddd: {
+    title: 'Domain-Driven Design (DDD)',
+    subtitle:
+      'Desenhe bounded contexts, proteja invariantes dentro de aggregates e integre via domain events.',
+    objectives: [
+      'Dimensionar aggregates em torno de invariantes transacionais reais',
+      'Proteger contextos com Anti-Corruption Layers (ACL)'
+    ]
+  },
+
+  // 03. Dados & Armazenamento
+  indexing: {
+    title: 'Storage Engines & Índices',
+    subtitle:
+      'Como B-Trees, LSM-Trees, índices compostos e covering scans decidem a latência das queries.',
+    objectives: [
+      'Comparar previsibilidade de leitura de B-Trees vs vazão de escrita de LSM-Trees',
+      'Projetar índices compostos respeitando o prefixo mais à esquerda'
+    ]
+  },
+  'transactions-isolation': {
+    title: 'Transações & Níveis de Isolamento',
+    subtitle:
+      'Dirty reads, phantom reads, write skew, snapshots MVCC e locking otimista vs pessimista.',
+    objectives: [
+      'Rastrear anomalias em Read Committed, Repeatable Read e Serializable',
+      'Evitar write skew de gasto duplo'
+    ]
+  },
+  replication: {
+    title: 'Replicação & Failover',
+    subtitle:
+      'Replicação síncrona vs assíncrona em líder único, anomalias de replication lag e split-brain.',
+    objectives: [
+      'Tratar read-your-own-writes sob lag de réplica',
+      'Entender promoção de líder e fencing de líder obsoleto'
+    ]
+  },
+  sharding: {
+    title: 'Sharding & Consistent Hashing',
+    subtitle:
+      'Divida datasets entre nós sem hot shards, resharding doloroso ou joins entre shards.',
+    objectives: [
+      'Escolher shard keys que evitem hotspots de celebridades',
+      'Rebalancear partições com nós virtuais em um anel de hash'
+    ]
+  },
+  caching: {
+    title: 'Caching & Padrões com Redis',
+    subtitle:
+      'Cache-aside, matemática de hit-rate, invalidação, eviction, proteção contra stampede e Bloom filters.',
+    objectives: [
+      'Quantificar o impacto do hit-rate na tail latency e CPU do banco',
+      'Comparar trade-offs de cache-aside, invalidação e eviction',
+      'Prevenir cache stampedes e penetração de chaves inexistentes'
+    ]
+  },
+
+  // 04. Sistemas Distribuídos
+  'cap-pacelc': {
+    title: 'Teoremas CAP & PACELC',
+    subtitle:
+      'O que realmente acontece durante uma partição de rede — e o trade-off latência vs consistência em operação normal.',
+    objectives: [
+      'Enquadrar o CAP em partições concretas de rede',
+      'Usar PACELC para avaliar trade-offs de latência no estado normal'
+    ]
+  },
+  'consistency-models': {
+    title: 'Modelos de Consistência',
+    subtitle:
+      'De linearizabilidade e consistência causal até consistência eventual e quorums de leitura/escrita.',
+    objectives: [
+      'Distinguir garantias linearizáveis, sequenciais e causais',
+      'Raciocinar sobre quorums W + R > N'
+    ]
+  },
+  idempotency: {
+    title: 'Idempotência & Deduplicação',
+    subtitle:
+      'Torne retries seguros em APIs de pagamento e consumidores Kafka usando idempotency keys e máquinas de estado.',
+    objectives: [
+      'Implementar idempotency keys atômicas em Postgres/Redis',
+      'Lidar com requisições duplicadas concorrentes em voo'
+    ]
+  },
+  consensus: {
+    title: 'Consenso & Eleição de Líder',
+    subtitle:
+      'Como o Raft elege líderes, replica logs e sobrevive a votos divididos e partições de rede.',
+    objectives: [
+      'Percorrer termos do Raft, heartbeats e quorums de maioria',
+      'Entender por que consenso exige 2f + 1 nós'
+    ]
+  },
+  'distributed-locks': {
+    title: 'Locks Distribuídos & Fencing Tokens',
+    subtitle:
+      'Por que locks ingênuos com Redis SETNX falham em pausas de GC — e como fencing tokens protegem o banco.',
+    objectives: [
+      'Detectar condições de corrida de expiração de TTL e pausa de GC',
+      'Validar fencing tokens no armazenamento de destino'
+    ]
+  },
+
+  // 05. Mensageria & Eventos
+  'queues-vs-logs': {
+    title: 'Filas vs Logs Append-Only',
+    subtitle:
+      'Consumidores concorrentes ponto a ponto versus streams particionados de eventos reprocessáveis.',
+    objectives: [
+      'Escolher entre work queues e event logs',
+      'Entender desacoplamento de consumidores e replay'
+    ]
+  },
+  'kafka-internals': {
+    title: 'Internals do Apache Kafka',
+    subtitle:
+      'Partições, chaves de ordenação, consumer groups, rebalances, replicação ISR e commits de offset.',
+    objectives: [
+      'Mapear partition keys para ordenação e paralelismo',
+      'Ajustar acks=all, min.insync.replicas e commits de consumidor'
+    ]
+  },
+  'delivery-guarantees': {
+    title: 'Garantias de Entrega & Backpressure',
+    subtitle:
+      'At-most-once, at-least-once, exactly-once efetivo, poison pills, DLQs e consumer lag.',
+    objectives: [
+      'Combinar entrega at-least-once com consumidores idempotentes',
+      'Isolar poison messages com tópicos de retry não bloqueantes'
+    ]
+  },
+  'outbox-pattern': {
+    title: 'Transactional Outbox Pattern',
+    subtitle:
+      'Elimine bugs de dual-write entre Postgres e Kafka com tabela de outbox e Debezium CDC.',
+    objectives: [
+      'Ver por que commit no banco + publicação no Kafka quebra atomicidade',
+      'Comparar polling publisher vs CDC baseado em log'
+    ]
+  },
+  saga: {
+    title: 'Saga Pattern & Workflows Distribuídos',
+    subtitle:
+      'Coordene transações entre microsserviços com compensações — comparando orquestração Camunda/Zeebe e coreografia Kafka.',
+    objectives: [
+      'Por que 2PC bloqueia entre microsserviços',
+      'Orquestração (Zeebe/Camunda) vs Coreografia (Kafka)',
+      'Ações compensatórias, locks semânticos e recuperação de timeouts incertos'
+    ]
+  },
+  'cqrs-event-sourcing': {
+    title: 'CQRS & Event Sourcing',
+    subtitle:
+      'Separe invariantes de escrita de projeções de leitura e reconstrua estado a partir de streams imutáveis.',
+    objectives: [
+      'Desacoplar modelos de leitura com projeções assíncronas',
+      'Gerenciar snapshots, evolução de schema e consistência eventual na UI'
+    ]
+  },
+
+  // 06. Resiliência & Operações
+  'retries-jitter': {
+    title: 'Timeouts, Retries & Jitter',
+    subtitle:
+      'Evite que tempestades de retry transformem lentidões menores em quedas em cascata.',
+    objectives: [
+      'Orçar deadlines ponta a ponta entre saltos de serviços',
+      'Quebrar picos sincronizados de retry com full jitter'
+    ]
+  },
+  'circuit-breaker': {
+    title: 'Circuit Breaker Pattern',
+    subtitle:
+      'Falhe rápido quando uma dependência degrada, sonde recuperação em half-open e sirva fallbacks elegantes.',
+    objectives: [
+      'Acompanhar transições Closed → Open → Half-Open',
+      'Configurar janelas deslizantes do Resilience4j com segurança'
+    ]
+  },
+  bulkhead: {
+    title: 'Bulkhead & Isolamento de Falhas',
+    subtitle:
+      'Particione thread pools, connection pools e filas para que um parceiro lento não derrube a JVM inteira.',
+    objectives: [
+      'Isolar chamadas downstream lentas com pools limitados de threads/semáforos',
+      'Evitar exaustão do pool HikariCP'
+    ]
+  },
+  observability: {
+    title: 'Observabilidade: Logs, Métricas & Traces',
+    subtitle:
+      'Correlacione requisições Spring Boot entre Kafka e Redis com OpenTelemetry e métricas RED.',
+    objectives: [
+      'Propagar traceparent W3C em headers HTTP e Kafka',
+      'Evitar explosões de alta cardinalidade em métricas'
+    ]
+  },
+
+  // 07. Segurança
+  'oauth2-oidc': {
+    title: 'Fluxos OAuth 2.0 & OIDC',
+    subtitle:
+      'Authorization Code + PKCE, client credentials para chamadas serviço-a-serviço e fronteiras de tokens.',
+    objectives: [
+      'Rastrear Authorization Code com PKCE passo a passo',
+      'Separar autenticação (ID token) de autorização (Access token)'
+    ]
+  },
+  'jwt-security': {
+    title: 'Segurança de JWT & Ciclo de Vida',
+    subtitle:
+      'Verificação assimétrica via JWKS, access tokens curtos, rotação de refresh tokens e revogação.',
+    objectives: [
+      'Validar iss, aud, exp e rotação de chaves via JWKS',
+      'Tratar logout instantâneo e refresh tokens comprometidos'
+    ]
+  },
+  'tls-mtls': {
+    title: 'TLS, mTLS & Segurança de Transporte',
+    subtitle:
+      'Custos do handshake TLS 1.3, cadeias de certificados, terminação TLS vs re-criptografia e mTLS.',
+    objectives: [
+      'Acompanhar um handshake TLS 1.3 em 1-RTT',
+      'Autenticar microsserviços mutuamente com mTLS'
+    ]
+  },
+  'api-security': {
+    title: 'Segurança de APIs & Zero Trust',
+    subtitle:
+      'Defesa em profundidade no gateway, prevenção de BOLA/IDOR, assinaturas HMAC em webhooks e rotação de segredos.',
+    objectives: [
+      'Aplicar autorização em nível de objeto dentro dos serviços de domínio',
+      'Verificar webhooks recebidos com HMAC em tempo constante'
+    ]
+  },
+
+  // 08. Estudos de Caso
+  'case-url-shortener': {
+    title: 'Projetando um Encurtador de URL',
+    subtitle:
+      'Arquitetura de redirecionamento read-heavy, codificação de IDs sem colisão, cache de hot keys no Redis e analytics.',
+    objectives: [
+      'Dimensionar cargas 100:1 leitura/escrita e faixas de chaves Base62',
+      'Cachear redirecionamentos com segurança e ingerir cliques de forma assíncrona'
+    ]
+  },
+  'case-chat-system': {
+    title: 'Projetando um Chat em Tempo Real',
+    subtitle:
+      'Gateways WebSocket stateful, heartbeats de presença, ordenação de mensagens, fan-out e sincronização offline.',
+    objectives: [
+      'Rotear mensagens entre servidores WebSocket stateful via Redis/Kafka',
+      'Tratar recibos de leitura multi-dispositivo e lacunas de reconexão'
+    ]
+  },
+  'case-news-feed': {
+    title: 'Projetando um News Feed',
+    subtitle:
+      'Fan-out híbrido na escrita vs leitura para contas celebridade, timelines no Redis e ranqueamento.',
+    objectives: [
+      'Eliminar amplificação de escrita de celebridades com fan-out híbrido',
+      'Paginar timelines com cursores estáveis'
+    ]
+  },
+  'case-instant-payments': {
+    title: 'Projetando Pagamentos Instantâneos (estilo Pix)',
+    subtitle:
+      'Ledger de partidas dobradas, idempotência, liquidação via Zeebe/Saga, antifraude e reconciliação rigorosa.',
+    objectives: [
+      'Garantir zero dinheiro perdido ou duplicado com ledgers append-only de partidas dobradas',
+      'Coordenar liquidação com a câmara de compensação sob SLOs rígidos de latência'
+    ]
+  },
+  'case-medical-appointments': {
+    title: 'Projetando Agendamento Médico',
+    subtitle:
+      'Evitando horários duplicados, regras de fuso/horário de verão, fila de espera e auditoria padrão HIPAA.',
+    objectives: [
+      'Garantir zero agendamento duplo com exclusion constraints e reservas de slot',
+      'Orquestrar lembretes, cancelamentos e trilhas de auditoria'
+    ]
+  }
+};

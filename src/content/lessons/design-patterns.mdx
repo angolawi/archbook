@@ -1,0 +1,117 @@
+---
+slug: "design-patterns"
+title: "Tactical Design Patterns"
+subtitle: "Strategy, Decorator, Factory, and Observer patterns applied to payment routing and middleware."
+moduleId: "code-design"
+tradeoffs:
+  - approach: "Explicit Decorator Wrapper vs Spring AOP (@Retryable / @Timed)"
+    strengths: "Explicit decorators are 100% transparent in plain Java unit tests and immune to Spring self-invocation proxy bugs."
+    weaknesses: "Slightly more manual bean wiring in @Configuration compared to annotations."
+    bestFor: "Core ports where execution order (e.g., Metrics outside Retry outside CircuitBreaker) must be rock-solid."
+  - approach: "In-Process Spring Events vs Outbox + Kafka Observer"
+    strengths: "In-process ApplicationEventPublisher has near-zero latency and shares the JVM."
+    weaknesses: "Events vanish on JVM crash unless persisted; does not cross microservice boundaries."
+    bestFor: "Use @TransactionalEventListener for modular monolith boundaries; use Outbox + Kafka for cross-service durability."
+failureModes:
+  - name: "Spring AOP Self-Invocation Bypass"
+    symptom: "Calling this.chargeWithRetry() from another method in the same @Service completely skips @Retryable and @Transactional proxies."
+    mitigation: "Extract the cross-cutting concern into an explicit Decorator or separate collaborator bean."
+  - name: "Hidden Synchronous Observer Latency"
+    symptom: "Adding a slow third-party CRM listener to ApplicationEventPublisher silently adds 600 ms to every checkout response."
+    mitigation: "Keep synchronous listeners strictly fast or run them @Async / via Outbox + Kafka."
+codeExample:
+  title: "Java 21 — Explicit Composable Decorator Stack (Metrics + Retry over Strategy)"
+  language: "java"
+  summary: "Wraps any PaymentGateway strategy with ordered Metrics and Retry decorators — zero AOP proxy surprises and trivial to test."
+  code: |
+    package com.archbook.payments.middleware;
+
+    import io.micrometer.core.instrument.MeterRegistry;
+    import io.micrometer.core.instrument.Timer;
+
+    public interface PaymentGateway {
+        String charge(String idempotencyKey, long amountCents);
+    }
+
+    public class RetryingPaymentGateway implements PaymentGateway {
+        private final PaymentGateway delegate;
+        private final int maxAttempts;
+
+        public RetryingPaymentGateway(PaymentGateway delegate, int maxAttempts) {
+            this.delegate = delegate;
+            this.maxAttempts = maxAttempts;
+        }
+
+        @Override
+        public String charge(String idempotencyKey, long amountCents) {
+            RuntimeException last = null;
+            for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+                try {
+                    return delegate.charge(idempotencyKey, amountCents);
+                } catch (TransientGatewayException ex) {
+                    last = ex;
+                }
+            }
+            throw last;
+        }
+    }
+
+    public class TimedPaymentGateway implements PaymentGateway {
+        private final PaymentGateway delegate;
+        private final Timer timer;
+
+        public TimedPaymentGateway(PaymentGateway delegate, MeterRegistry registry, String rail) {
+            this.delegate = delegate;
+            this.timer = registry.timer("payments.charge", "rail", rail);
+        }
+
+        @Override
+        public String charge(String idempotencyKey, long amountCents) {
+            return timer.record(() -> delegate.charge(idempotencyKey, amountCents));
+        }
+    }
+    // Wired cleanly in @Configuration:
+    // new TimedPaymentGateway(new RetryingPaymentGateway(pixGateway, 3), registry, "pix")
+quiz:
+  - id: "dp-q1"
+    question: "You want to add both Micrometer timing and exponential-backoff retries to Pix, Card, and Boleto gateways without duplicating code or creating subclass combinations. Which pattern solves this?"
+    options:
+      - "Decorator — wrap any PaymentGateway implementation with TimedPaymentGateway and RetryingPaymentGateway implementing the same interface."
+      - "Singleton — share one static gateway instance across all rails."
+      - "Prototype — clone gateway objects on every request."
+      - "Abstract inheritance — create TimedRetryingPixGateway and TimedRetryingCardGateway."
+    correctIndex: 0
+    explanation: "Decorators implement the same interface as the component they wrap, letting you layer independent cross-cutting behaviors cleanly in any order."
+  - id: "dp-q2"
+    question: "What is the key difference between the Adapter and Decorator patterns?"
+    options:
+      - "Adapter changes an incompatible interface (like a vendor SDK) into the interface your domain expects; Decorator preserves the exact same interface while adding behavior."
+      - "Decorator only works with databases while Adapter only works with HTTP."
+      - "Adapter adds retries whereas Decorator converts XML to JSON."
+      - "There is no difference; they are synonyms."
+    correctIndex: 0
+    explanation: "Adapter translates between two different interfaces; Decorator wraps an object with the same interface to layer additional responsibilities."
+  - id: "dp-q3"
+    question: "Why can Spring AOP annotations like @Retryable or @Transactional silently fail when a method invokes another method on `this` inside the same class?"
+    options:
+      - "Spring implements AOP via an external dynamic proxy (a Decorator); internal `this.foo()` calls bypass the proxy completely."
+      - "Java 21 forbids annotations on private and public methods."
+      - "Spring disables AOP whenever constructor injection is used."
+      - "Proxies only execute on static methods."
+    correctIndex: 0
+    explanation: "Spring wraps beans in a proxy. Only calls entering through the proxy intercept annotations; self-invocation via `this` bypasses the proxy."
+interviewQuestions:
+  - prompt: "How does Decorator ordering matter when combining Timeout, Retry, Circuit Breaker, and Metrics?"
+    strongAnswerHint: "Place Metrics outermost to measure true caller experience, Retry outside Timeout (so each retry gets its own timeout), and Circuit Breaker either inside Retry (short-circuits immediately when open) or outside depending on whether retries should count as one failure."
+  - prompt: "When does the Observer pattern (event-driven listeners) turn into an anti-pattern?"
+    strongAnswerHint: "When teams chain 6+ implicit listeners that mutate shared state or trigger cascading events, making control flow impossible to trace or debug — at that point switch to an explicit orchestrator."
+furtherReading:
+  - title: "Refactoring.Guru — Design Patterns Catalog"
+    url: "https://refactoring.guru/design-patterns"
+    note: "Clear visual catalog of Strategy, Decorator, Adapter, Factory, Observer, and Chain of Responsibility trade-offs."
+  - title: "Spring Framework Reference — Dependency Injection & Bean Composition"
+    url: "https://docs.spring.io/spring-framework/reference/core/beans.html"
+    note: "How Spring wires strategies, factories, and proxy decorators cleanly."
+---
+
+Design patterns are a shared vocabulary for solving recurring structural and behavioral coupling problems. Used sparingly at real boundaries, they turn sprawling Spring Boot services into small, composable building blocks.

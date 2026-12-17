@@ -1,0 +1,263 @@
+---
+slug: "case-instant-payments"
+title: "Design Instant Payments (Pix-like)"
+subtitle: "Double-entry ledger, idempotency, Zeebe/Saga settlement, fraud checks, and strict reconciliation."
+moduleId: "case-studies"
+tradeoffs:
+  - approach: "Append-Only Double-Entry Ledger vs Mutable Balance Row"
+    strengths: "Every cent is conserved via zero-sum postings (DEBIT + CREDIT = 0) in integer minor units, giving regulators an immutable, replayable audit trail and preventing silent rounding drift."
+    weaknesses: "Higher write amplification (two+ journal rows plus materialized balance updates per transfer) and stricter schema discipline compared to a naive UPDATE accounts SET balance = balance - amount."
+    bestFor: "Core payment rails (Pix, FedNow, SEPA Instant), digital wallets, treasury systems, and any regulated store of financial value."
+  - approach: "Zeebe Orchestration vs Kafka Choreography for Settlement"
+    strengths: "Camunda/Zeebe persists each transfer's Raft-replicated state machine, boundary timers, E2EID message correlation, and visual audit history — avoiding scattered choreography logic across topics."
+    weaknesses: "Adds a dedicated stateful orchestrator cluster to operate and monitor, whereas pure Kafka choreography avoids a central workflow engine at the cost of opaque timeout recovery."
+    bestFor: "Multi-step clearing house settlements with strict timeout loops, compensations, and regulatory observability requirements."
+  - approach: "Pending Hold + Status Query vs Blind Refund on Timeout"
+    strengths: "Keeping funds frozen in a Pending Hold and polling GetTransactionStatus(e2eId) with backoff + jitter eliminates free-money double loss when the clearing house settled right before the ACK timed out."
+    weaknesses: "Payer sees funds temporarily held for a few extra seconds during clearing brownouts instead of an instant balance rollback, requiring clear UX messaging ('processing')."
+    bestFor: "Every external interbank clearing call (SPI pacs.008, card authorizations, wire transfers) where network timeouts carry an unknown settlement outcome."
+  - approach: "Single Hot Account Row Lock vs Account-Bucket Sub-Ledgers"
+    strengths: "Sharding a high-volume merchant or central settlement omnibus account across N sub-ledger buckets (e.g., 32 stripes) removes PostgreSQL SELECT ... FOR UPDATE serialization bottlenecks at 5k+ TPS."
+    weaknesses: "Reading the aggregate merchant balance requires summing across buckets (or maintaining an async projection), whereas a single row lock is trivial for normal retail accounts."
+    bestFor: "High-throughput omnibus clearing accounts, large marketplaces, and Black Friday merchant receivers that cannot serialize on a single Postgres tuple."
+failureModes:
+  - name: "Auto-Compensating on Unknown Clearing Timeout Creating Free-Money Double Loss"
+    symptom: "SPI times out returning pacs.002 after pacs.008 was sent; a naive saga immediately releases Alice's $120 pending hold, while SPI actually settled $120 to Bob 100 ms later — the bank absorbs an unrecoverable $120 loss per timeout."
+    mitigation: "Treat timeouts strictly as UNKNOWN, never REJECTED. Keep the Pending Hold frozen and trigger a Zeebe boundary timer to poll GetTransactionStatus(e2eId) with exponential backoff and jitter until receiving a definitive SETTLED or REJECTED verdict."
+  - name: "Floating-Point Rounding Drift Breaking Ledger SUM=0"
+    symptom: "Using IEEE-754 double/float columns for BRL or USD amounts introduces fractional drift (0.1 + 0.2 = 0.30000000000000004), causing daily Central Bank settlement totals to diverge by random cents and failing regulatory audits."
+    mitigation: "Store and compute all monetary values strictly as signed 64-bit integer minor units (Java long / SQL BIGINT cents) with an explicit currency code, and enforce SUM(amount_cents) = 0 on every posted journal transaction."
+  - name: "Hot Merchant Account Row-Lock Contention Serializing 5k TPS"
+    symptom: "During a flash sale, thousands of buyers pay the same marketplace or share the same bank Settlement Clearing account; PostgreSQL SELECT ... FOR UPDATE queues every transaction behind one row lock, spiking p99 above 10 seconds and exhausting HikariCP."
+    mitigation: "Partition omnibus settlement and hot merchant accounts into N striped sub-accounts (e.g., settlement_clearing_00..31) selected by hash(endToEndId) % N, and enforce strict lock-ordering by account_id to prevent deadlocks."
+  - name: "Missing Reconciliation Hiding Silent Drift With the Central Bank"
+    symptom: "A buggy release or manual hotfix drops a settlement callback or double-posts a reversal — because internal metrics look green, the bank discovers a six-figure discrepancy against Central Bank SPI reserves weeks later."
+    mitigation: "Run continuous T+0 streaming reconciliation plus automated T+1 batch reconciliation comparing every E2EID and net sum between the internal Postgres ledger and Central Bank SPI statements, paging on-call on any 1-cent variance."
+codeExample:
+  title: "Java 21 / Spring Boot 3 + Camunda Zeebe — Atomic E2EID Double-Entry Ledger & Outbox Settlement"
+  language: "java"
+  summary: "Implements an append-only double-entry ledger in integer cents (SUM = 0 invariant), atomic end_to_end_id idempotency, Transactional Outbox event emission, and Zeebe @JobWorker handlers that safely finalize or compensate holds."
+  code: |
+    package com.archbook.pix;
+
+    import io.camunda.zeebe.client.api.response.ActivatedJob;
+    import io.camunda.zeebe.spring.client.annotation.JobWorker;
+    import java.util.List;
+    import java.util.Map;
+    import org.springframework.dao.DuplicateKeyException;
+    import org.springframework.jdbc.core.JdbcTemplate;
+    import org.springframework.stereotype.Service;
+    import org.springframework.transaction.annotation.Transactional;
+
+    // Every money movement uses integer minor units (cents) — never double/float
+    record Posting(String accountId, long signedCents) {}
+
+    record HoldResult(String endToEndId, String status, boolean replayed) {}
+
+    @Service
+    public class PixLedgerService {
+
+        private static final String HOLD_CLEARING_ACCOUNT = "SYS:PENDING_HOLD_01";
+        private static final String SPI_SETTLEMENT_ACCOUNT = "SYS:SPI_CLEARING_01";
+
+        private final JdbcTemplate jdbc;
+
+        public PixLedgerService(JdbcTemplate jdbc) {
+            this.jdbc = jdbc;
+        }
+
+        // 1. Atomic Idempotency + FOR UPDATE balance check + Balanced Pending Hold
+        @Transactional
+        public HoldResult placePendingHold(
+            String endToEndId,
+            String idempotencyKey,
+            String payerAccountId,
+            long amountCents
+        ) {
+            if (amountCents <= 0) {
+                throw new IllegalArgumentException("Amount must be positive minor units");
+            }
+
+            // Atomic dedup inside the exact same Postgres ACID transaction
+            try {
+                jdbc.update(
+                    """
+                    INSERT INTO pix_transfers (end_to_end_id, idempotency_key, payer_account_id, amount_cents, status)
+                    VALUES (?, ?, ?, ?, 'PENDING_HOLD')
+                    """,
+                    endToEndId, idempotencyKey, payerAccountId, amountCents
+                );
+            } catch (DuplicateKeyException ex) {
+                // 4G retry hit UNIQUE(end_to_end_id / idempotency_key) -> replay safely!
+                String existingStatus = jdbc.queryForObject(
+                    "SELECT status FROM pix_transfers WHERE end_to_end_id = ? OR idempotency_key = ?",
+                    String.class, endToEndId, idempotencyKey
+                );
+                return new HoldResult(endToEndId, existingStatus, true);
+            }
+
+            // Serialize concurrent debits on Alice's account row to prevent overdrafts
+            Long availableCents = jdbc.queryForObject(
+                "SELECT available_cents FROM account_balances WHERE account_id = ? FOR UPDATE",
+                Long.class, payerAccountId
+            );
+            if (availableCents == null || availableCents < amountCents) {
+                throw new IllegalStateException("Insufficient funds for transfer " + endToEndId);
+            }
+
+            jdbc.update(
+                "UPDATE account_balances SET available_cents = available_cents - ?, held_cents = held_cents + ? WHERE account_id = ?",
+                amountCents, amountCents, payerAccountId
+            );
+
+            // Append-only Double-Entry Journal: DEBIT payer, CREDIT pending hold (SUM == 0)
+            postBalancedJournal(endToEndId + ":HOLD", List.of(
+                new Posting(payerAccountId, -amountCents),
+                new Posting(HOLD_CLEARING_ACCOUNT, +amountCents)
+            ));
+
+            return new HoldResult(endToEndId, "PENDING_HOLD", false);
+        }
+
+        // 2. Zeebe Worker: called ONLY after definitive SPI SETTLED verdict (pacs.002 or status poll)
+        @JobWorker(type = "pix-finalize-debit")
+        @Transactional
+        public Map<String, Object> finalizeDebitWorker(ActivatedJob job) {
+            String e2eId = String.valueOf(job.getVariablesAsMap().get("endToEndId"));
+            long amountCents = ((Number) job.getVariablesAsMap().get("amountCents")).longValue();
+            String payerAccountId = String.valueOf(job.getVariablesAsMap().get("payerAccountId"));
+
+            int updated = jdbc.update(
+                "UPDATE pix_transfers SET status = 'SETTLED' WHERE end_to_end_id = ? AND status = 'PENDING_HOLD'",
+                e2eId
+            );
+            if (updated == 0) {
+                return Map.of("finalized", true, "idempotentReplay", true);
+            }
+
+            jdbc.update(
+                "UPDATE account_balances SET held_cents = held_cents - ? WHERE account_id = ?",
+                amountCents, payerAccountId
+            );
+
+            // Move from Pending Hold to Central Bank SPI Settlement Clearing (SUM == 0)
+            postBalancedJournal(e2eId + ":SETTLE", List.of(
+                new Posting(HOLD_CLEARING_ACCOUNT, -amountCents),
+                new Posting(SPI_SETTLEMENT_ACCOUNT, +amountCents)
+            ));
+
+            // Transactional Outbox in the EXACT same ACID tx -> Debezium/CDC relays to Kafka
+            jdbc.update(
+                """
+                INSERT INTO outbox_events (aggregate_id, event_type, payload_json)
+                VALUES (?, 'PaymentSettled', ?)
+                """,
+                e2eId, "{\"endToEndId\":\"" + e2eId + "\",\"amountCents\":" + amountCents + "}"
+            );
+
+            return Map.of("finalized", true);
+        }
+
+        // 3. Zeebe Worker: called ONLY on explicit REJECTED verdict — NEVER on unknown timeout!
+        @JobWorker(type = "pix-compensate-hold")
+        @Transactional
+        public Map<String, Object> compensateHoldWorker(ActivatedJob job) {
+            String e2eId = String.valueOf(job.getVariablesAsMap().get("endToEndId"));
+            long amountCents = ((Number) job.getVariablesAsMap().get("amountCents")).longValue();
+            String payerAccountId = String.valueOf(job.getVariablesAsMap().get("payerAccountId"));
+
+            int updated = jdbc.update(
+                "UPDATE pix_transfers SET status = 'COMPENSATED' WHERE end_to_end_id = ? AND status = 'PENDING_HOLD'",
+                e2eId
+            );
+            if (updated == 0) {
+                return Map.of("compensated", true, "idempotentReplay", true);
+            }
+
+            jdbc.update(
+                "UPDATE account_balances SET available_cents = available_cents + ?, held_cents = held_cents - ? WHERE account_id = ?",
+                amountCents, amountCents, payerAccountId
+            );
+
+            // Reverse by appending compensating entries — never DELETE or UPDATE prior ledger rows
+            postBalancedJournal(e2eId + ":REVERSE", List.of(
+                new Posting(HOLD_CLEARING_ACCOUNT, -amountCents),
+                new Posting(payerAccountId, +amountCents)
+            ));
+
+            return Map.of("compensated", true);
+        }
+
+        private void postBalancedJournal(String journalId, List<Posting> postings) {
+            long sum = postings.stream().mapToLong(Posting::signedCents).sum();
+            if (sum != 0L) {
+                throw new IllegalStateException("Double-entry invariant violated: SUM=" + sum);
+            }
+            for (Posting p : postings) {
+                jdbc.update(
+                    "INSERT INTO ledger_entries (journal_id, account_id, amount_cents) VALUES (?, ?, ?)",
+                    journalId, p.accountId(), p.signedCents()
+                );
+            }
+        }
+    }
+quiz:
+  - id: "pix-q1"
+    question: "Why must a Pix-like instant payments core store money in an append-only double-entry ledger using integer minor units (cents) instead of a mutable floating-point balance column?"
+    options:
+      - "Because PostgreSQL forbids UPDATE statements on tables that hold financial identifiers."
+      - "Because floating-point numbers cannot be transmitted inside JSON payloads over HTTPS."
+      - "Because binary floating-point math introduces rounding drift and mutable overwrites destroy audit history — whereas integer minor units with zero-sum append-only postings (SUM = 0) guarantee exactness and full regulatory auditability."
+      - "Because append-only tables automatically bypass the need for database backups or replication."
+    correctIndex: 2
+    explanation: "IEEE-754 floats cannot represent decimal fractions like 0.10 or 120.50 accurately, and overwriting a balance column erases how the balance was reached. Integer cents (BIGINT/long) plus balanced DEBIT/CREDIT postings (SUM = 0) preserve exactness and an immutable audit log."
+  - id: "pix-q2"
+    question: "Alice taps Pay on unstable 4G, your API commits her $120 hold, and the HTTP 200 drops before reaching her phone so the mobile app retries POST /pix/transfers. What guarantees she is never charged twice?"
+    options:
+      - "Enforcing a PostgreSQL UNIQUE constraint on endToEndId / Idempotency-Key inside the exact same ACID transaction that creates the Pending Hold, replaying the original transfer status on conflict."
+      - "Storing a 5-second flag in an in-memory HashMap inside one Spring Boot pod."
+      - "Asking the mobile client to disable HTTP retries completely on cellular networks."
+      - "Running a nightly cron job that guesses which transfers look similar and refunds one of them."
+    correctIndex: 0
+    explanation: "Binding the UNIQUE endToEndId + Idempotency-Key record and the Pending Hold inside a single PostgreSQL ACID transaction closes every crash window between deduplication and money movement."
+  - id: "pix-q3"
+    question: "Your Zeebe Saga submits ISO 20022 pacs.008 to the Central Bank Clearing House (SPI), and the network times out before pacs.002 returns. What is the ONLY financially safe action?"
+    options:
+      - "Immediately release Alice's $120 Pending Hold so she does not see a delayed balance."
+      - "Keep the Pending Hold frozen and trigger a Zeebe boundary timer to poll GetTransactionStatus(e2eId) with exponential backoff + jitter until SPI returns a definitive SETTLED or REJECTED verdict."
+      - "Generate a brand-new endToEndId and re-send pacs.008 immediately to speed up settlement."
+      - "Delete the pending transfer row from Postgres and return HTTP 500 to the mobile app."
+    correctIndex: 1
+    explanation: "A clearing timeout is an UNKNOWN outcome, never a rejection — SPI may have settled the transfer to Bob 100 ms later. Blindly auto-refunding creates a free-money double loss, and minting a new E2EID risks double-paying Bob."
+  - id: "pix-q4"
+    question: "Even with an ACID double-entry ledger, Zeebe orchestration, and Transactional Outbox to Kafka, why do production instant payment rails still run continuous T+0 and T+1 Automated Reconciliation?"
+    options:
+      - "Because Kafka topics automatically delete committed PostgreSQL rows after 24 hours."
+      - "Because PostgreSQL UNIQUE constraints stop working whenever traffic exceeds 1,000 TPS."
+      - "Because reconciliation replaces the need for real-time fraud and velocity checks."
+      - "Because external clearing rails (SPI) are an independent source of truth — automated T+0/T+1 reconciliation proves every internal ledger total and E2EID matches the Central Bank statement down to the single cent."
+    correctIndex: 3
+    explanation: "Automated reconciliation is the ultimate financial control loop: it cross-checks your internal double-entry totals against Central Bank SPI clearing statements to detect software bugs, missed callbacks, or operational drift before pennies become millions."
+interviewQuestions:
+  - prompt: "Walk through what happens end-to-end when Alice sends R$ 120.00 via Pix to bob@pix.br, including how you keep p99 under 2.5 seconds without risking double charges or lost money."
+    strongAnswerHint: "Cover 6 tight stages: (1) Resolve alias via Redis-cached DICT (< 15 ms, short TTL + revocation invalidation); (2) Run < 40 ms Redis fraud & nightly velocity caps; (3) In one Postgres ACID tx, enforce UNIQUE(endToEndId, idempotencyKey), lock Alice's balance row (SELECT ... FOR UPDATE), and insert an append-only double-entry Pending Hold in integer cents (SUM = 0); (4) Hand off to a Camunda/Zeebe Saga to submit ISO 20022 pacs.008 to SPI and await pacs.002; (5) On timeout, never auto-refund — poll GetTransactionStatus(e2eId) with backoff + jitter until definitive SETTLED/REJECTED; (6) Finalize debit + write PaymentSettled to Transactional Outbox → Kafka, backed by continuous T+0/T+1 SPI reconciliation."
+  - prompt: "During Black Friday, a major e-commerce merchant receives 4,000 Pix payments per second into the same receiving account (and all transfers touch your bank's single SPI Settlement Clearing account). Your PostgreSQL p99 spikes to 12 seconds. How do you fix the hotspot without sacrificing zero-sum accounting?"
+    strongAnswerHint: "Identify single-row SELECT ... FOR UPDATE lock contention on hot omnibus/merchant accounts. Fix it with Striped Account-Bucket Sub-Ledgers (e.g., 32–64 buckets for SPI_CLEARING and hot merchants, routing credits via hash(endToEndId) % N) so concurrent transactions lock disjoint tuples while preserving SUM = 0 across every journal. For credit-only merchant inflows, you can also append ledger entries lock-free and fold them asynchronously into a materialized balance snapshot via micro-batching."
+  - prompt: "Why do many fintechs choose Camunda/Zeebe orchestration over pure Kafka choreography for Pix settlement, and how does Zeebe survive a pod crash mid-transfer?"
+    strongAnswerHint: "Pix settlement involves strict temporal rules (uncertain timeout boundary timers, exponential status polling, explicit compensation on pacs.002 RJCT, and E2EID message correlation). In pure Kafka choreography, timeout recovery and state visibility fragment across services and retry topics. Zeebe replicates every workflow state transition and timer to a Raft quorum (PC/EC), so if any Spring Boot job worker pod crashes, another worker picks up the exact step idempotently using the same E2EID."
+furtherReading:
+  - title: "Banco Central do Brasil — Pix Overview & Technical Ecosystem"
+    url: "https://www.bcb.gov.br/en/financialstability/pix_en"
+    note: "Official Central Bank of Brazil documentation covering Pix's 24×7 instant clearing architecture (SPI), Key Directory (DICT), and strict end-to-end latency targets."
+  - title: "Martin Fowler — Accounting Patterns Narrative"
+    url: "https://martinfowler.com/eaaDev/AccountingNarrative.html"
+    note: "Foundational engineering guide to immutable accounting entries, double-entry transactions, adjustment postings, and why financial systems never overwrite history."
+  - title: "Camunda Docs — Zeebe Workflow Engine Overview"
+    url: "https://docs.camunda.io/docs/components/zeebe/zeebe-overview/"
+    note: "Architecture overview of Zeebe's Raft-replicated state machine, job workers, message correlation, and durable boundary timers for financial sagas."
+  - title: "Stripe Engineering — Ledger: Tracking and Validating Money Movement"
+    url: "https://stripe.com/blog/ledger-stripe-system-for-tracking-and-validating-money-movement"
+    note: "Real-world engineering deep dive into building an immutable, high-scale double-entry ledger with continuous automated reconciliation."
+---
+
+An instant payment system is not just a fast CRUD API — it is a fault-tolerant accounting machine that combines append-only double-entry ledgers, atomic end-to-end idempotency, durable Saga settlement, and relentless reconciliation so not a single cent ever vanishes.

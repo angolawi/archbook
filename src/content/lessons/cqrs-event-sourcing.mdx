@@ -1,0 +1,271 @@
+---
+slug: "cqrs-event-sourcing"
+title: "CQRS & Event Sourcing"
+subtitle: "Separate write invariants from read projections and rebuild state from immutable event streams."
+moduleId: "messaging"
+tradeoffs:
+  - approach: "Single CRUD Model"
+    strengths: "Simplest mental model, strong read-your-own-writes consistency, single schema and ORM, and minimal operational overhead."
+    weaknesses: "Heavy multi-table search/reporting JOINs contend with ACID writes on locks, indexes, and buffer pool; SQL UPDATE destroys prior state history."
+    bestFor: "Most standard business entities (user profiles, settings, catalogs, admin back-offices) where read and write workloads are modest and history is not a core invariant."
+  - approach: "CQRS Without Event Sourcing"
+    strengths: "Splits strict normalized write tables from denormalized read views (Postgres summaries, Redis, Elasticsearch) so reads and writes scale independently without the complexity of event replay or upcasting."
+    weaknesses: "Introduces eventual consistency lag between write commit and read views plus outbox/CDC projection plumbing — and still overwrites prior write state on UPDATE."
+    bestFor: "Read-heavy systems with complex search/dashboard queries (e-commerce listings, analytics feeds, multi-tenant portals) that do not need a full temporal audit ledger."
+  - approach: "Full CQRS + Event Sourcing + Snapshots"
+    strengths: "Append-only event log provides a 100% authoritative audit trail, time-travel queries, deterministic state reconstruction, optimistic concurrency via UNIQUE(aggregate_id, version), and unlimited rebuildable read projections."
+    weaknesses: "High engineering complexity: requires snapshot management for long streams, schema evolution via Upcasters, eventual-consistency UI handling, and crypto-shredding for GDPR erasure."
+    bestFor: "Financial ledgers, banking/wallet accounts, trading engines, medical or legal compliance workflows, and collaborative domains where every state transition matters."
+  - approach: "Event-Carried State Transfer / Materialized Views"
+    strengths: "Downstream services maintain local read tables hydrated directly from rich domain events (or database materialized views), eliminating cross-service synchronous RPCs and yielding sub-10 ms local reads."
+    weaknesses: "Duplicates data across service boundaries, requires careful event contract versioning, and serves eventually consistent snapshots whenever consumers lag behind producers."
+    bestFor: "Microservice boundaries where read-heavy consumers (checkout pricing, search, recommendations) must remain available even if the owning write service is degraded."
+failureModes:
+  - name: "Applying Event Sourcing to Simple CRUD Entities"
+    symptom: "A team event-sources every entity in the system (including user preferences, CMS pages, and feature flags), drowning in boilerplate events, Upcasters, and eventual-consistency bugs with zero business audit value."
+    mitigation: "Reserve Event Sourcing strictly for bounded contexts where immutable history, temporal reconstruction, or domain-event replay delivers concrete business value; use plain CRUD or CQRS-without-ES everywhere else."
+  - name: "Schema Evolution Breaking Replay Without Upcasters"
+    symptom: "An engineer renames or splits a field on FundsDebited (e.g., amount → amountCents + currency) and deploys; replaying two-year-old JSON events from Postgres throws Jackson deserialization errors and crashes aggregate loading."
+    mitigation: "Never mutate historical events in place. Keep event changes backward-compatible (additive fields with defaults) and register an ordered Upcaster pipeline that transforms legacy v1 payloads into v2 in memory during deserialization."
+  - name: "Stale Read-After-Write Confusing Users Into Duplicate Submits"
+    symptom: "A customer submits a $150 payment, receives 202 Accepted, and immediately refreshes their dashboard; because the Kafka projector lags by 120 ms, the Query API still returns the old $500 balance, prompting the user to click Pay a second time."
+    mitigation: "Return the committed aggregateVersion (and updated summary) in the command response so the UI renders optimistically or passes minVersion=4 to a version-gated Query API — and always enforce Idempotency-Key on write endpoints."
+  - name: "GDPR Right-to-Be-Forgotten Colliding With Immutable Logs — Solved via Crypto-Shredding"
+    symptom: "A European customer invokes GDPR erasure, but personally identifiable information (name, email, IBAN) is embedded inside millions of immutable historical events and snapshots that cannot be arbitrarily deleted without breaking replay."
+    mitigation: "Encrypt PII fields inside events using a per-subject data encryption key (DEK) stored in a separate key-management table (Crypto-Shredding). On erasure, delete the user's DEK so historical events remain structurally replayable while PII becomes permanently unreadable, and purge read projections."
+codeExample:
+  title: "Java 21 + Spring Boot 3 — Event-Sourced BankAccount Aggregate with Optimistic Concurrency & Snapshots"
+  language: "java"
+  summary: "Implements an event-sourced BankAccount aggregate using a Java 21 sealed interface AccountEvent, a pure apply() fold, Postgres UNIQUE(aggregate_id, version) optimistic concurrency appends, and snapshot + tail-event loading."
+  code: |
+    package com.archbook.cqrs;
+
+    import com.fasterxml.jackson.databind.ObjectMapper;
+    import java.sql.ResultSet;
+    import java.util.ArrayList;
+    import java.util.List;
+    import java.util.UUID;
+    import org.springframework.dao.DataIntegrityViolationException;
+    import org.springframework.dao.OptimisticLockingFailureException;
+    import org.springframework.jdbc.core.JdbcTemplate;
+    import org.springframework.stereotype.Repository;
+    import org.springframework.transaction.annotation.Transactional;
+
+    /*
+     * Postgres DDL:
+     *   CREATE TABLE account_events (
+     *     aggregate_id UUID    NOT NULL,
+     *     version      BIGINT  NOT NULL,
+     *     event_type   TEXT    NOT NULL,
+     *     payload      JSONB   NOT NULL,
+     *     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+     *     PRIMARY KEY (aggregate_id, version) -- Enforces optimistic concurrency!
+     *   );
+     *   CREATE TABLE account_snapshots (
+     *     aggregate_id UUID    PRIMARY KEY,
+     *     version      BIGINT  NOT NULL,
+     *     balance_cents BIGINT NOT NULL
+     *   );
+     */
+
+    sealed interface AccountEvent permits AccountOpened, FundsCredited, FundsDebited {}
+    record AccountOpened(UUID accountId, long initialBalanceCents) implements AccountEvent {}
+    record FundsCredited(UUID accountId, long amountCents) implements AccountEvent {}
+    record FundsDebited(UUID accountId, long amountCents) implements AccountEvent {}
+
+    final class BankAccount {
+        private final UUID id;
+        private long balanceCents;
+        private long version;
+        private final List<AccountEvent> uncommitted = new ArrayList<>();
+
+        private BankAccount(UUID id, long balanceCents, long version) {
+            this.id = id;
+            this.balanceCents = balanceCents;
+            this.version = version;
+        }
+
+        static BankAccount rehydrate(UUID id, long snapBalance, long snapVersion, List<AccountEvent> tail) {
+            BankAccount agg = new BankAccount(id, snapBalance, snapVersion);
+            for (AccountEvent ev : tail) {
+                agg.apply(ev); // Pure deterministic fold
+                agg.version++;
+            }
+            return agg;
+        }
+
+        void debit(long amountCents) {
+            if (amountCents <= 0) throw new IllegalArgumentException("Amount must be positive");
+            if (balanceCents < amountCents) throw new IllegalStateException("Insufficient funds");
+            raise(new FundsDebited(id, amountCents));
+        }
+
+        void credit(long amountCents) {
+            if (amountCents <= 0) throw new IllegalArgumentException("Amount must be positive");
+            raise(new FundsCredited(id, amountCents));
+        }
+
+        private void raise(AccountEvent event) {
+            apply(event);
+            uncommitted.add(event);
+        }
+
+        private void apply(AccountEvent event) {
+            switch (event) {
+                case AccountOpened e -> this.balanceCents = e.initialBalanceCents();
+                case FundsCredited e -> this.balanceCents += e.amountCents();
+                case FundsDebited  e -> this.balanceCents -= e.amountCents();
+            }
+        }
+
+        UUID id() { return id; }
+        long balanceCents() { return balanceCents; }
+        long expectedVersion() { return version; }
+        List<AccountEvent> drainUncommitted() {
+            List<AccountEvent> copy = List.copyOf(uncommitted);
+            uncommitted.clear();
+            return copy;
+        }
+    }
+
+    @Repository
+    public class PostgresEventStore {
+        private static final long SNAPSHOT_INTERVAL = 1_000L;
+        private final JdbcTemplate jdbc;
+        private final ObjectMapper mapper;
+
+        public PostgresEventStore(JdbcTemplate jdbc, ObjectMapper mapper) {
+            this.jdbc = jdbc;
+            this.mapper = mapper;
+        }
+
+        public BankAccount load(UUID accountId) {
+            // 1. Load latest snapshot if present (O(1))
+            var snap = jdbc.query(
+                "SELECT version, balance_cents FROM account_snapshots WHERE aggregate_id = ?",
+                (ResultSet rs) -> rs.next()
+                    ? new long[]{ rs.getLong("version"), rs.getLong("balance_cents") }
+                    : new long[]{ 0L, 0L },
+                accountId
+            );
+            long snapVersion = snap[0];
+            long snapBalance = snap[1];
+
+            // 2. Load ONLY tail events after the snapshot version
+            List<AccountEvent> tail = jdbc.query(
+                "SELECT event_type, payload FROM account_events "
+                    + "WHERE aggregate_id = ? AND version > ? ORDER BY version ASC",
+                (rs, rowNum) -> deserialize(rs.getString("event_type"), rs.getString("payload")),
+                accountId, snapVersion
+            );
+            return BankAccount.rehydrate(accountId, snapBalance, snapVersion, tail);
+        }
+
+        @Transactional
+        public long append(BankAccount account) {
+            long nextVersion = account.expectedVersion();
+            try {
+                for (AccountEvent event : account.drainUncommitted()) {
+                    nextVersion++;
+                    jdbc.update(
+                        "INSERT INTO account_events (aggregate_id, version, event_type, payload) "
+                            + "VALUES (?, ?, ?, ?::jsonb)",
+                        account.id(), nextVersion, event.getClass().getSimpleName(), serialize(event)
+                    );
+                }
+            } catch (DataIntegrityViolationException ex) {
+                // PRIMARY KEY (aggregate_id, version) rejected a concurrent writer
+                throw new OptimisticLockingFailureException(
+                    "Concurrent modification on account " + account.id()
+                        + " at expectedVersion=" + account.expectedVersion(), ex);
+            }
+
+            // Periodically checkpoint a disposable snapshot every 1,000 versions
+            if (nextVersion % SNAPSHOT_INTERVAL == 0) {
+                jdbc.update(
+                    "INSERT INTO account_snapshots (aggregate_id, version, balance_cents) VALUES (?, ?, ?) "
+                        + "ON CONFLICT (aggregate_id) DO UPDATE SET version = EXCLUDED.version, "
+                        + "balance_cents = EXCLUDED.balance_cents",
+                    account.id(), nextVersion, account.balanceCents()
+                );
+            }
+            return nextVersion;
+        }
+
+        private String serialize(AccountEvent event) {
+            try { return mapper.writeValueAsString(event); }
+            catch (Exception e) { throw new IllegalStateException(e); }
+        }
+
+        private AccountEvent deserialize(String type, String json) {
+            try {
+                // Production systems insert an Upcaster chain here before JSON -> record mapping
+                return switch (type) {
+                    case "AccountOpened" -> mapper.readValue(json, AccountOpened.class);
+                    case "FundsCredited" -> mapper.readValue(json, FundsCredited.class);
+                    case "FundsDebited"  -> mapper.readValue(json, FundsDebited.class);
+                    default -> throw new IllegalArgumentException("Unknown event: " + type);
+                };
+            } catch (Exception e) { throw new IllegalStateException(e); }
+        }
+    }
+quiz:
+  - id: "cqrs-q1"
+    question: "A team's checkout Postgres database hits 94% CPU because 5-table dashboard search JOINs compete with order writes, yet they have no compliance requirement for historical state replay. Which statement about CQRS and Event Sourcing is accurate?"
+    options:
+      - "They can adopt CQRS without Event Sourcing — keeping plain normalized CRUD tables on the write side while asynchronously projecting denormalized read views into Postgres, Redis, or Elasticsearch."
+      - "CQRS strictly requires storing all writes in an append-only Event Store before you can create a separate Read Model."
+      - "Event Sourcing eliminates eventual consistency between the Write DB and Elasticsearch read indexes."
+      - "A single normalized Postgres schema always outperforms separate read views once you add 15 composite B-Tree indexes."
+    correctIndex: 0
+    explanation: "CQRS (separating Command and Query models) and Event Sourcing (storing state as an immutable sequence of events) are orthogonal patterns. You can adopt CQRS with plain relational CRUD tables and a Transactional Outbox/CDC projector without taking on Event Sourcing's replay and schema-evolution overhead."
+  - id: "cqrs-q2"
+    question: "Two concurrent debit commands load BankAccount acct-42 at version 3 ($500 balance) and both try to debit $400. How does a Postgres-backed Event Store prevent a double-spend without holding long pessimistic locks?"
+    options:
+      - "By letting both events append with version 4 and reconciling the negative balance in a nightly batch job."
+      - "By storing the current balance in Redis and calling DECRBY before writing to Kafka."
+      - "By enforcing UNIQUE(aggregate_id, version) so both writers attempt to INSERT version 4 — the first commits and the second hits a unique-key violation (optimistic concurrency failure) and retries against version 4."
+      - "By disabling transactions so each event overwrites the previous row in place."
+    correctIndex: 2
+    explanation: "Optimistic concurrency in an Event Store relies on expected_version + UNIQUE(aggregate_id, version). Both concurrent writers try to insert (acct-42, 4); the database guarantees only one succeeds, while the loser detects the conflict, reloads the aggregate (now at $100), and rejects the insufficient-funds debit."
+  - id: "cqrs-q3"
+    question: "An active merchant account accumulates 120,000 events over 5 years, and aggregate load p95 spikes to 1,800 ms because every command replays from version 1. What is the standard, safe fix?"
+    options:
+      - "Delete the first 119,000 events from the Event Store every month so the table stays small."
+      - "Switch the Event Store from append-only INSERTs to in-place SQL UPDATEs on the oldest row."
+      - "Cache the aggregate in a single JVM static HashMap without invalidation across pods."
+      - "Persist periodic disposable Snapshots (e.g., every 1,000 events) and load the latest snapshot plus only the small tail of events with version > snapshotVersion."
+    correctIndex: 3
+    explanation: "Snapshots bound aggregate rehydration to O(tail) instead of O(total history), cutting load latency from 1.8 s to a few milliseconds while preserving the full immutable event log for audits and rebuilds. Because snapshots are purely a cache, they can always be regenerated from the event stream."
+  - id: "cqrs-q4"
+    question: "After committing a $150 debit (version 4), the user's browser reloads the dashboard 15 ms later while the Kafka projector lags by 120 ms, showing the stale $500 balance and causing a double click. How do production CQRS systems solve this?"
+    options:
+      - "Force the Command API to synchronously update Postgres, Redis, and Elasticsearch inside a distributed XA two-phase commit before replying."
+      - "Return the committed aggregateVersion (v4) in the command response so the UI renders optimistically or passes minVersion=4 to a version-gated Query API — paired with Idempotency-Key on the write endpoint."
+      - "Hide the user's balance for 5 minutes after every payment so Kafka has plenty of time to catch up."
+      - "Rewrite historical v1 events in the Event Store whenever the UI schema changes."
+    correctIndex: 1
+    explanation: "Returning aggregateVersion (and optionally the new balance) closes the read-your-own-writes UX gap without coupling the write transaction to every downstream read store. The UI either updates optimistically or waits briefly on a version gate (minVersion=4), while an Idempotency-Key guarantees accidental double-clicks stay harmless."
+interviewQuestions:
+  - prompt: "When would you choose plain CRUD, CQRS without Event Sourcing, or full CQRS + Event Sourcing in a system design interview?"
+    strongAnswerHint: "Default to a single CRUD model until read/write shapes or scaling pressures actually diverge. Introduce CQRS without Event Sourcing (normalized Write DB + Outbox/CDC + denormalized Read Views in Postgres/Redis/Elasticsearch) when read queries and search/reporting workloads dominate or contend with writes. Add Event Sourcing only for core bounded contexts (financial ledgers, wallets, bookings, compliance workflows) where an immutable audit trail, time-travel reconstruction, or replaying domain history into new projections justifies the cost of snapshots, upcasters, and crypto-shredding."
+  - prompt: "In a CQRS + Event Sourcing architecture, a user pays $150 and refreshes the page 15 ms later before the async projection catches up. How do you guarantee a great UX and prevent duplicate charges?"
+    strongAnswerHint: "Combine three layers: (1) Command API returns the committed aggregateVersion (e.g., v4) and updated summary in the 200/202 response so the client renders optimistically immediately; (2) Query API accepts an optional minVersion=4 version gate — if the Read View is still at v3, it short-polls briefly (e.g., up to 200 ms) or falls back to reading the aggregate/snapshot directly; (3) Enforce Idempotency-Key on the command endpoint so even if the user clicks Pay twice, the second request is safely deduplicated."
+  - prompt: "How do you handle long-term schema evolution and GDPR Right-to-Be-Forgotten when your Event Store is strictly append-only and immutable?"
+    strongAnswerHint: "For schema evolution, treat persisted events as immutable historical facts: prefer backward-compatible additive fields with sensible defaults, and when structural changes are unavoidable, plug an ordered Upcaster pipeline into the event deserializer to transform v1 → v2 in memory on replay (or run a blue/green stream migration only as a last resort). For GDPR erasure, use Crypto-Shredding: encrypt PII fields with a per-user DEK stored outside the event log; deleting the DEK renders PII permanently unreadable across all historical events and backups while keeping the aggregate's financial/structural events fully replayable, alongside purging PII from read projections."
+furtherReading:
+  - title: "Martin Fowler — CQRS (Command Query Responsibility Segregation)"
+    url: "https://martinfowler.com/bliki/CQRS.html"
+    note: "Classic architectural overview explaining when splitting read and write models pays off, why CQRS should be applied selectively per bounded context, and why it is distinct from Event Sourcing."
+  - title: "Martin Fowler — Event Sourcing"
+    url: "https://martinfowler.com/eaaDev/EventSourcing.html"
+    note: "Foundational treatment of capturing all application state changes as a sequence of events, enabling complete rebuilds, temporal queries, and event replay."
+  - title: "Microservices.io — Pattern: Event Sourcing"
+    url: "https://microservices.io/patterns/data/event-sourcing.html"
+    note: "Practical microservice pattern reference covering aggregate rehydration, optimistic locking, snapshots, schema evolution, and pairing Event Sourcing with CQRS."
+  - title: "Microsoft Azure Architecture Center — CQRS Pattern"
+    url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs"
+    note: "Production engineering guidance on separate read/write stores, materialized views, eventual consistency mitigations, and operational trade-offs."
+---
+
+CQRS separates strict write invariants from purpose-built read views so each scales on its own terms, while Event Sourcing turns an append-only stream of domain facts into the authoritative ledger — guarded by optimistic versions, snapshots, version-gated UIs, and Upcasters.

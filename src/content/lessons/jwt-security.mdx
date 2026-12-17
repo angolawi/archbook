@@ -1,0 +1,172 @@
+---
+slug: "jwt-security"
+title: "JWT & Token Lifecycle Security"
+subtitle: "Asymmetric JWKS verification, short-lived access tokens, refresh token rotation, and revocation."
+moduleId: "security"
+tradeoffs:
+  - approach: "Stateless Short-Lived JWT + JWKS"
+    strengths: "Sub-millisecond local signature verification (< 0.5 ms) across microservices with zero per-request Auth DB hops and zero-downtime key rotation via kid."
+    weaknesses: "Cannot instantly revoke an active access token before its exp expires; payload claims are readable Base64Url JSON and grow HTTP header size."
+    bestFor: "High-throughput internal microservices and APIs where a 5–15 minute revocation window is acceptable and Auth DB fan-in must stay near zero."
+  - approach: "JWT + Redis JTI Denylist"
+    strengths: "Preserves stateless verification speed (~1.5 ms p95) while enabling immediate logout, password-reset lockout, and account bans; Redis stays tiny because entries expire with short token TTLs."
+    weaknesses: "Reintroduces a lightweight network lookup to Redis on every request (requiring a fail-closed vs fail-open decision if Redis degrades)."
+    bestFor: "Consumer SaaS, fintech, and admin APIs that need both microservice scalability and instant emergency revocation."
+  - approach: "Opaque Token + Gateway Introspection (Phantom Token)"
+    strengths: "Clients only ever hold an unreadable random reference token (zero PII/claim leakage), revocation is instantaneous, and internal microservices still receive verified short-lived JWTs from the Gateway."
+    weaknesses: "API Gateway must run cached introspection against the IdP/Redis on edge requests, adding gateway complexity and coupling edge availability to the token store."
+    bestFor: "Regulated banking, healthcare, and public-facing browser/mobile apps where internal claims, roles, or user identifiers must never leave the trust boundary."
+  - approach: "Symmetric HS256 vs Asymmetric RS256/ES256"
+    strengths: "HS256 is slightly faster and simpler for a single monolith; RS256/ES256 separates signing (IdP private key only) from verification (public keys distributed via JWKS)."
+    weaknesses: "With HS256, every verifying microservice must hold the shared signing secret — compromising one low-trust service lets attackers forge valid tokens for every other API and makes zero-downtime rotation hard."
+    bestFor: "Use RS256 or ES256 + JWKS for any multi-service architecture; reserve HS256 strictly for single-service self-issued tokens."
+failureModes:
+  - name: "Algorithm Confusion (HS256 Using Public Key as HMAC Secret)"
+    symptom: "An attacker takes the IdP's publicly downloadable RS256 public key, changes the JWT header to {\"alg\":\"HS256\"}, modifies sub/roles to admin, and signs the token with HMAC-SHA256 using the public key bytes — a naive verifier trusts the header alg and accepts the forged token."
+    mitigation: "Never derive the verification algorithm from the untrusted JWT header. Pin an explicit asymmetric algorithm allowlist (e.g., SignatureAlgorithm.RS256 or ES256 only) and reject alg: none outright."
+  - name: "Missing aud Claim Check Enabling Cross-Service Token Replay"
+    symptom: "A user obtains a valid signed JWT meant for a low-privilege service (aud: orders-api) and replays that exact Bearer token against billing-admin-api; because both services share the same IdP and JWKS, signature validation passes and unauthorized calls succeed."
+    mitigation: "Configure every Resource Server with a strict OAuth2TokenValidator that requires its own service identifier inside the aud claim alongside exact iss verification and scope/permission checks."
+  - name: "Long-Lived Stateless JWT Preventing Urgent Account Lockout"
+    symptom: "A compromised employee laptop is reported and IT resets the user's password and deletes their session, yet the attacker continues exfiltrating API data for 23 more hours using a 24-hour stateless access token."
+    mitigation: "Cap Access Token TTL at 5–15 minutes, pair with hashed rotating Refresh Tokens stored server-side, and enforce a short-TTL Redis jti denylist (or Phantom Token gateway swap) for immediate high-risk revocations."
+  - name: "Storing Secrets or PII in Base64Url JWT Claims"
+    symptom: "Engineers pack SSNs, internal database IDs, API keys, or sensitive medical attributes into JWT claims assuming the signature hides them — browsers, proxies, logs, and analytics tools expose every claim in plain text after a trivial Base64Url decode."
+    mitigation: "Treat signed JWTs (JWS) as public postcards: include only minimal opaque identifiers (sub, jti, aud, iss, exp, scope), never secrets or sensitive PII — or keep JWTs strictly internal via the Phantom Token pattern."
+codeExample:
+  title: "Spring Boot 3 + Spring Security 6 — Hardened JWKS JwtDecoder with RS256 Pinning, Strict iss/aud, and Redis JTI Denylist"
+  language: "java"
+  summary: "Configures NimbusJwtDecoder against a JWKS endpoint with an explicit RS256 allowlist, validates issuer and audience claims strictly, and rejects revoked jti values via a short-TTL Redis denylist."
+  code: |
+    package com.archbook.security;
+
+    import java.util.List;
+    import org.springframework.beans.factory.annotation.Value;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.context.annotation.Configuration;
+    import org.springframework.data.redis.core.StringRedisTemplate;
+    import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+    import org.springframework.security.oauth2.core.OAuth2Error;
+    import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+    import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+    import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+    import org.springframework.security.oauth2.jwt.Jwt;
+    import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+    import org.springframework.security.oauth2.jwt.JwtDecoder;
+    import org.springframework.security.oauth2.jwt.JwtValidators;
+    import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+
+    @Configuration
+    public class JwtSecurityConfig {
+
+        private static final String REVOKED_JTI_PREFIX = "jwt:revoked:";
+
+        @Bean
+        public JwtDecoder hardenedJwtDecoder(
+            @Value("${security.jwt.jwks-uri}") String jwksUri,
+            @Value("${security.jwt.issuer}") String expectedIssuer,
+            @Value("${security.jwt.audience}") String expectedAudience,
+            StringRedisTemplate redisTemplate
+        ) {
+            // 1. Fetch public keys dynamically from /.well-known/jwks.json by kid
+            //    and pin an explicit RS256 allowlist (blocks alg:none & RS256->HS256 confusion)
+            NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwksUri)
+                .jwsAlgorithm(SignatureAlgorithm.RS256)
+                .build();
+
+            // 2. Standard validator checks exp, nbf (with clock skew), and exact iss match
+            OAuth2TokenValidator<Jwt> withIssuerAndTimestamps =
+                JwtValidators.createDefaultWithIssuer(expectedIssuer);
+
+            // 3. Strict aud claim check prevents cross-service token replay
+            OAuth2TokenValidator<Jwt> audienceValidator = new JwtClaimValidator<List<String>>(
+                "aud",
+                aud -> aud != null && aud.contains(expectedAudience)
+            );
+
+            // 4. Instant revocation check against short-TTL Redis JTI denylist
+            //    (IdP runs: SET jwt:revoked:<jti> 1 EX <remainingExpSeconds>)
+            OAuth2TokenValidator<Jwt> jtiDenylistValidator = jwt -> {
+                String jti = jwt.getId();
+                if (jti == null || jti.isBlank()) {
+                    return OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "Missing required jti claim", null)
+                    );
+                }
+                Boolean revoked = redisTemplate.hasKey(REVOKED_JTI_PREFIX + jti);
+                if (Boolean.TRUE.equals(revoked)) {
+                    return OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "Token has been revoked", null)
+                    );
+                }
+                return OAuth2TokenValidatorResult.success();
+            };
+
+            decoder.setJwtValidator(
+                new DelegatingOAuth2TokenValidator<>(
+                    withIssuerAndTimestamps,
+                    audienceValidator,
+                    jtiDenylistValidator
+                )
+            );
+
+            return decoder;
+        }
+    }
+quiz:
+  - id: "jwt-q1"
+    question: "A developer stores a user's internal API key inside a JWT signed with RS256, claiming 'nobody can read it because it is cryptographically signed.' What is wrong with this assumption?"
+    options:
+      - "RS256 signatures automatically expire after 30 seconds if claims contain API keys."
+      - "JWKS endpoints do not support tokens with more than three payload claims."
+      - "A standard signed JWT (JWS) is only Base64Url-encoded, NOT encrypted — anyone holding the token can decode the payload into plain JSON without needing any key."
+      - "HMAC-SHA256 encrypts JWT payloads by default, whereas RS256 requires a second database hop."
+    correctIndex: 2
+    explanation: "JWS signing guarantees integrity and authenticity (detecting tampering), not confidentiality. Because the Header and Payload are merely Base64Url-encoded JSON, secrets and sensitive PII must never be placed in a standard JWT."
+  - id: "jwt-q2"
+    question: "Your Identity Provider needs to rotate its RS256 signing key across 15 microservices with zero 401 errors and zero restarts. What is the correct JWKS rotation sequence?"
+    options:
+      - "Publish both old k1 and new k2 in /.well-known/jwks.json, switch the IdP to sign new tokens with kid: k2, and retire k1 only after all k1 access tokens have expired."
+      - "Delete k1 immediately from jwks.json, upload k2, and force every microservice to restart simultaneously."
+      - "Switch all microservices to HS256 so they share one static secret in Git."
+      - "Disable signature verification for 15 minutes during the key swap window."
+    correctIndex: 0
+    explanation: "Publishing [k1, k2] concurrently lets microservices validate in-flight k1 tokens while fetching k2 on demand for newly issued tokens via the header kid. Once max(Access Token TTL) passes, k1 can be safely removed."
+  - id: "jwt-q3"
+    question: "An attacker steals a user's Refresh Token (RT-1) and replays it 2 minutes after the legitimate client already refreshed RT-1 into RT-2. Under Refresh Token Rotation with Reuse Detection, how should the IdP respond?"
+    options:
+      - "Silently issue a third token RT-3 to the attacker so the user is not inconvenienced."
+      - "Reject the replayed RT-1 with 401, immediately revoke the entire token family (invalidating both RT-1 and the legitimate client's RT-2), and force re-authentication."
+      - "Extend the Access Token TTL to 24 hours so neither client needs to refresh again."
+      - "Switch the session from RS256 to alg: none until the user changes their email."
+    correctIndex: 1
+    explanation: "Because refresh tokens are single-use under rotation, seeing an already-spent RT-1 proves the token leaked. Revoking the entire token family shuts out the attacker immediately and forces the real user into a clean re-login."
+  - id: "jwt-q4"
+    question: "Why does a Redis JTI denylist remain tiny in memory when paired with 10-minute Access Tokens, compared to storing every active session in a central Auth DB?"
+    options:
+      - "Because Redis compresses RS256 private keys into 4 bytes per microservice."
+      - "Because JTI denylists replace the need to validate exp, iss, and aud claims."
+      - "Because Redis stores only valid active sessions permanently without TTLs."
+      - "Because you only write explicitly revoked token jtis (logouts/bans) and expire each Redis key once the short ≤ 10-minute access token TTL passes, keeping the set tiny while preserving instant revocation."
+    correctIndex: 3
+    explanation: "Unlike a central session store holding millions of active users, a JTI denylist only holds the small fraction of tokens explicitly revoked in the last few minutes — and every key self-deletes automatically at the token's original exp."
+interviewQuestions:
+  - prompt: "Why should a multi-service architecture prefer RS256/ES256 with JWKS over HS256, and what attack happens if a verifier trusts the JWT header's alg field?"
+    strongAnswerHint: "With HS256, every verifying microservice must possess the shared signing secret, so compromising any single low-trust service lets attackers forge valid tokens for every API and makes zero-downtime key rotation painful. RS256/ES256 confines the private key strictly to the IdP while services cache public keys from /.well-known/jwks.json by kid. If a verifier blindly trusts the header alg, attackers can send alg: none or perform algorithm confusion (changing alg to HS256 and signing with the IdP's publicly known RSA public key as the HMAC secret) — prevented by pinning an explicit asymmetric allowlist."
+  - prompt: "A product manager asks: 'If JWTs are stateless, how do we support Log Out All Devices and instant admin bans without turning every API call back into a heavy Auth DB query?'"
+    strongAnswerHint: "Combine three layers: (1) shrink Access Token TTL to 5–15 minutes so natural exposure is bounded, (2) store hashed Refresh Tokens server-side with Rotation + Reuse Detection so revoking the family blocks all renewals, and (3) for urgent high-risk revocations (stolen device, password reset, ban), write only the revoked jti (or user revoked_before timestamp) into a tiny Redis denylist with TTL equal to the remaining access token lifetime (≤ 10 min) — or terminate opaque reference tokens at the API Gateway (Phantom Token pattern)."
+  - prompt: "Walk through Refresh Token Rotation + Reuse Detection when a mobile app suffers a brief network drop right after calling POST /oauth/token — how do you avoid locking out legitimate users on flaky mobile networks?"
+    strongAnswerHint: "Under strict single-use rotation, if the IdP commits RT-1 → RT-2 but the HTTP response drops before reaching the phone, the mobile app may retry RT-1 seconds later and accidentally trigger reuse detection. Production IdPs handle this with a very tight grace/leeway window (e.g., 5–10 seconds for the exact same device/IP returning the same RT-2) OR idempotent refresh replay inside that tiny window, while any reuse outside the grace window or after RT-2 has been used immediately revokes the entire token family."
+furtherReading:
+  - title: "IETF RFC 7519 — JSON Web Token (JWT)"
+    url: "https://datatracker.ietf.org/doc/html/rfc7519"
+    note: "The core JWT specification defining structure (Header.Payload.Signature), Base64Url encoding, and registered claims (iss, sub, aud, exp, nbf, iat, jti)."
+  - title: "IETF RFC 8725 — JSON Web Token Best Current Practices"
+    url: "https://datatracker.ietf.org/doc/html/rfc8725"
+    note: "Mandatory production security guide covering algorithm confusion, explicit algorithm allowlists, strict iss/aud/typ validation, and cross-service replay defense."
+  - title: "Spring Security Reference — OAuth 2.0 Resource Server JWT"
+    url: "https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html"
+    note: "Official Spring Security documentation for NimbusJwtDecoder, JWKS caching/rotation, custom OAuth2TokenValidator chains, and algorithm pinning."
+---
+
+Stateless JWTs eliminate the Auth DB bottleneck, but real production security comes from controlling the full token lifecycle: asymmetric JWKS rotation, strict claim validation, short-lived access tokens, rotating refresh tokens, and bounded instant revocation.

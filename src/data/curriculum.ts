@@ -1,0 +1,652 @@
+export type LessonStatus = 'published' | 'coming-soon';
+export type Difficulty = 'Intermediate' | 'Advanced';
+
+export interface ModuleMeta {
+  id: string;
+  number: string;
+  title: string;
+  shortTitle: string;
+  color: string;
+  description: string;
+}
+
+export interface LessonMeta {
+  slug: string;
+  moduleId: string;
+  order: number;
+  title: string;
+  subtitle: string;
+  duration: string;
+  difficulty: Difficulty;
+  stepCount: number;
+  status: LessonStatus;
+  objectives: string[];
+  tags: string[];
+}
+
+export const MODULES: ModuleMeta[] = [
+  {
+    id: 'foundations',
+    number: '01',
+    title: 'Foundations & Traffic',
+    shortTitle: 'Foundations',
+    color: '#c9934a',
+    description: 'Requirements, latency percentiles, estimation, SLIs/SLOs, load balancing, and traffic protection.'
+  },
+  {
+    id: 'code-design',
+    number: '02',
+    title: 'Code Design',
+    shortTitle: 'Code Design',
+    color: '#3e9e56',
+    description: 'SOLID in production Java, tactical design patterns, clean/hexagonal boundaries, and DDD.'
+  },
+  {
+    id: 'data-storage',
+    number: '03',
+    title: 'Data & Storage',
+    shortTitle: 'Data',
+    color: '#7c63d0',
+    description: 'B-Trees vs LSM, transactions and isolation, replication, sharding, consistent hashing, and Redis caching.'
+  },
+  {
+    id: 'distributed-systems',
+    number: '04',
+    title: 'Distributed Systems',
+    shortTitle: 'Distributed',
+    color: '#d97736',
+    description: 'CAP & PACELC, consistency models, idempotency, Raft consensus, and distributed locks with fencing.'
+  },
+  {
+    id: 'messaging',
+    number: '05',
+    title: 'Messaging & Events',
+    shortTitle: 'Messaging',
+    color: '#2d88cc',
+    description: 'Queues vs Kafka logs, delivery guarantees, transactional outbox, sagas with Zeebe/Kafka, CQRS, and event sourcing.'
+  },
+  {
+    id: 'resilience',
+    number: '06',
+    title: 'Resilience & Operations',
+    shortTitle: 'Resilience',
+    color: '#259485',
+    description: 'Timeouts, retries with jitter, circuit breakers, bulkheads, and production observability.'
+  },
+  {
+    id: 'security',
+    number: '07',
+    title: 'Security',
+    shortTitle: 'Security',
+    color: '#c94c76',
+    description: 'OAuth 2.0 & OIDC, JWT lifecycle security, TLS/mTLS, and API security hardening.'
+  },
+  {
+    id: 'case-studies',
+    number: '08',
+    title: 'Case Studies',
+    shortTitle: 'Case Studies',
+    color: '#637187',
+    description: 'End-to-end interview architectures: URL shortener, chat, news feed, instant payments, and medical scheduling.'
+  }
+];
+
+export const LESSONS: LessonMeta[] = [
+  // 01. Foundations & Traffic
+  {
+    slug: 'requirements-constraints',
+    moduleId: 'foundations',
+    order: 1,
+    title: 'Requirements & Constraints',
+    subtitle: 'Translate vague product prompts into concrete functional and non-functional targets.',
+    duration: '10 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Separate functional scope from non-functional constraints', 'Spot hidden consistency and latency drivers early'],
+    tags: ['interview', 'requirements', 'nfr']
+  },
+  {
+    slug: 'latency-throughput',
+    moduleId: 'foundations',
+    order: 2,
+    title: 'Latency, Throughput & Percentiles',
+    subtitle: 'Why averages lie, how queuing bends tail latency, and Little’s Law in practice.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Read p50, p95, and p99 tail latency curves', 'Understand fan-out tail amplification'],
+    tags: ['p99', 'throughput', 'queuing']
+  },
+  {
+    slug: 'estimation',
+    moduleId: 'foundations',
+    order: 3,
+    title: 'Back-of-Envelope Estimation',
+    subtitle: 'Turn DAU and payload sizes into QPS, storage, bandwidth, and fleet estimates in two minutes.',
+    duration: '10 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Convert peak traffic and read/write ratios to server counts', 'Size memory caches and disk retention quickly'],
+    tags: ['qps', 'capacity', 'math']
+  },
+  {
+    slug: 'sli-slo',
+    moduleId: 'foundations',
+    order: 4,
+    title: 'SLIs, SLOs & Error Budgets',
+    subtitle: 'Measure reliability the way users experience it and pace releases with error budgets.',
+    duration: '10 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Define actionable SLIs from request logs', 'Calculate composite availability across dependencies'],
+    tags: ['sre', 'availability', 'slo']
+  },
+  {
+    slug: 'load-balancing',
+    moduleId: 'foundations',
+    order: 5,
+    title: 'Load Balancing',
+    subtitle: 'One front door for a fleet of servers — routing rules, health checks, failover, and zero-downtime deploys.',
+    duration: '14 min',
+    difficulty: 'Intermediate',
+    stepCount: 12,
+    status: 'published',
+    objectives: [
+      'Why horizontal scaling fails without a traffic distributor',
+      'Round robin vs least connections under uneven workloads',
+      'Active health checks that isolate dead nodes automatically',
+      'Eliminating the load balancer as a single point of failure',
+      'L7 path routing and zero-downtime connection draining'
+    ],
+    tags: ['load-balancer', 'l4', 'l7', 'health-check', 'failover', 'spring-boot']
+  },
+  {
+    slug: 'rate-limiting',
+    moduleId: 'foundations',
+    order: 6,
+    title: 'Rate Limiting & Load Shedding',
+    subtitle: 'Protect downstream capacity with token buckets, sliding windows in Redis, and priority shedding.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Compare token bucket, leaky bucket, and sliding window counters', 'Enforce distributed limits atomically in Redis'],
+    tags: ['redis', 'rate-limit', 'throttling']
+  },
+
+  // 02. Code Design
+  {
+    slug: 'solid-principles',
+    moduleId: 'code-design',
+    order: 1,
+    title: 'SOLID in Production Java',
+    subtitle: 'Preventing brittle service layers and god classes in evolving Spring Boot codebases.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Spot OCP and DIP violations in service orchestration', 'Design narrow cohesive ports'],
+    tags: ['java', 'solid', 'refactoring']
+  },
+  {
+    slug: 'design-patterns',
+    moduleId: 'code-design',
+    order: 2,
+    title: 'Tactical Design Patterns',
+    subtitle: 'Strategy, Decorator, Factory, and Observer patterns applied to payment routing and middleware.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Replace sprawling conditionals with composable strategies', 'Layer cross-cutting resilience with decorators'],
+    tags: ['patterns', 'java', 'spring']
+  },
+  {
+    slug: 'clean-hexagonal',
+    moduleId: 'code-design',
+    order: 3,
+    title: 'Clean & Hexagonal Architecture',
+    subtitle: 'Isolate domain rules from Spring, JPA, Kafka, and HTTP adapters using ports and adapters.',
+    duration: '14 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Invert infrastructure dependencies cleanly', 'Keep unit tests fast without booting the Spring context'],
+    tags: ['hexagonal', 'ports-adapters', 'spring-boot']
+  },
+  {
+    slug: 'ddd',
+    moduleId: 'code-design',
+    order: 4,
+    title: 'Domain-Driven Design',
+    subtitle: 'Draw bounded contexts, enforce invariants inside aggregates, and integrate via domain events.',
+    duration: '14 min',
+    difficulty: 'Advanced',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Size aggregates around true transactional invariants', 'Protect contexts with anti-corruption layers'],
+    tags: ['ddd', 'aggregates', 'bounded-context']
+  },
+
+  // 03. Data & Storage
+  {
+    slug: 'indexing',
+    moduleId: 'data-storage',
+    order: 1,
+    title: 'Storage Engines & Indexing',
+    subtitle: 'How B-Trees, LSM-Trees, composite indexes, and covering scans decide query latency.',
+    duration: '14 min',
+    difficulty: 'Intermediate',
+    stepCount: 11,
+    status: 'published',
+    objectives: ['Compare B-Tree read predictability vs LSM write throughput', 'Design leftmost-prefix composite indexes'],
+    tags: ['postgres', 'btree', 'lsm', 'indexes']
+  },
+  {
+    slug: 'transactions-isolation',
+    moduleId: 'data-storage',
+    order: 2,
+    title: 'Transactions & Isolation Levels',
+    subtitle: 'Dirty reads, phantom reads, write skew, MVCC snapshots, and optimistic vs pessimistic locking.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 11,
+    status: 'published',
+    objectives: ['Trace anomalies across Read Committed, Repeatable Read, and Serializable', 'Prevent double-spend write skew'],
+    tags: ['acid', 'mvcc', 'isolation', 'locks']
+  },
+  {
+    slug: 'replication',
+    moduleId: 'data-storage',
+    order: 3,
+    title: 'Replication & Failover',
+    subtitle: 'Single-leader sync vs async replication, replication lag anomalies, and split-brain failover.',
+    duration: '13 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Handle read-your-own-writes under replica lag', 'Understand leader promotion and stale leader fencing'],
+    tags: ['replication', 'postgres', 'failover']
+  },
+  {
+    slug: 'sharding',
+    moduleId: 'data-storage',
+    order: 4,
+    title: 'Sharding & Consistent Hashing',
+    subtitle: 'Split datasets across nodes without hot shards, painful resharding, or cross-shard joins.',
+    duration: '14 min',
+    difficulty: 'Advanced',
+    stepCount: 11,
+    status: 'published',
+    objectives: ['Choose shard keys that avoid celebrity hotspots', 'Rebalance partitions with virtual nodes on a hash ring'],
+    tags: ['sharding', 'partitioning', 'consistent-hashing']
+  },
+  {
+    slug: 'caching',
+    moduleId: 'data-storage',
+    order: 5,
+    title: 'Caching & Redis Patterns',
+    subtitle: 'Cache-aside, hit-rate math, invalidation, eviction, stampede protection, and Bloom filters.',
+    duration: '14 min',
+    difficulty: 'Intermediate',
+    stepCount: 12,
+    status: 'published',
+    objectives: [
+      'Quantify hit-rate impact on tail latency and DB CPU',
+      'Compare cache-aside, invalidation, and eviction trade-offs',
+      'Prevent cache stampedes and missing-key penetration'
+    ],
+    tags: ['redis', 'caching', 'stampede', 'bloom-filter']
+  },
+
+  // 04. Distributed Systems
+  {
+    slug: 'cap-pacelc',
+    moduleId: 'distributed-systems',
+    order: 1,
+    title: 'CAP & PACELC Theorems',
+    subtitle: 'What really happens during a network partition — and the latency vs consistency trade-off in normal operation.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Frame CAP around concrete network splits', 'Use PACELC to evaluate steady-state latency trade-offs'],
+    tags: ['cap', 'pacelc', 'partitions']
+  },
+  {
+    slug: 'consistency-models',
+    moduleId: 'distributed-systems',
+    order: 2,
+    title: 'Consistency Models',
+    subtitle: 'From linearizability and causal consistency to eventual consistency and quorum reads/writes.',
+    duration: '14 min',
+    difficulty: 'Advanced',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Distinguish linearizable vs sequential vs causal guarantees', 'Reason about W + R > N quorums'],
+    tags: ['linearizability', 'quorum', 'eventual']
+  },
+  {
+    slug: 'idempotency',
+    moduleId: 'distributed-systems',
+    order: 3,
+    title: 'Idempotency & Deduplication',
+    subtitle: 'Make retries safe across payment APIs and Kafka consumers using idempotency keys and state machines.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Implement atomic idempotency keys in Postgres/Redis', 'Handle concurrent duplicate requests in flight'],
+    tags: ['idempotency', 'payments', 'retries']
+  },
+  {
+    slug: 'consensus',
+    moduleId: 'distributed-systems',
+    order: 4,
+    title: 'Consensus & Leader Election',
+    subtitle: 'How Raft elects leaders, replicates logs, and survives split votes and network partitions.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 11,
+    status: 'published',
+    objectives: ['Walk through Raft terms, heartbeats, and majority quorums', 'Understand why consensus requires 2f + 1 nodes'],
+    tags: ['raft', 'consensus', 'leader-election']
+  },
+  {
+    slug: 'distributed-locks',
+    moduleId: 'distributed-systems',
+    order: 5,
+    title: 'Distributed Locks & Fencing Tokens',
+    subtitle: 'Why naive Redis SETNX locks fail under GC pauses — and how monotonic fencing tokens protect storage.',
+    duration: '13 min',
+    difficulty: 'Advanced',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Spot TTL expiry and GC pause race conditions', 'Enforce fencing tokens on the backing datastore'],
+    tags: ['redis', 'locks', 'fencing']
+  },
+
+  // 05. Messaging & Events
+  {
+    slug: 'queues-vs-logs',
+    moduleId: 'messaging',
+    order: 1,
+    title: 'Queues vs Append-Only Logs',
+    subtitle: 'Point-to-point competing consumers versus replayable partitioned event streams.',
+    duration: '11 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Pick between work queues and event logs', 'Understand consumer decoupling and replay'],
+    tags: ['queues', 'pubsub', 'async']
+  },
+  {
+    slug: 'kafka-internals',
+    moduleId: 'messaging',
+    order: 2,
+    title: 'Apache Kafka Internals',
+    subtitle: 'Partitions, ordering keys, consumer groups, rebalances, ISR replication, and offset commits.',
+    duration: '15 min',
+    difficulty: 'Intermediate',
+    stepCount: 12,
+    status: 'published',
+    objectives: ['Map partition keys to ordering and parallelism', 'Tune acks=all, min.insync.replicas, and consumer commits'],
+    tags: ['kafka', 'partitions', 'spring-kafka']
+  },
+  {
+    slug: 'delivery-guarantees',
+    moduleId: 'messaging',
+    order: 3,
+    title: 'Delivery Guarantees & Backpressure',
+    subtitle: 'At-most-once, at-least-once, effective exactly-once, poison pills, DLQs, and consumer lag.',
+    duration: '13 min',
+    difficulty: 'Advanced',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Combine at-least-once delivery with idempotent consumers', 'Isolate poison messages with non-blocking retry topics'],
+    tags: ['kafka', 'dlq', 'exactly-once']
+  },
+  {
+    slug: 'outbox-pattern',
+    moduleId: 'messaging',
+    order: 4,
+    title: 'Transactional Outbox Pattern',
+    subtitle: 'Eliminate dual-write bugs between Postgres and Kafka using an outbox table and Debezium CDC.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['See why DB commit + Kafka publish breaks atomicity', 'Compare polling publisher vs log-based CDC'],
+    tags: ['outbox', 'cdc', 'kafka', 'postgres']
+  },
+  {
+    slug: 'saga',
+    moduleId: 'messaging',
+    order: 5,
+    title: 'Saga Pattern & Distributed Workflows',
+    subtitle: 'Coordinate multi-service transactions with compensations — comparing Camunda/Zeebe orchestration and Kafka choreography.',
+    duration: '14 min',
+    difficulty: 'Advanced',
+    stepCount: 11,
+    status: 'published',
+    objectives: [
+      'Why 2PC blocks across microservices',
+      'Orchestration (Zeebe/Camunda) vs Choreography (Kafka)',
+      'Compensating actions, semantic locks, and unknown timeout recovery'
+    ],
+    tags: ['saga', 'camunda', 'zeebe', 'kafka', 'distributed-tx']
+  },
+  {
+    slug: 'cqrs-event-sourcing',
+    moduleId: 'messaging',
+    order: 6,
+    title: 'CQRS & Event Sourcing',
+    subtitle: 'Separate write invariants from read projections and rebuild state from immutable event streams.',
+    duration: '14 min',
+    difficulty: 'Advanced',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Decouple read models with asynchronous projections', 'Manage snapshots, schema evolution, and eventual UI consistency'],
+    tags: ['cqrs', 'event-sourcing', 'projections']
+  },
+
+  // 06. Resilience & Operations
+  {
+    slug: 'retries-jitter',
+    moduleId: 'resilience',
+    order: 1,
+    title: 'Timeouts, Retries & Jitter',
+    subtitle: 'Stop retry storms from turning minor brownouts into full cascading outages.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Budget end-to-end deadlines across service hops', 'Break synchronized retry spikes with full jitter'],
+    tags: ['retries', 'timeouts', 'jitter']
+  },
+  {
+    slug: 'circuit-breaker',
+    moduleId: 'resilience',
+    order: 2,
+    title: 'Circuit Breaker Pattern',
+    subtitle: 'Fail fast when a dependency degrades, probe recovery in half-open state, and serve graceful fallbacks.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Trace Closed → Open → Half-Open transitions', 'Configure Resilience4j sliding windows safely'],
+    tags: ['circuit-breaker', 'resilience4j', 'spring-boot']
+  },
+  {
+    slug: 'bulkhead',
+    moduleId: 'resilience',
+    order: 3,
+    title: 'Bulkhead & Fault Isolation',
+    subtitle: 'Partition thread pools, connection pools, and queues so one slow partner cannot starve the whole JVM.',
+    duration: '11 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Isolate slow downstream calls with bounded thread/semaphore pools', 'Prevent HikariCP pool exhaustion'],
+    tags: ['bulkhead', 'jvm', 'isolation']
+  },
+  {
+    slug: 'observability',
+    moduleId: 'resilience',
+    order: 4,
+    title: 'Observability: Logs, Metrics & Traces',
+    subtitle: 'Correlate Spring Boot requests across Kafka and Redis with OpenTelemetry trace context and RED metrics.',
+    duration: '13 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Propagate W3C traceparent across HTTP and Kafka headers', 'Avoid high-cardinality metric explosions'],
+    tags: ['opentelemetry', 'tracing', 'metrics']
+  },
+
+  // 07. Security
+  {
+    slug: 'oauth2-oidc',
+    moduleId: 'security',
+    order: 1,
+    title: 'OAuth 2.0 & OIDC Flows',
+    subtitle: 'Authorization Code + PKCE, client credentials for service-to-service calls, and token boundaries.',
+    duration: '13 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: ['Trace Authorization Code with PKCE step by step', 'Separate authentication (ID token) from authorization (Access token)'],
+    tags: ['oauth2', 'oidc', 'pkce', 'security']
+  },
+  {
+    slug: 'jwt-security',
+    moduleId: 'security',
+    order: 2,
+    title: 'JWT & Token Lifecycle Security',
+    subtitle: 'Asymmetric JWKS verification, short-lived access tokens, refresh token rotation, and revocation.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Validate iss, aud, exp, and key rotation via JWKS', 'Handle instant logout and compromised refresh tokens'],
+    tags: ['jwt', 'jwks', 'spring-security']
+  },
+  {
+    slug: 'tls-mtls',
+    moduleId: 'security',
+    order: 3,
+    title: 'TLS, mTLS & Transport Security',
+    subtitle: 'TLS 1.3 handshake costs, certificate chains, TLS termination vs re-encryption, and mutual TLS.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Follow a TLS 1.3 1-RTT handshake', 'Authenticate microservices mutually with mTLS'],
+    tags: ['tls', 'mtls', 'certificates']
+  },
+  {
+    slug: 'api-security',
+    moduleId: 'security',
+    order: 4,
+    title: 'API Security & Zero Trust',
+    subtitle: 'Gateway defense-in-depth, BOLA/IDOR prevention, webhook HMAC signatures, and secrets rotation.',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Enforce object-level authorization inside domain services', 'Verify inbound webhooks with constant-time HMAC'],
+    tags: ['api-security', 'owasp', 'hmac']
+  },
+
+  // 08. Case Studies
+  {
+    slug: 'case-url-shortener',
+    moduleId: 'case-studies',
+    order: 1,
+    title: 'Design a URL Shortener',
+    subtitle: 'Read-heavy redirect architecture, collision-free ID encoding, Redis hot-key caching, and analytics.',
+    duration: '15 min',
+    difficulty: 'Intermediate',
+    stepCount: 11,
+    status: 'published',
+    objectives: ['Size 100:1 read/write workloads and Base62 key ranges', 'Cache redirects safely and ingest clicks asynchronously'],
+    tags: ['case-study', 'url-shortener', 'redis']
+  },
+  {
+    slug: 'case-chat-system',
+    moduleId: 'case-studies',
+    order: 2,
+    title: 'Design a Real-Time Chat System',
+    subtitle: 'Stateful WebSocket gateways, presence heartbeats, message ordering, fan-out, and offline sync.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 12,
+    status: 'published',
+    objectives: ['Route messages across stateful WebSocket servers via Redis/Kafka', 'Handle multi-device read receipts and reconnection gaps'],
+    tags: ['case-study', 'websockets', 'chat']
+  },
+  {
+    slug: 'case-news-feed',
+    moduleId: 'case-studies',
+    order: 3,
+    title: 'Design a News Feed',
+    subtitle: 'Hybrid fan-out on write vs fan-out on read for celebrity accounts, Redis timelines, and ranking.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 11,
+    status: 'published',
+    objectives: ['Eliminate celebrity write amplification with hybrid fan-out', 'Paginate timelines with stable cursors'],
+    tags: ['case-study', 'feed', 'fan-out']
+  },
+  {
+    slug: 'case-instant-payments',
+    moduleId: 'case-studies',
+    order: 4,
+    title: 'Design Instant Payments (Pix-like)',
+    subtitle: 'Double-entry ledger, idempotency, Zeebe/Saga settlement, fraud checks, and strict reconciliation.',
+    duration: '18 min',
+    difficulty: 'Advanced',
+    stepCount: 12,
+    status: 'published',
+    objectives: ['Guarantee zero lost or duplicated money with append-only double-entry ledgers', 'Coordinate clearing house settlement under strict latency SLOs'],
+    tags: ['case-study', 'payments', 'pix', 'ledger', 'zeebe']
+  },
+  {
+    slug: 'case-medical-appointments',
+    moduleId: 'case-studies',
+    order: 5,
+    title: 'Design Medical Appointment Scheduling',
+    subtitle: 'Preventing double-booked slots, timezone/DST rules, waitlist notifications, and HIPAA-grade auditing.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 11,
+    status: 'published',
+    objectives: ['Enforce zero double-booking with exclusion constraints and slot reservations', 'Orchestrate reminders, cancellations, and audit trails'],
+    tags: ['case-study', 'scheduling', 'postgres', 'locking']
+  }
+];
+
+export function getModuleById(moduleId: string): ModuleMeta | undefined {
+  return MODULES.find((m) => m.id === moduleId);
+}
+
+export function getLessonsForModule(moduleId: string): LessonMeta[] {
+  return LESSONS.filter((l) => l.moduleId === moduleId).sort((a, b) => a.order - b.order);
+}
+
+export function getLessonBySlug(slug: string): LessonMeta | undefined {
+  return LESSONS.find((l) => l.slug === slug);
+}
+
+export function getAdjacentLessons(slug: string): { prev?: LessonMeta; next?: LessonMeta } {
+  const idx = LESSONS.findIndex((l) => l.slug === slug);
+  if (idx === -1) return {};
+  return {
+    prev: idx > 0 ? LESSONS[idx - 1] : undefined,
+    next: idx < LESSONS.length - 1 ? LESSONS[idx + 1] : undefined
+  };
+}

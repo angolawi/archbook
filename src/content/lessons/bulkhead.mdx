@@ -1,0 +1,207 @@
+---
+slug: "bulkhead"
+title: "Bulkhead & Fault Isolation"
+subtitle: "Partition thread pools, connection pools, and queues so one slow partner cannot starve the whole JVM."
+moduleId: "resilience"
+tradeoffs:
+  - approach: "Semaphore Bulkhead"
+    strengths: "Zero thread context-switch overhead and tiny memory footprint because execution stays on the caller thread; ideal for Java 21 Virtual Threads and WebFlux/reactive pipelines."
+    weaknesses: "Cannot interrupt or cancel a hung blocking I/O call on its own — must be paired with strict HTTP/socket timeouts so permits are actually released."
+    bestFor: "High-throughput services using Virtual Threads, reactive clients, or non-blocking I/O where strict concurrency capping is needed with minimal latency overhead."
+  - approach: "Thread-Pool Bulkhead"
+    strengths: "Runs downstream calls on an isolated bounded thread pool + queue and composes cleanly with TimeLimiter to cancel slow calls and return fallbacks before caller threads block."
+    weaknesses: "Adds context-switch latency, extra stack memory per pool, and requires explicit ThreadLocal/MDC/SecurityContext propagation across thread boundaries."
+    bestFor: "Wrapping legacy blocking SDKs, unpredictable third-party HTTP partners, or CPU-heavy tasks where hard timeout cancellation and thread isolation are mandatory."
+  - approach: "Separate HikariCP / Read-Replica Pools"
+    strengths: "Prevents slow analytical queries or batch exports from starving OLTP checkout transactions, while routing heavy scans off the primary onto a read replica."
+    weaknesses: "Requires managing multiple DataSource / TransactionManager beans, keeping aggregate connection counts across all pods within Postgres max_connections, and handling replica lag."
+    bestFor: "Services serving both latency-sensitive OLTP traffic and slow reporting, exports, or background reconciliation jobs against relational databases."
+  - approach: "Service / Cell-Based Deployment Bulkheads"
+    strengths: "Provides total blast-radius containment across CPU, memory, Kafka consumer groups, databases, and bad deployments — one noisy tenant or bug only impacts 1/N of traffic."
+    weaknesses: "Highest operational and infrastructure cost: duplicate deployments, cell-routing gateway logic, capacity headroom per cell, and cross-cell tenant migration tooling."
+    bestFor: "Multi-tenant SaaS platforms with strict Tier-1 SLAs, noisy-neighbor enterprise workloads, and high-scale critical infrastructure (AWS, Stripe)."
+failureModes:
+  - name: "Unbounded Thread-Pool Queue Hiding Latency Until OOM"
+    symptom: "A team configures a Thread-Pool Bulkhead with queueCapacity = 10,000 (or an unbounded LinkedBlockingQueue); when the PDF partner slows down, requests silently pile up in heap memory for minutes until GC pauses and OutOfMemoryError kill the pod."
+    mitigation: "Keep bulkhead queues tiny (e.g., queueCapacity = 0 to 10) and set maxWaitDuration near 0 ms so excess calls fail fast with HTTP 429 / BulkheadFullException instead of accumulating stale work."
+  - name: "Oversizing HikariCP Connections Beyond DB CPU Cores Thrashing Postgres"
+    symptom: "To 'fix' DB timeout errors, engineers raise HikariCP maximumPoolSize from 20 to 200 across 10 pods (2,000 connections); Postgres spends most CPU context-switching backends and contending on locks, making p95 latency 5× worse."
+    mitigation: "Follow HikariCP's pool sizing rule (~2× DB CPU cores + effective disk spindles per database, divided across pods), place PgBouncer in front if pod count is high, and shed excess load at the application bulkhead."
+  - name: "Shared ThreadLocal/MDC Context Lost Across Thread-Pool Bulkhead Hops"
+    symptom: "Switching from a Semaphore bulkhead to a Thread-Pool bulkhead causes OpenTelemetry trace IDs, SLF4J MDC tenant/request IDs, and Spring SecurityContext to vanish inside downstream logs and auth checks."
+    mitigation: "Use Micrometer Context-Propagation (ContextSnapshotFactory) or Resilience4j's ContextPropagator (or prefer Semaphore bulkheads on Virtual Threads where caller context stays intact)."
+  - name: "Forgetting Connection-Pool Bulkheads While Protecting Only HTTP Threads"
+    symptom: "HTTP endpoints have clean Resilience4j bulkheads, yet an Admin CSV export holds 18 of 20 shared HikariCP connections for 25 seconds — causing Checkout to fail with SQLTransientConnectionException (503) even while 160 Tomcat threads sit idle."
+    mitigation: "Apply bulkheads at every shared resource layer: split critical OLTP DataSources from analytical/reporting pools with tight connectionTimeout (2–3 s) and route heavy reads to a read replica."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — Resilience4j @Bulkhead (Semaphore & ThreadPool) + Split HikariCP OLTP vs Reports Pools"
+  language: "java"
+  summary: "Combines Resilience4j Semaphore and Thread-Pool bulkheads (with zero wait and fast 429 fallback) alongside isolated OLTP and Read-Replica HikariCP DataSources so neither slow partners nor heavy SQL reports can starve checkout."
+  code: |
+    package com.archbook.bulkhead;
+
+    import com.zaxxer.hikari.HikariConfig;
+    import com.zaxxer.hikari.HikariDataSource;
+    import io.github.resilience4j.bulkhead.BulkheadFullException;
+    import io.github.resilience4j.bulkhead.annotation.Bulkhead;
+    import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
+    import java.util.concurrent.CompletableFuture;
+    import javax.sql.DataSource;
+    import org.springframework.beans.factory.annotation.Qualifier;
+    import org.springframework.beans.factory.annotation.Value;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.context.annotation.Configuration;
+    import org.springframework.context.annotation.Primary;
+    import org.springframework.jdbc.core.JdbcTemplate;
+    import org.springframework.stereotype.Service;
+
+    // 1. Database Connection-Pool Bulkhead: isolate OLTP writes from slow Reporting SQL
+    @Configuration
+    class DataSourceBulkheadConfig {
+
+        @Bean
+        @Primary
+        DataSource oltpDataSource(
+            @Value("${db.primary.url}") String url,
+            @Value("${db.primary.user}") String user,
+            @Value("${db.primary.pass}") String pass
+        ) {
+            HikariConfig cfg = new HikariConfig();
+            cfg.setPoolName("hikari-oltp");
+            cfg.setJdbcUrl(url);
+            cfg.setUsername(user);
+            cfg.setPassword(pass);
+            cfg.setMaximumPoolSize(20);       // Sized to primary DB cores, never 200!
+            cfg.setConnectionTimeout(2_000);  // Fail fast in 2s instead of 30s default
+            return new HikariDataSource(cfg);
+        }
+
+        @Bean("reportsDataSource")
+        DataSource reportsDataSource(
+            @Value("${db.replica.url}") String url,
+            @Value("${db.replica.user}") String user,
+            @Value("${db.replica.pass}") String pass
+        ) {
+            HikariConfig cfg = new HikariConfig();
+            cfg.setPoolName("hikari-reports");
+            cfg.setJdbcUrl(url);
+            cfg.setUsername(user);
+            cfg.setPassword(pass);
+            cfg.setMaximumPoolSize(4);        // Hard ceiling: heavy exports get max 4 conns
+            cfg.setConnectionTimeout(1_500);
+            cfg.setReadOnly(true);
+            return new HikariDataSource(cfg);
+        }
+
+        @Bean("reportsJdbc")
+        JdbcTemplate reportsJdbc(@Qualifier("reportsDataSource") DataSource ds) {
+            return new JdbcTemplate(ds);
+        }
+    }
+
+    // 2. HTTP / Downstream Bulkheads: Semaphore (low overhead) + ThreadPool (cancellable)
+    // application.yml:
+    //   resilience4j.bulkhead.instances.invoicePdfSem:
+    //     maxConcurrentCalls: 20
+    //     maxWaitDuration: 0ms           # Fast-reject 21st call in < 1 ms!
+    //   resilience4j.thread-pool-bulkhead.instances.legacyPdfPool:
+    //     maxThreadPoolSize: 20
+    //     coreThreadPoolSize: 10
+    //     queueCapacity: 4               # Bounded queue — never unbounded!
+    //   resilience4j.timelimiter.instances.legacyPdfPool:
+    //     timeoutDuration: 2s
+    @Service
+    public class InvoiceBulkheadService {
+
+        private final InvoicePartnerClient partnerClient;
+
+        public InvoiceBulkheadService(InvoicePartnerClient partnerClient) {
+            this.partnerClient = partnerClient;
+        }
+
+        // Option A: Semaphore Bulkhead (zero ctx-switch; ideal with Virtual Threads + socket timeout)
+        @Bulkhead(name = "invoicePdfSem", type = Bulkhead.Type.SEMAPHORE, fallbackMethod = "queuePdfLater")
+        public PdfReceipt generatePdfSemaphore(String orderId) {
+            return partnerClient.renderPdfBlocking(orderId);
+        }
+
+        // Option B: Thread-Pool Bulkhead + TimeLimiter (isolates & cancels hung legacy blocking SDK)
+        @Bulkhead(name = "legacyPdfPool", type = Bulkhead.Type.THREADPOOL, fallbackMethod = "queuePdfAsync")
+        @TimeLimiter(name = "legacyPdfPool")
+        public CompletableFuture<PdfReceipt> generatePdfIsolatedPool(String orderId) {
+            return CompletableFuture.supplyAsync(() -> partnerClient.renderPdfBlocking(orderId));
+        }
+
+        private PdfReceipt queuePdfLater(String orderId, BulkheadFullException ex) {
+            // 21st concurrent caller gets instant graceful degradation (< 1 ms)
+            return PdfReceipt.deferred(orderId, "HTTP 429: Invoice generator busy — emailing PDF shortly");
+        }
+
+        private CompletableFuture<PdfReceipt> queuePdfAsync(String orderId, Throwable ex) {
+            return CompletableFuture.completedFuture(
+                PdfReceipt.deferred(orderId, "Queued asynchronously after bulkhead/timeout rejection")
+            );
+        }
+    }
+
+    interface InvoicePartnerClient { PdfReceipt renderPdfBlocking(String orderId); }
+    record PdfReceipt(String orderId, String status) {
+        static PdfReceipt deferred(String id, String msg) { return new PdfReceipt(id, msg); }
+    }
+quiz:
+  - id: "blk-q1"
+    question: "A Spring Boot service shares a single 200-thread Tomcat pool across Auth, Checkout, and an Invoice PDF Partner. When the PDF Partner hangs for 8 seconds, why do Auth and Checkout start returning HTTP 503 even though their own databases are healthy?"
+    options:
+      - "Because slow PDF requests rapidly occupy all 200 shared Tomcat worker threads waiting on socket I/O, leaving zero threads available to accept or process Auth and Checkout requests."
+      - "Because Tomcat automatically disables Auth endpoints whenever any external HTTP call takes longer than 1 second."
+      - "Because Postgres drops all Auth connections when an unrelated REST client hangs."
+      - "Because Java garbage collection pauses only Auth and Checkout threads during PDF generation."
+    correctIndex: 0
+    explanation: "With one shared servlet thread pool, any slow downstream dependency can pin every worker thread. Once all 200 threads are blocked waiting on the PDF partner, healthy Auth and Checkout requests queue until the ingress times out with 503."
+  - id: "blk-q2"
+    question: "You protect the Invoice PDF call with a Resilience4j Semaphore Bulkhead (maxConcurrentCalls = 20). What should maxWaitDuration be set to so the 21st PDF request does not silently starve caller threads?"
+    options:
+      - "30 seconds, so every PDF caller politely waits in line until a slot opens."
+      - "Equal to the partner's worst-case 8-second hang time."
+      - "0 ms (or a tiny bound like < 50 ms) so excess requests fail fast with BulkheadFullException (HTTP 429 / fallback) in under 1 ms instead of parking Tomcat threads."
+      - "Infinite (-1), because semaphore permits never experience contention."
+    correctIndex: 2
+    explanation: "Allowing callers to block for seconds waiting for a bulkhead permit defeats the purpose of fault isolation — Tomcat threads still pile up waiting. Failing fast with maxWaitDuration = 0 ms releases the caller thread immediately."
+  - id: "blk-q3"
+    question: "When should you choose a Thread-Pool Bulkhead over a Semaphore Bulkhead in a Spring Boot / Java 21 service?"
+    options:
+      - "Always — Thread-Pool Bulkheads have zero memory cost and preserve ThreadLocal/MDC automatically without configuration."
+      - "When wrapping a legacy blocking client that requires isolated thread interruption/cancellation via TimeLimiter, accepting the trade-off of thread context-switching and explicit MDC/trace propagation."
+      - "Whenever using WebFlux or Virtual Threads, because Semaphore Bulkheads cannot limit concurrency."
+      - "Only when you want an unbounded queue so requests are never rejected."
+    correctIndex: 1
+    explanation: "Semaphore Bulkheads execute on the caller thread with zero context-switch cost (great for Virtual Threads/WebFlux with socket timeouts) but cannot interrupt blocking I/O by themselves. Thread-Pool Bulkheads pair with TimeLimiter to cancel hung blocking calls on isolated threads, at the cost of memory, context switches, and context propagation."
+  - id: "blk-q4"
+    question: "After adding HTTP Bulkheads to every endpoint, an Admin Export report spike still causes Checkout requests to fail with HTTP 503 (SQLTransientConnectionException). What bulkhead layer is missing?"
+    options:
+      - "Increasing Tomcat maxThreads from 200 to 2,000."
+      - "Removing all database indexes on the orders table."
+      - "Disabling Resilience4j metrics in Micrometer."
+      - "A Database Connection-Pool Bulkhead: splitting critical OLTP traffic (dedicated HikariCP-OLTP pool to Primary) from slow analytical/reporting traffic (small HikariCP-Reports pool routed to a Read Replica)."
+    correctIndex: 3
+    explanation: "HTTP thread bulkheads only protect the servlet thread layer. If all endpoints share one HikariCP pool of 20 connections, slow reporting queries can hold 18+ connections and starve OLTP Checkout. Splitting DataSources and routing reports to a capped replica pool contains the blast radius all the way to Postgres."
+interviewQuestions:
+  - prompt: "A non-critical third-party invoice PDF vendor slows down from 120 ms to 8 s and takes down your entire Spring Boot checkout API. Walk through the exact bulkhead layers you would add and how you would size them."
+    strongAnswerHint: "First, bound concurrency to the PDF partner with a Resilience4j Bulkhead (e.g., maxConcurrent = 20, maxWaitDuration = 0 ms) plus tight HTTP connect/read timeouts and a Circuit Breaker so excess callers fast-reject (< 1 ms) into an async retry/email fallback. Second, verify whether the call runs on Virtual Threads/WebFlux (Semaphore bulkhead) vs legacy blocking SDK (Thread-Pool bulkhead + TimeLimiter with bounded queue and MDC propagation). Third, isolate shared downstream resources like HikariCP pools and Kafka consumers so no hidden pool becomes the next starvation point."
+  - prompt: "Your team added Resilience4j bulkheads on all REST controllers, yet a monthly financial export still causes Checkout 503s every Friday afternoon. How do you diagnose and fix it permanently?"
+    strongAnswerHint: "Inspect HikariCP active/pending connection metrics and Postgres pg_stat_activity: you will likely see a single shared DataSource exhausted by long-running analytical queries while Tomcat threads wait for DB connections. Fix it with dual DataSources (dedicated HikariCP-OLTP sized near ~2× DB CPU cores with 2 s connectionTimeout, and a tiny capped HikariCP-Reports pool of 2–4 connections pointed at a Read Replica with statement_timeout) — or move heavy exports completely to an async worker service."
+  - prompt: "How does the Bulkhead pattern evolve from a single JVM up to a multi-tenant platform serving both Fortune-500 Enterprise accounts and thousands of Free-tier customers?"
+    strongAnswerHint: "Move from in-process bulkheads (semaphores, thread pools, HikariCP pools) to macro infrastructure bulkheads: separate Kubernetes deployments and Kafka consumer groups by tenant tier or workload criticality, and ultimately Cell-Based Architecture where an edge router hashes/assigns tenants to self-contained cells (compute + queue + DB). A noisy-neighbor spike, poison pill, or bad release in a Free cell is physically incapable of degrading a Tier-1 cell's SLA."
+furtherReading:
+  - title: "Microsoft Azure Architecture Center — Bulkhead Pattern"
+    url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead"
+    note: "Clear architectural reference covering ship-hull partitioning, thread/connection pool isolation, multi-tenant service partitioning, and sizing trade-offs."
+  - title: "Resilience4j Official Documentation — Bulkhead"
+    url: "https://resilience4j.readme.io/docs/bulkhead"
+    note: "Exact configuration reference for SemaphoreBulkhead vs FixedThreadPoolBulkhead, maxWaitDuration, queueCapacity, and Spring Boot integration."
+  - title: "HikariCP Wiki — About Pool Sizing"
+    url: "https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing"
+    note: "Classic empirical proof of why oversized database connection pools degrade throughput and how to size HikariCP around CPU cores and disk I/O."
+---
+
+Bulkheads do not prevent a slow partner, heavy SQL report, or noisy tenant from failing — they guarantee that one flooded compartment can never sink the rest of your platform.

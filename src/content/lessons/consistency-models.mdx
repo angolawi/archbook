@@ -1,0 +1,210 @@
+---
+slug: "consistency-models"
+title: "Consistency Models"
+subtitle: "From linearizability and causal consistency to eventual consistency and quorum reads/writes."
+moduleId: "distributed-systems"
+tradeoffs:
+  - approach: "Linearizable / Strong Consistency"
+    strengths: "Single-copy real-time recency illusion — once a write completes at t1, every read after t1 sees that value or newer."
+    weaknesses: "Requires consensus/quorum round-trips (even for reads via ReadIndex or leases), raising p95 latency and blocking minority partitions."
+    bestFor: "Distributed locks, leader election, unique username/seat reservations, and financial ledger balances."
+  - approach: "Causal Consistency"
+    strengths: "Strongest model achievable while staying available under partitions (AP); guarantees effects never appear before their causes."
+    weaknesses: "Requires tracking causal metadata (Lamport/Vector Clocks or causal session tokens) and allows concurrent unrelated writes to diverge."
+    bestFor: "Chat threads, nested comments, collaborative documents, and multi-region social timelines."
+  - approach: "Tunable Quorum (W + R > N)"
+    strengths: "Per-request latency vs freshness tuning without a single leader; tolerates up to N − max(W, R) node failures cleanly."
+    weaknesses: "Not strictly linearizable on its own under sloppy quorums, clock skew, or missing read repair; high W or R hurts tail latency."
+    bestFor: "High-throughput wide-column and key-value workloads in Cassandra, ScyllaDB, and DynamoDB."
+  - approach: "Eventual Consistency + Read-Your-Writes"
+    strengths: "Lowest p95 read/write latency and highest multi-region availability; session LSN/token routing eliminates most user-facing staleness."
+    weaknesses: "Other users can still observe brief staleness windows across replicas; cross-user invariants cannot rely on it."
+    bestFor: "Product catalogs, user profile settings, view counters, and feature flag distribution."
+failureModes:
+  - name: "Assuming W + R > N Equals Linearizability Without Read Repair"
+    symptom: "A Cassandra cluster uses N = 3, W = 2, R = 2, yet Client A reads v2 and milliseconds later Client B reads stale v1 after a partial write or node hiccup."
+    mitigation: "Enable synchronous read repair (or blocking read repair on quorum reads), disable sloppy quorums for strict paths, or use Raft/Paxos lightweight transactions (LWT) when true linearizability is required."
+  - name: "Clock-Skew Data Loss Under Last-Write-Wins (LWW) Timestamps"
+    symptom: "Two nodes accept concurrent writes for the same key; one server’s NTP clock runs 150 ms ahead, so its older write silently overwrites and erases a genuinely newer update."
+    mitigation: "Avoid relying on wall-clock LWW for mutable business state — use logical clocks (Lamport/HLC), monotonic version numbers with Compare-And-Swap (CAS), or CRDTs for mergeable state."
+  - name: "Causal Reordering in Multi-Topic Kafka Consumers"
+    symptom: "An OrderShipped event on one topic arrives at a downstream projection before OrderCreated on another topic, causing NullPointerException or orphaned UI state."
+    mitigation: "Publish causally related lifecycle events to the same partition key on one topic, or attach explicit sequence/causal version metadata and buffer out-of-order events until dependencies arrive."
+  - name: "Quorum Unavailable When Too Many Nodes Restart Simultaneously"
+    symptom: "During a rolling deploy of a 3-node cluster with W = 2, a second node crashes or restarts before the first recovers — writes immediately fail with UnavailableException (HTTP 503)."
+    mitigation: "Enforce PodDisruptionBudgets / rolling-restart concurrency of 1, verify replication factor N ≥ 3 across distinct availability zones, and prefer N = 5 (W = 3, R = 3) when tolerating 2 simultaneous node losses."
+codeExample:
+  title: "Java 21 + Spring Boot — Tunable Consistency (LOCAL_QUORUM vs LOCAL_ONE) & Versioned Read Repair"
+  language: "java"
+  summary: "Demonstrates per-endpoint consistency tuning in Cassandra/Dynamo-style storage: LOCAL_QUORUM for fresh account balances, LOCAL_ONE for fast catalog reads, and versioned read-repair reconciliation."
+  code: |
+    package com.archbook.consistency;
+
+    import com.datastax.oss.driver.api.core.ConsistencyLevel;
+    import com.datastax.oss.driver.api.core.CqlSession;
+    import com.datastax.oss.driver.api.core.cql.BoundStatement;
+    import com.datastax.oss.driver.api.core.cql.PreparedStatement;
+    import com.datastax.oss.driver.api.core.cql.Row;
+    import java.math.BigDecimal;
+    import java.util.Comparator;
+    import java.util.List;
+    import java.util.Optional;
+    import org.springframework.stereotype.Service;
+
+    @Service
+    public class TunableConsistencyService {
+
+        public record VersionedValue<T>(String key, T payload, long version) {}
+
+        public interface ReplicaClient {
+            Optional<VersionedValue<String>> readFromReplica(String replicaId, String key);
+            void repairReplica(String replicaId, VersionedValue<String> latest);
+        }
+
+        private final CqlSession session;
+        private final PreparedStatement selectBalanceStmt;
+        private final PreparedStatement selectProductStmt;
+        private final PreparedStatement updateBalanceCasStmt;
+        private final ReplicaClient replicaClient;
+
+        public TunableConsistencyService(CqlSession session, ReplicaClient replicaClient) {
+            this.session = session;
+            this.replicaClient = replicaClient;
+            this.selectBalanceStmt = session.prepare(
+                "SELECT balance_cents, version FROM accounts WHERE account_id = ?"
+            );
+            this.selectProductStmt = session.prepare(
+                "SELECT title, price_cents FROM catalog WHERE sku = ?"
+            );
+            // Lightweight Transaction (Paxos LWT): true linearizable CAS on single partition
+            this.updateBalanceCasStmt = session.prepare(
+                "UPDATE accounts SET balance_cents = ?, version = ? "
+                    + "WHERE account_id = ? IF version = ?"
+            );
+        }
+
+        // 1. Strong tunable read: LOCAL_QUORUM (W + R > N) for financial account views
+        public Optional<VersionedValue<BigDecimal>> readAccountQuorum(String accountId) {
+            BoundStatement stmt = selectBalanceStmt
+                .bind(accountId)
+                .setConsistencyLevel(ConsistencyLevel.LOCAL_QUORUM);
+
+            Row row = session.execute(stmt).one();
+            if (row == null) return Optional.empty();
+            return Optional.of(new VersionedValue<>(
+                accountId,
+                BigDecimal.valueOf(row.getLong("balance_cents"), 2),
+                row.getLong("version")
+            ));
+        }
+
+        // 2. Fast eventual read: LOCAL_ONE (R = 1) for latency-sensitive product catalog
+        public Optional<String> readCatalogFast(String sku) {
+            BoundStatement stmt = selectProductStmt
+                .bind(sku)
+                .setConsistencyLevel(ConsistencyLevel.LOCAL_ONE);
+
+            Row row = session.execute(stmt).one();
+            return Optional.ofNullable(row).map(r -> r.getString("title"));
+        }
+
+        // 3. Linearizable write via Paxos SERIAL LWT (prevents LWW clock-skew lost updates)
+        public boolean updateBalanceLinearizable(
+            String accountId, long newBalanceCents, long expectedVersion
+        ) {
+            BoundStatement stmt = updateBalanceCasStmt
+                .bind(newBalanceCents, expectedVersion + 1, accountId, expectedVersion)
+                .setConsistencyLevel(ConsistencyLevel.LOCAL_QUORUM)
+                .setSerialConsistencyLevel(ConsistencyLevel.LOCAL_SERIAL);
+
+            Row result = session.execute(stmt).one();
+            return result != null && result.getBoolean("[applied]");
+        }
+
+        // 4. Version reconciliation + synchronous read repair across R replicas
+        public Optional<VersionedValue<String>> readQuorumWithRepair(
+            String key, List<String> quorumReplicaIds
+        ) {
+            record ReplicaRead(String replicaId, VersionedValue<String> value) {}
+
+            List<ReplicaRead> responses = quorumReplicaIds.stream()
+                .map(id -> replicaClient.readFromReplica(id, key)
+                    .map(val -> new ReplicaRead(id, val)))
+                .flatMap(Optional::stream)
+                .toList();
+
+            if (responses.isEmpty()) return Optional.empty();
+
+            VersionedValue<String> newest = responses.stream()
+                .map(ReplicaRead::value)
+                .max(Comparator.comparingLong(VersionedValue::version))
+                .orElseThrow();
+
+            // Push newest version back to stale replicas before returning to prevent regression
+            responses.stream()
+                .filter(r -> r.value().version() < newest.version())
+                .forEach(stale -> replicaClient.repairReplica(stale.replicaId(), newest));
+
+            return Optional.of(newest);
+        }
+    }
+quiz:
+  - id: "cons-q1"
+    question: "Alice completes a write X = 2 at wall-clock time 10:00:00.100 and receives an ACK. At 10:00:00.120, Bob reads X from another replica and gets X = 1. Which consistency model was definitely violated?"
+    options:
+      - "Eventual consistency — replicas can never differ by 20 ms."
+      - "Read-your-writes — Bob must always read Alice's writes immediately."
+      - "Linearizability — once a write completes in real time, every subsequent read anywhere must return that value or newer."
+      - "Monotonic writes — Alice's writes were applied out of order."
+    correctIndex: 2
+    explanation: "Linearizability binds visibility to real-time completion: any read starting after a write returns must observe the new value (or a newer one). Eventual consistency allows 20 ms of lag, and Read-Your-Writes only applies to the same client session."
+  - id: "cons-q2"
+    question: "A multi-region chat app wants every user to remain able to read and post messages even during a cross-region network partition (AP), while guaranteeing no one ever sees a reply before the original question. Which model fits best?"
+    options:
+      - "Causal consistency (tracking dependencies with Lamport/Vector Clocks and buffering out-of-order replies)."
+      - "Strict linearizability across all regions using a global Raft quorum."
+      - "Unordered eventual consistency with Last-Write-Wins wall-clock timestamps."
+      - "Sloppy quorum writes with R = 1 and read repair disabled."
+    correctIndex: 0
+    explanation: "Causal consistency is the strongest consistency model achievable while staying available under network partitions (AP). By tracking causal dependencies via logical/vector clocks, replicas buffer replies until their parent question arrives without needing cross-region consensus."
+  - id: "cons-q3"
+    question: "A Dynamo-style cluster has replication factor N = 5, write quorum W = 3, and read quorum R = 3. What is true about overlap and node failure tolerance?"
+    options:
+      - "W + R = 6 > 5, and the cluster can tolerate 3 simultaneous node failures for both reads and writes."
+      - "W + R does not overlap because W and R are both smaller than N."
+      - "Read latency equals a single local node RTT because R = 3 queries nodes in sequence."
+      - "Write and read sets overlap by at least 1 node (W + R − N = 1), and both reads and writes stay available with up to 2 nodes down."
+    correctIndex: 3
+    explanation: "With N = 5, W = 3, and R = 3, at least 3 + 3 − 5 = 1 replica belongs to both the write and read sets. Because only 3 alive nodes are needed for either operation, the cluster survives N − 3 = 2 dead nodes."
+  - id: "cons-q4"
+    question: "Why does configuring N = 3, W = 2, and R = 2 in a leaderless store still NOT automatically guarantee strict linearizability?"
+    options:
+      - "Because W + R must be at least 2 × N to overlap."
+      - "Because sloppy quorums, concurrent writes with clock-skew LWW, or reading a partial in-flight write without synchronous read repair can still let a later read regress to a stale version."
+      - "Because leaderless stores cannot store version numbers alongside values."
+      - "Because R = 2 ignores responses from the fastest replica."
+    correctIndex: 1
+    explanation: "Quorum intersection (W + R > N) only guarantees overlap under strict membership and completed writes. Sloppy quorums divert writes off-ring, NTP skew can drop newer LWW writes, and without synchronous read repair, Client A can read a partially written v2 while Client B subsequently reads v1."
+interviewQuestions:
+  - prompt: "Compare Linearizability vs Sequential Consistency vs Causal Consistency in one minute — and give a concrete product example for each."
+    strongAnswerHint: "Linearizability adds real-time wall-clock recency (single-copy illusion) — needed for distributed locks, etcd leader leases, and unique seat/inventory claims. Sequential consistency enforces one global order and each client's program order without real-time binding — e.g., ZooKeeper default follower reads or an ordered event feed. Causal consistency only orders causally dependent operations (cause before effect) while allowing concurrent unrelated writes to diverge — ideal for multi-region chat threads and nested comments while staying AP."
+  - prompt: "Your e-commerce service runs on an eventually consistent database with read replicas, and users complain that after updating their shipping address, refreshing the page still shows the old address. How do you fix this without forcing linearizable reads everywhere?"
+    strongAnswerHint: "Enforce Read-Your-Writes (RYW) and Monotonic Reads at the session layer: return a write watermark (LSN, Raft index, or causal token) in a signed cookie/header after updates. For the next few seconds (or until a replica's applied LSN >= token), route that user's reads to the primary or to a replica that has caught up to the watermark. Other users still get cheap eventual reads from local replicas."
+  - prompt: "A candidate claims 'We set N = 3, W = 2, R = 2 in Cassandra so our reads are strongly linearizable.' How would you gently challenge that claim in a design review?"
+    strongAnswerHint: "Point out four gaps: (1) an in-flight partial write accepted by only 1 of 3 nodes can be read by Client A (v2) and missed by Client B (v1) unless synchronous read repair writes v2 to a quorum before returning; (2) sloppy quorums/hinted handoff during partitions write outside the home replica set; (3) Cassandra's wall-clock LWW can silently drop concurrent writes under NTP clock skew; (4) true single-key linearizability in Cassandra requires Lightweight Transactions (Paxos SERIAL/LOCAL_SERIAL), which cost multiple RTTs."
+furtherReading:
+  - title: "Jepsen — Linearizability Consistency Model"
+    url: "https://jepsen.io/consistency/models/linearizable"
+    note: "Formal yet visual explanation of real-time recency, linearization points, composability, and why linearizability differs from serializability."
+  - title: "Jepsen — Causal Consistency Model"
+    url: "https://jepsen.io/consistency/models/causal"
+    note: "Breakdown of happens-before causality, session guarantees (RYW, Monotonic Reads/Writes), and why causal consistency is the strongest AP model."
+  - title: "AWS DynamoDB — Read Consistency"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+    note: "Production documentation comparing eventually consistent reads (half the RCU cost) against strongly consistent reads and their availability trade-offs."
+  - title: "Apache Cassandra — Dynamo Architecture & Tunable Quorums"
+    url: "https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html"
+    note: "Official architecture guide covering N/W/R quorums, LOCAL_QUORUM, hinted handoff, read repair, and anti-entropy Merkle trees."
+---
+
+Choosing the right consistency model is rarely about picking the strongest one everywhere — it is about matching each user action to the weakest guarantee that still preserves correctness without paying unnecessary cross-region latency.

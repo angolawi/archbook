@@ -1,0 +1,166 @@
+---
+slug: "load-balancing"
+title: "Load Balancing"
+subtitle: "One front door for a fleet of servers — routing rules, health checks, failover, and zero-downtime deploys."
+moduleId: "foundations"
+tradeoffs:
+  - approach: "Layer 4 (TCP/UDP) — e.g. AWS NLB, IPVS"
+    strengths: "Ultra-low latency, millions of connections/sec, preserves client IP (DSR/Proxy Protocol)."
+    weaknesses: "Cannot inspect HTTP paths, headers, or cookies; no per-request retry logic."
+    bestFor: "High-throughput TCP, gRPC pass-through, TLS termination on backends, ultra-low latency edges."
+  - approach: "Layer 7 (HTTP/gRPC) — e.g. Envoy, NGINX, AWS ALB"
+    strengths: "Path/header routing, canary splits, TLS termination, HTTP/2 multiplexing, active circuit breaking."
+    weaknesses: "Higher CPU overhead per request; terminates TCP so backends see proxy IP unless X-Forwarded-For is set."
+    bestFor: "Microservice API gateways, zero-downtime blue/green or canary rollouts, mixed REST/gRPC fleets."
+  - approach: "Round Robin vs Least Connections"
+    strengths: "Round Robin is O(1) stateless; Least Connections adapts automatically to lumpy request times."
+    weaknesses: "Round Robin piles up queues on slow hosts; Least Connections needs active connection tracking (or P2C sampling)."
+    bestFor: "Use Round Robin for uniform cheap reads; prefer Least Connections (or P2C) for real production APIs."
+  - approach: "Sticky Sessions (Session Affinity)"
+    strengths: "Keeps in-memory state or local caches warm on the same host."
+    weaknesses: "Creates hotspots during NAT/corporate proxy bursts and breaks seamless failover when a host dies."
+    bestFor: "Avoid when possible — externalize session state to Redis so every Spring Boot instance stays stateless."
+failureModes:
+  - name: "Deep Health Check Cascade"
+    symptom: "A brief Postgres or Redis blip causes every app server's /health endpoint to return 503, prompting the LB to eject the entire healthy fleet."
+    mitigation: "Keep /actuator/health/readiness shallow (process + internal accept state). Never fail liveness on external dependencies, and configure LB fail-open thresholds."
+  - name: "Thundering Herd on Cold Start / Failover"
+    symptom: "A freshly booted JVM instance passes its first health check and immediately receives full traffic while JIT and HikariCP pools are still cold, spiking p99 latency."
+    mitigation: "Enable LB slow-start / warm-up ramping (supported in Envoy, NGINX Plus, AWS ALB) and warm critical connection pools before reporting READY."
+  - name: "Dropped In-Flight Requests on Rolling Deploy"
+    symptom: "Kubernetes sends SIGTERM and removes the Pod from Endpoints asynchronously; Spring Boot exits immediately and clients get 502 Bad Gateway."
+    mitigation: "Set server.shutdown=graceful, add a 5–10s preStop sleep so kube-proxy/LB deregisters the pod first, and size terminationGracePeriodSeconds above the drain window."
+  - name: "HTTP/2 & gRPC Connection Pinning"
+    symptom: "An L4 balancer routes all multiplexed gRPC streams over one long-lived TCP connection to a single newly scaled backend, leaving new pods idle."
+    mitigation: "Use an L7 gRPC-aware proxy (Envoy) or client-side load balancing with periodic max-connection-age recycling."
+codeExample:
+  title: "Spring Boot 3 — Readiness Probes, Graceful Drain & Custom Load-Balanced WebClient"
+  language: "java"
+  summary: "Production-safe zero-downtime shutdown configuration paired with a shallow readiness indicator and Spring Cloud LoadBalancer."
+  code: |
+    // application.yml (Spring Boot 3 + Kubernetes)
+    // server:
+    //   shutdown: graceful
+    // spring:
+    //   lifecycle:
+    //     timeout-per-shutdown-phase: 25s
+    // management:
+    //   endpoint:
+    //     health:
+    //       probes:
+    //         enabled: true
+    //       group:
+    //         readiness:
+    //           include: readinessState   # Shallow! Do NOT include db/redis here
+
+    package com.archbook.orders.infra;
+
+    import org.springframework.boot.availability.AvailabilityChangeEvent;
+    import org.springframework.boot.availability.ReadinessState;
+    import org.springframework.context.ApplicationEventPublisher;
+    import org.springframework.context.event.EventListener;
+    import org.springframework.stereotype.Component;
+    import org.springframework.web.reactive.function.client.WebClient;
+    import org.springframework.cloud.client.loadbalancer.LoadBalanced;
+    import org.springframework.context.annotation.Bean;
+
+    @Component
+    public class GracefulDrainCoordinator {
+
+        private final ApplicationEventPublisher events;
+
+        public GracefulDrainCoordinator(ApplicationEventPublisher events) {
+            this.events = events;
+        }
+
+        // Triggered right before shutdown or manual maintenance drain:
+        // flips /actuator/health/readiness to 503 OUT_OF_SERVICE so the LB
+        // stops routing new traffic while in-flight requests finish cleanly.
+        public void enterDrainMode() {
+            AvailabilityChangeEvent.publish(
+                events, this, ReadinessState.REFUSING_TRAFFIC
+            );
+        }
+
+        @EventListener
+        public void onReadinessChange(AvailabilityChangeEvent<ReadinessState> event) {
+            if (event.getState() == ReadinessState.REFUSING_TRAFFIC) {
+                // Emit metric/log so ops can correlate LB deregistration timing
+            }
+        }
+
+        @Bean
+        @LoadBalanced
+        public WebClient.Builder loadBalancedWebClient() {
+            return WebClient.builder();
+        }
+    }
+quiz:
+  - id: "lb-q1"
+    question: "Your Spring Boot service handles both 5 ms catalog reads and 4-second PDF invoice exports. Under Round Robin, one server hits 98% CPU with a growing request queue while peers sit at 25%. What is the cleanest immediate load-balancer fix?"
+    options:
+      - "Switch the load balancer strategy from Round Robin to Least Connections (or P2C Least Request)."
+      - "Lower DNS TTL to 5 seconds so clients rotate IPs faster."
+      - "Enable cookie-based sticky sessions so heavy users stay on one node."
+      - "Increase the JVM heap size so the Tomcat thread pool accepts more queued sockets."
+    correctIndex: 0
+    explanation: "Round Robin counts requests without measuring how long each takes. Least Connections routes new work away from nodes currently tied up with slow exports, immediately balancing active concurrency."
+  - id: "lb-q2"
+    question: "A team includes a SELECT 1 Postgres query inside /actuator/health/readiness. When the primary database experiences a 6-second failover pause, the entire stateless web tier goes down with 503 errors from the load balancer. Why?"
+    options:
+      - "Deep health checks caused every healthy web server to fail readiness simultaneously, leading the LB to eject the entire pool."
+      - "Spring Boot Actuator caches HTTP 503 responses for 10 minutes by default."
+      - "Round Robin cannot route traffic while Postgres is in read-only mode."
+      - "TCP keep-alive packets are dropped whenever a readiness probe takes more than 100 ms."
+    correctIndex: 0
+    explanation: "Putting shared downstream dependencies into readiness checks turns a temporary dependency hiccup into a fleet-wide outage. Readiness probes should stay shallow and reflect only whether the instance itself can accept requests."
+  - id: "lb-q3"
+    question: "You scale a gRPC service behind an L4 TCP load balancer from 2 pods to 6 pods during a traffic spike, yet CPU stays pegged on the original 2 pods and the 4 new pods get almost zero traffic. What happened?"
+    options:
+      - "HTTP/2 multiplexes all gRPC RPCs over persistent TCP connections that L4 already pinned to the original 2 pods."
+      - "L4 load balancers only support up to 2 backend targets per target group."
+      - "gRPC requires sticky cookies that are disabled on new pods."
+      - "Health checks take 15 minutes before registering new pods."
+    correctIndex: 0
+    explanation: "L4 balancers balance per TCP connection, not per RPC. Because HTTP/2 reuses a single long-lived connection for thousands of gRPC calls, new pods receive no traffic until you use an L7 gRPC proxy (e.g., Envoy) or client-side load balancing with connection max-age."
+  - id: "lb-q4"
+    question: "During Kubernetes rolling deployments of a Spring Boot app, users see brief bursts of HTTP 502 errors even though server.shutdown=graceful is enabled. What is the most common missing piece?"
+    options:
+      - "Endpoint deregistration is asynchronous — without a short preStop delay, the pod stops accepting connections before the LB/kube-proxy removes its IP."
+      - "Spring Boot graceful shutdown only works with Reactive WebFlux, not Tomcat."
+      - "Load balancers ignore HTTP 503 responses during rolling deployments."
+      - "You must set terminationGracePeriodSeconds to 0 so Kubernetes swaps pods immediately."
+    correctIndex: 0
+    explanation: "Kubernetes sends SIGTERM and updates service Endpoints in parallel. Adding a short preStop hook (e.g., 5–10s) lets the load balancer stop routing new connections before the server closes its listening socket, while ensuring terminationGracePeriodSeconds exceeds preStop + drain time."
+  - id: "lb-q5"
+    question: "Why does active-passive VRRP (floating VIP) failover recover faster for clients than changing a DNS A-record when a primary load balancer dies?"
+    options:
+      - "The standby claims the exact same IP at the network layer within seconds, avoiding client/ISP DNS cache TTL delays."
+      - "VRRP automatically replays all failed TCP packets from memory."
+      - "DNS records cannot point to load balancer IPs."
+      - "VRRP runs at Layer 7 and caches every HTTP response on the standby node."
+    correctIndex: 0
+    explanation: "Even with a low DNS TTL, OS resolvers and JVM caches frequently ignore short TTLs. Moving a floating VIP (or using BGP Anycast/ECMP) keeps the destination IP unchanged so failover happens in seconds."
+interviewQuestions:
+  - prompt: "How would you design a globally distributed front door that handles both L4 throughput and L7 routing without a single point of failure?"
+    strongAnswerHint: "Explain Anycast/GeoDNS → BGP ECMP spreading packets across stateless L4 balancers (e.g., Maglev/NLB) → fleet of L7 proxies (Envoy/ALB) terminating TLS and applying Least Request (P2C) + zone-aware routing to backend pools."
+  - prompt: "When would you choose client-side load balancing over a server-side proxy?"
+    strongAnswerHint: "Compare eliminating an extra network hop and proxy bottleneck (e.g., gRPC + xDS / Spring Cloud LoadBalancer) against operational complexity across polyglot clients and harder centralized observability/rate limiting."
+  - prompt: "What happens if a load balancer marks all targets unhealthy during a partial brownout?"
+    strongAnswerHint: "Discuss fail-open behavior (panic threshold in Envoy — e.g., when >50% of hosts are unhealthy, ignore health state and route across all hosts rather than causing a 100% outage)."
+furtherReading:
+  - title: "AWS Builders' Library — Implementing Health Checks"
+    url: "https://aws.amazon.com/builders-library/implementing-health-checks/"
+    note: "Essential read on shallow vs deep health checks, avoiding cascading fleet ejection, and fail-open behavior."
+  - title: "Envoy Proxy — Load Balancing Architecture Overview"
+    url: "https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/overview"
+    note: "Covers Power of Two Choices (P2C) least-request, zone-aware routing, slow-start, and panic thresholds."
+  - title: "NGINX Admin Guide — HTTP Load Balancing"
+    url: "https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/"
+    note: "Practical reference for upstream pools, least_conn, weights, max_fails, and slow-start configuration."
+  - title: "Spring Boot Reference — Graceful Shutdown"
+    url: "https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html"
+    note: "Official Spring Boot documentation on server.shutdown=graceful and lifecycle shutdown timeouts."
+---
+
+Every scalable architecture eventually hits the ceiling of a single machine. Horizontal scaling solves compute limits only when paired with a resilient traffic distributor that understands workload imbalance, node failure, and safe deployment drains.

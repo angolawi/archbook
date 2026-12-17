@@ -1,0 +1,176 @@
+---
+slug: "queues-vs-logs"
+title: "Queues vs Append-Only Logs"
+subtitle: "Point-to-point competing consumers versus replayable partitioned event streams."
+moduleId: "messaging"
+tradeoffs:
+  - approach: "Point-to-Point Work Queue (RabbitMQ / Amazon SQS)"
+    strengths: "Per-message ACK/NACK, visibility timeouts, dead-letter queues, delayed/priority jobs, and effortless horizontal scaling across hundreds or thousands of competing workers."
+    weaknesses: "Destructive reads erase each message upon ACK — no native multi-consumer fan-out on a single queue and zero historical replay once consumed."
+    bestFor: "Background command execution (PDF rendering, emails, image resizing, webhook retries) where each task must run once and workers vary wildly in processing time."
+  - approach: "Pub/Sub Fanout (SNS → SQS / RabbitMQ Fanout Exchange)"
+    strengths: "Decouples one producer from N live downstream queues with per-subscriber backpressure, independent DLQs, and flexible routing/filtering rules."
+    weaknesses: "Duplicates payloads N times across queues and still deletes messages on ACK — newly launched services or bugfix backfills cannot replay past events."
+    bestFor: "Moderate fan-out (2–15 services) when teams already run SQS/RabbitMQ and only need live delivery with per-message retry semantics."
+  - approach: "Partitioned Append-Only Log (Apache Kafka / RabbitMQ Streams)"
+    strengths: "Non-destructive reads with configurable retention, independent consumer-group offsets, full time-travel replay, strict ordering per partition key, and very high sequential throughput."
+    weaknesses: "Concurrency per consumer group is capped by partition count; no native per-message NACK, arbitrary message delay, or out-of-order selective ACK without extra retry topics."
+    bestFor: "Event-driven architectures, audit trails, CDC streams, analytics pipelines, CQRS projections, and any domain fact read by multiple independent services."
+  - approach: "Direct Synchronous HTTP / gRPC"
+    strengths: "Simplest mental model with immediate end-to-end confirmation, trivial request/response correlation, and zero broker infrastructure to operate."
+    weaknesses: "Tight temporal coupling: downstream slowness or outages directly inflate caller p95 latency and trigger cascading 504 timeouts during traffic bursts."
+    bestFor: "Low-latency interactive reads and mutations where the caller genuinely needs the downstream result right now to continue the user request."
+failureModes:
+  - name: "Unbounded Queue Depth Causing OOM / Disk Full"
+    symptom: "A downstream outage or bad deploy stalls consumers while producers keep pushing at peak rate — queue backlog climbs into millions of messages, exhausting RabbitMQ RAM/disk alarms and blocking all publishers across the broker."
+    mitigation: "Set explicit max-length / TTL bounds and overflow policies, enable lazy/quorum queues in RabbitMQ, alert early on queue age and consumer lag growth, and shed or rate-limit non-critical producers before the broker hits resource limits."
+  - name: "Missing Visibility Timeout Tuning Causing Duplicate Processing"
+    symptom: "A heavy PDF invoice job takes 45 seconds while SQS visibility timeout is left at the 30-second default — SQS assumes the worker died and hands the same job to a second worker, causing duplicate billing charges or double emails."
+    mitigation: "Set visibility timeout to at least 6× your p99 job duration (or extend it dynamically with heartbeat ChangeMessageVisibility calls), keep handlers idempotent via unique job IDs, and cap maxReceiveCount into a DLQ."
+  - name: "Choosing Kafka for Per-Message Arbitrary Delay or Priority Task Queues"
+    symptom: "A team forces Kafka to run variable-delay webhook retries (5 s, 2 min, 1 h) and VIP priority jobs — head-of-line blocking stalls entire partitions behind a single slow task, and worker concurrency hits a wall at the partition count."
+    mitigation: "Use a dedicated work queue (RabbitMQ, SQS, or Temporal/Zeebe) when you need per-message ACK/NACK, arbitrary delays, priority scheduling, or more concurrent workers than partitions."
+  - name: "Using a Queue When Downstream Services Need Historical Replay"
+    symptom: "An Analytics bug silently drops discount fields for 48 hours; after shipping the fix, engineers realize SQS deleted every OrderPlaced event on ACK, forcing painful manual SQL backfills directly against the production OLTP database."
+    mitigation: "Publish core domain facts (OrderPlaced, PaymentSettled) to an append-only log (Kafka / RabbitMQ Streams) with multi-day retention or compacted topics, plus cold archival to S3/Iceberg for long-term replays."
+codeExample:
+  title: "Spring Boot 3 (Java 21) — RabbitMQ Competing Work Queue vs Spring Kafka Replayable Consumer Group"
+  language: "java"
+  summary: "Contrasts a RabbitMQ competing-consumer listener (manual ACK + bounded prefetch for task load leveling) with a Spring Kafka consumer group tracking its own offsets independently so Analytics can replay from offset 0."
+  code: |
+    package com.archbook.messaging;
+
+    import com.rabbitmq.client.Channel;
+    import java.io.IOException;
+    import org.apache.kafka.clients.consumer.ConsumerRecord;
+    import org.springframework.amqp.core.Message;
+    import org.springframework.amqp.rabbit.annotation.RabbitListener;
+    import org.springframework.kafka.annotation.KafkaListener;
+    import org.springframework.kafka.support.Acknowledgment;
+    import org.springframework.stereotype.Component;
+
+    record OrderPlacedEvent(String orderId, String customerId, long amountCents) {}
+
+    interface InvoiceRenderer { void renderPdfIdempotently(String orderId); }
+    interface AnalyticsProjection { void upsertOrderMetric(OrderPlacedEvent event, long offset); }
+
+    /**
+     * 1. WORK QUEUE (RabbitMQ): Competing workers pull tasks at their own pace.
+     *    - prefetch = 10 limits in-flight jobs per worker (load leveling)
+     *    - Manual ACK deletes the job ONLY after durable completion; crash => redelivered
+     */
+    @Component
+    public class PdfInvoiceWorker {
+
+        private final InvoiceRenderer renderer;
+
+        public PdfInvoiceWorker(InvoiceRenderer renderer) {
+            this.renderer = renderer;
+        }
+
+        @RabbitListener(
+            queues = "invoice.pdf.jobs",
+            ackMode = "MANUAL",
+            concurrency = "4-16" // Scale workers freely; not tied to partition count
+        )
+        public void onPdfJob(OrderPlacedEvent job, Channel channel, Message raw) throws IOException {
+            long deliveryTag = raw.getMessageProperties().getDeliveryTag();
+            try {
+                renderer.renderPdfIdempotently(job.orderId());
+                // Explicit ACK: message is now permanently removed from the work queue
+                channel.basicAck(deliveryTag, false);
+            } catch (Exception ex) {
+                // Reject without requeue -> routes straight to Dead-Letter Exchange (DLX)
+                channel.basicNack(deliveryTag, false, false);
+            }
+        }
+    }
+
+    /**
+     * 2. APPEND-ONLY LOG (Kafka): Independent consumer group with its own offset.
+     *    - Billing & Fraud read the exact same topic under their own groupIds
+     *    - Resetting group "analytics-replay" to earliest replays all retained events
+     */
+    @Component
+    public class AnalyticsReplayConsumer {
+
+        private final AnalyticsProjection projection;
+
+        public AnalyticsReplayConsumer(AnalyticsProjection projection) {
+            this.projection = projection;
+        }
+
+        @KafkaListener(
+            topics = "orders.placed.v1",
+            groupId = "analytics-replay",
+            properties = {
+                "auto.offset.reset=earliest",      // New or reset group replays from offset 0
+                "enable.auto.commit=false"         // Commit offset only after DB upsert succeeds
+            }
+        )
+        public void onOrderPlaced(ConsumerRecord<String, OrderPlacedEvent> record, Acknowledgment ack) {
+            // Event stays retained on Kafka disk even after we advance our group's offset
+            projection.upsertOrderMetric(record.value(), record.offset());
+            ack.acknowledge();
+        }
+    }
+quiz:
+  - id: "ql-q1"
+    question: "During a Black Friday traffic spike, Checkout calls the PDF Invoice service synchronously over HTTP and checkout p95 shoots to 4.8 seconds with 504 timeouts. How does introducing a Work Queue (SQS / RabbitMQ) fix this?"
+    options:
+      - "It makes PDF rendering 100× faster by compiling invoices inside the broker."
+      - "It decouples Checkout ingress from worker throughput: Checkout enqueues a job in ~12 ms (202 Accepted) while competing workers pull from the buffered queue at their own sustainable pace."
+      - "It automatically switches HTTP to UDP so Checkout never waits for TCP handshakes."
+      - "It deletes excess orders whenever worker CPU exceeds 80%."
+    correctIndex: 1
+    explanation: "A work queue absorbs traffic bursts (load leveling). Checkout no longer blocks on slow PDF generation, returning 202 Accepted in milliseconds while workers drain the backlog steadily without saturating."
+  - id: "ql-q2"
+    question: "Worker 2 pulls job #42 from an Amazon SQS queue and crashes halfway through processing before sending an ACK. What happens to job #42?"
+    options:
+      - "Job #42 is permanently lost because SQS deletes messages as soon as they are pulled."
+      - "SQS halts the entire queue until Worker 2 restarts and finishes job #42."
+      - "Checkout receives an automatic HTTP 500 callback 30 seconds later."
+      - "Job #42 stays hidden only until the visibility timeout expires, after which SQS makes it visible again and redelivers it to another healthy worker."
+    correctIndex: 3
+    explanation: "Work queues with visibility timeouts (or un-ACKed channel deliveries in RabbitMQ) keep an in-flight message un-deleted until explicit acknowledgement. If the worker dies, the timeout expires and another competing worker takes over."
+  - id: "ql-q3"
+    question: "Billing, Fraud, and a brand-new Analytics service all need every OrderPlaced event — and Analytics must also backfill the past 7 days of orders after a bugfix. Which broker model fits best?"
+    options:
+      - "An Append-Only Log (Apache Kafka or RabbitMQ Streams) with 7+ days of retention, where Billing, Fraud, and Analytics each track an independent consumer-group offset and Analytics starts from offset 0."
+      - "A single point-to-point SQS work queue shared by Billing, Fraud, and Analytics."
+      - "An SNS → SQS fan-out topology configured with 0-second message retention after ACK."
+      - "Direct synchronous HTTP fan-out from Checkout to all three services inside the payment transaction."
+    correctIndex: 0
+    explanation: "Point-to-point queues destroy messages on ACK and even SNS → SQS fan-out cannot deliver historical messages already ACKed before a bugfix or before a new service existed. An append-only log retains immutable records so each consumer group reads at its own offset and replays from offset 0."
+  - id: "ql-q4"
+    question: "You need to process 50,000 heterogeneous background tasks (some take 100 ms, some take 20 s) with per-message priority, arbitrary retry delays, and auto-scaling from 10 to 500 workers. Why is a Work Queue usually a better fit than Apache Kafka?"
+    options:
+      - "Because Kafka cannot persist messages to disk."
+      - "Because Kafka does not support Java or Spring Boot clients."
+      - "Because a Work Queue supports per-message ACK/NACK, priority/delay scheduling, and scaling beyond a fixed partition count without head-of-line blocking behind a single 20-second job."
+      - "Because Work Queues guarantee strict global FIFO ordering across 500 concurrent workers."
+    correctIndex: 2
+    explanation: "In Kafka, parallelism inside one consumer group is bounded by partition count and offsets advance sequentially per partition, so one 20-second task stalls subsequent tasks in that partition. Work queues natively handle per-message ACK/NACK, delays, priorities, and hundreds of competing workers."
+interviewQuestions:
+  - prompt: "When would you choose RabbitMQ or Amazon SQS over Apache Kafka in a system design interview — and vice versa?"
+    strongAnswerHint: "Frame around Commands vs Domain Facts. Pick Work Queues (SQS/RabbitMQ) for transient tasks needing per-message ACK/NACK, variable processing times, priority or delayed execution, complex routing, and scaling workers past fixed partition counts. Pick Append-Only Logs (Kafka/RabbitMQ Streams) for immutable event streams requiring multi-consumer fan-out, independent consumer offsets, per-key ordering, and historical replay."
+  - prompt: "Your team already uses SNS → SQS fan-out for OrderPlaced events. Why might you still migrate to Kafka (or add an event archive) as the organization grows?"
+    strongAnswerHint: "SNS → SQS solves live multi-consumer fan-out, but every queue still deletes messages on ACK. Onboarding a new service (e.g., Search index or ML feature store) or fixing a projection bug requires historical replay — which SNS → SQS cannot provide natively without bolting on an EventBridge/S3 archive pipeline. Kafka gives built-in retention, single-copy storage, and offset reset out of the box."
+  - prompt: "A Kafka consumer processing OrderPlaced events hits a slow external API call (15 s) on 1% of messages, causing consumer lag spikes across the entire partition. How do you avoid head-of-line blocking?"
+    strongAnswerHint: "Explain that Kafka tracks offsets linearly per partition, so blocking the poll thread stalls every record behind the slow one. Mitigations: decouple slow side effects into a dedicated work queue (or non-blocking retry topic with exponential backoff), increase partition count if key cardinality allows, isolate slow external calls with strict timeouts + circuit breakers, or route poison pills to a DLQ topic."
+furtherReading:
+  - title: "RabbitMQ Tutorials — Work Queues (Competing Consumers in Java)"
+    url: "https://www.rabbitmq.com/tutorials/tutorial-two-java"
+    note: "Official hands-on guide covering round-robin dispatch, manual message acknowledgements, durability, and fair dispatch via basicQos prefetch."
+  - title: "Apache Kafka — Introduction to Distributed Event Streaming"
+    url: "https://kafka.apache.org/intro"
+    note: "Core architecture overview of Kafka topics, partitions, append-only commit logs, retention policies, and consumer groups."
+  - title: "Amazon SQS Developer Guide — Welcome & Visibility Timeout Concepts"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    note: "AWS reference on managed standard and FIFO work queues, visibility timeouts, dead-letter queues, and SNS-to-SQS fan-out patterns."
+  - title: "RabbitMQ Streams — Persistent Append-Only Log Data Structure"
+    url: "https://www.rabbitmq.com/docs/streams"
+    note: "Shows how RabbitMQ itself added non-destructive append-only Streams with offset tracking alongside classic work queues — highlighting why both paradigms coexist."
+---
+
+Work queues level traffic spikes for one-off tasks with per-message acknowledgements, while append-only logs preserve immutable domain history so independent services can fan out and replay on demand.

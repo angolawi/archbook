@@ -1,0 +1,152 @@
+---
+slug: "saga"
+title: "Saga Pattern & Distributed Workflows"
+subtitle: "Coordinate multi-service transactions with compensations — comparing Camunda/Zeebe orchestration and Kafka choreography."
+moduleId: "messaging"
+tradeoffs:
+  - approach: "Orchestration (Camunda / Zeebe, Temporal)"
+    strengths: "Single visual source of truth for state, retries, timers, SLAs, and compensation order; zero cyclic event dependencies."
+    weaknesses: "Adds an orchestration cluster to operate; risk of putting heavy domain business logic into the workflow instead of services."
+    bestFor: "Complex 4+ step workflows, financial settlement (Pix), regulated auditing, and long-running human/timer steps."
+  - approach: "Choreography (Kafka / RabbitMQ Events)"
+    strengths: "No central workflow engine; teams deploy independent event consumers with minimal shared infrastructure."
+    weaknesses: "Implicit flow spread across repos; hard to debug stalled orders, add timeouts, or prevent cyclic event loops."
+    bestFor: "Small 2–3 step workflows where bounded contexts naturally react to immutable domain events."
+  - approach: "Two-Phase Commit (2PC / XA)"
+    strengths: "Strict ACID atomicity and isolation with no intermediate dirty states visible to readers."
+    weaknesses: "Blocking coordinator SPOF, long cross-service DB locks, poor latency at scale, impossible across external HTTP APIs."
+    bestFor: "Tightly coupled internal storage engines within a single cluster — rarely across microservices."
+failureModes:
+  - name: "Out-of-Order Compensation Before Forward Action"
+    symptom: "A delayed network message causes CancelReservation to arrive at Inventory before ReserveStock, leaving the later ReserveStock permanently stuck."
+    mitigation: "Track per-order state machine rows (e.g., tombstone CANCELLED) so late ReserveStock sees the cancellation and no-ops safely."
+  - name: "Dual-Write Bug in Choreography"
+    symptom: "Payments commits the debit to Postgres, then crashes before publishing PaymentCharged to Kafka — stalling the entire checkout forever."
+    mitigation: "Always pair local DB writes with the Transactional Outbox pattern + Debezium CDC (or let Zeebe invoke idempotent workers)."
+  - name: "Non-Idempotent Retry Double-Charging"
+    symptom: "A Zeebe job worker charges Stripe and times out before sending CompleteJobCommand; Zeebe retries and charges the card twice."
+    mitigation: "Pass a deterministic idempotency key (e.g., processInstanceKey + stepId) to every downstream API and enforce a unique constraint locally."
+  - name: "Dirty Reads During In-Flight Saga"
+    symptom: "A customer sees their balance reduced or order marked paid while Inventory fails and the refund is still pending."
+    mitigation: "Use semantic locks (PENDING / COMPENSATING statuses) and reserve irreversible steps (like sending money out) until after the pivot step."
+codeExample:
+  title: "Spring Boot 3 + Camunda Zeebe — Idempotent Saga Worker & Compensation Handler"
+  language: "java"
+  summary: "Forward charge worker and backward refund compensation worker using deterministic idempotency keys and BPMN error propagation."
+  code: |
+    package com.archbook.payments.workflow;
+
+    import io.camunda.zeebe.client.api.response.ActivatedJob;
+    import io.camunda.zeebe.spring.client.annotation.JobWorker;
+    import io.camunda.zeebe.spring.client.annotation.Variable;
+    import io.camunda.zeebe.spring.client.exception.ZeebeBpmnError;
+    import org.springframework.stereotype.Component;
+    import org.springframework.transaction.annotation.Transactional;
+
+    @Component
+    public class PaymentSagaWorkers {
+
+        private final PaymentLedgerService ledger;
+
+        public PaymentSagaWorkers(PaymentLedgerService ledger) {
+            this.ledger = ledger;
+        }
+
+        // Forward step: deterministic idempotency key guarantees Zeebe retries
+        // after a network timeout never double-charge the customer.
+        @JobWorker(type = "charge-payment")
+        @Transactional
+        public void chargePayment(
+                ActivatedJob job,
+                @Variable String orderId,
+                @Variable long amountCents) {
+
+            String idempotencyKey = "saga:" + job.getProcessInstanceKey() + ":charge";
+            ChargeResult result = ledger.chargeIdempotently(idempotencyKey, orderId, amountCents);
+
+            if (result.isBusinessDecline()) {
+                // Throw BPMN error (do NOT retry) so Zeebe routes cleanly to rejection path
+                throw new ZeebeBpmnError("PAYMENT_DECLINED", result.reason(), java.util.Map.of());
+            }
+            // Transient gateway exceptions propagate out -> Zeebe retries with backoff
+        }
+
+        // Compensation handler triggered automatically by BPMN Compensation Boundary Event
+        // if a downstream step (e.g. Inventory or Shipping) fails.
+        @JobWorker(type = "refund-payment")
+        @Transactional
+        public void refundPayment(ActivatedJob job, @Variable String orderId) {
+            String refundKey = "saga:" + job.getProcessInstanceKey() + ":refund";
+            // Safe even if invoked multiple times or if charge never completed (no-op)
+            ledger.refundIdempotently(refundKey, orderId);
+        }
+    }
+quiz:
+  - id: "saga-q1"
+    question: "Why do distributed microservice architectures generally replace Two-Phase Commit (2PC) with the Saga pattern?"
+    options:
+      - "2PC holds database locks across network calls and blocks all participants if the coordinator crashes, and external APIs cannot join XA transactions."
+      - "2PC cannot guarantee atomicity even when all nodes are healthy."
+      - "Sagas provide strict Serializable isolation across every microservice database."
+      - "PostgreSQL and Kafka do not support local ACID transactions."
+    correctIndex: 0
+    explanation: "2PC is a blocking protocol that couples availability and holds row locks across remote services. Sagas trade strict isolation for high availability and zero cross-service locks."
+  - id: "saga-q2"
+    question: "In an orchestrated checkout saga, the call to CreateShipment times out after 3 seconds. What should the orchestrator do next?"
+    options:
+      - "Treat the outcome as Unknown: retry or query Shipping with the same idempotency key before deciding whether to continue or compensate."
+      - "Immediately trigger RefundPayment and ReleaseStock because a timeout proves Shipping failed."
+      - "Mark the order Shipped without contacting Shipping again."
+      - "Restart the entire saga from Step 1 with a brand-new order ID."
+    correctIndex: 0
+    explanation: "A network timeout does not tell you whether the remote server committed before the response dropped. Compensating blindly can refund an order that actually shipped; always resolve Unknown via idempotent retry or status query."
+  - id: "saga-q3"
+    question: "What is a 'semantic lock' in a Saga, and what problem does it mitigate?"
+    options:
+      - "An explicit application-level state flag (such as PENDING or COMPENSATING) that prevents conflicting concurrent edits while a saga is in flight, compensating for the lack of DB isolation."
+      - "A Postgres SELECT FOR UPDATE lock held from Step 1 until Step 5 completes."
+      - "A Redis SETNX key that disables Kafka consumer group rebalancing."
+      - "A TLS certificate pinned between the orchestrator and worker pods."
+    correctIndex: 0
+    explanation: "Sagas provide ACD (no cross-service Isolation). Semantic locks flag records that are still in-flight so concurrent operations know not to mutate or treat them as finalized."
+  - id: "saga-q4"
+    question: "In a Camunda/Zeebe Spring Boot @JobWorker, when should you throw a ZeebeBpmnError instead of a regular runtime exception?"
+    options:
+      - "For deterministic business failures (like INSUFFICIENT_FUNDS or CARD_DECLINED) that should immediately trigger compensation instead of wasting retries."
+      - "For transient network timeouts so Zeebe retries with exponential backoff."
+      - "Whenever Postgres CPU exceeds 70%."
+      - "Only inside compensation handlers so Zeebe cancels the refund."
+    correctIndex: 0
+    explanation: "Regular technical exceptions trigger Zeebe job retries (ideal for transient 503s/timeouts). Throwing a ZeebeBpmnError signals a known business failure that routes immediately to the BPMN error/compensation path."
+  - id: "saga-q5"
+    question: "Why must every compensating action in a Saga be idempotent and retried until it succeeds?"
+    options:
+      - "Because partial forward commits have already happened; abandoning a failed compensation leaves data permanently inconsistent, and retries require idempotency to avoid double-refunds."
+      - "Because Kafka deletes compensation topics after 100 milliseconds."
+      - "Because Zeebe only executes compensations in memory without logging."
+      - "Because database constraints forbid running refunds more than once per day."
+    correctIndex: 0
+    explanation: "Once a saga enters compensation mode, it cannot 'roll back the rollback.' Retrying idempotent compensations (and escalating to a DLQ/alert on persistent failure) guarantees eventual consistency."
+interviewQuestions:
+  - prompt: "When would you pick Camunda/Zeebe orchestration over pure Kafka event choreography for a distributed workflow?"
+    strongAnswerHint: "Recommend orchestration once a workflow exceeds ~3 steps, needs timed SLAs/escalations, complex branching, or central auditability (e.g., Pix settlement, loan approvals). Pick Kafka choreography for simple 2–3 step decoupled domain reactions."
+  - prompt: "How do you prevent a delayed forward message from executing AFTER its compensation has already run?"
+    strongAnswerHint: "Store a durable per-saga state record in each participant service. If CancelOrder arrives first, write a CANCELLED tombstone row; when the delayed ReserveStock arrives later, it checks the row, sees CANCELLED, and safely no-ops."
+  - prompt: "How do you combine the Transactional Outbox pattern with a Saga?"
+    strongAnswerHint: "In choreography, each service updates its domain table and inserts an outbox event row in the same local DB transaction so Debezium/relay publishes to Kafka atomically without dual-write data loss."
+furtherReading:
+  - title: "Microservices.io — Pattern: Saga"
+    url: "https://microservices.io/patterns/data/saga.html"
+    note: "Chris Richardson's canonical breakdown of choreography, orchestration, pivot transactions, and semantic locks."
+  - title: "Microsoft Azure Architecture Center — Saga Distributed Transactions"
+    url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/saga"
+    note: "Clear comparison of compensable, pivot, and retryable transactions with production trade-offs."
+  - title: "Camunda 8 / Zeebe Docs — Processes & Orchestration Concepts"
+    url: "https://docs.camunda.io/docs/components/concepts/processes/"
+    note: "How Zeebe's durable workflow engine executes distributed process instances, retries, and compensations."
+  - title: "Apache Kafka Documentation — Message Delivery Semantics"
+    url: "https://kafka.apache.org/documentation/#semantics"
+    note: "Official Kafka guide on at-least-once, idempotent producers, and transactional semantics."
+---
+
+Distributed transactions across microservices cannot rely on single-database rollback mechanics. Sagas embrace local commits, explicit business compensations, and idempotent retries so systems stay available without holding cross-service locks.

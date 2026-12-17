@@ -1,0 +1,219 @@
+---
+slug: "idempotency"
+title: "Idempotency & Deduplication"
+subtitle: "Make retries safe across payment APIs and Kafka consumers using idempotency keys and state machines."
+moduleId: "distributed-systems"
+tradeoffs:
+  - approach: "Postgres UNIQUE Key in Same Transaction"
+    strengths: "ACID atomicity with business mutations via one WAL commit — zero dual-write crash window, durable replay payloads, and native UNIQUE enforcement."
+    weaknesses: "Consumes primary DB write IOPS and storage; requires time-based partitioning or scheduled pruning so the key table does not bloat indefinitely."
+    bestFor: "Payments, ledger transfers, order creation, and any financial or inventory mutation where double-execution is unacceptable."
+  - approach: "Redis SET NX + TTL Guard"
+    strengths: "Sub-millisecond lookups, automatic TTL expiration with zero manual cleanup, and offloads hot duplicate checks from Postgres."
+    weaknesses: "Separate from Postgres transactions (dual-write crash gap) and vulnerable to eviction or failover loss before replication — not an atomic source of truth alone."
+    bestFor: "High-QPS soft deduplication (push notifications, analytics clicks) or as a fast read-through cache sitting in front of Postgres."
+  - approach: "Natural Idempotency / State Transitions (SET status = 'PAID' WHERE status = 'PENDING')"
+    strengths: "Zero extra key storage or lookup tables — conditional SQL transitions or deterministic domain IDs make repeated calls harmless by construction."
+    weaknesses: "Cannot replay custom response bodies for arbitrary POST creations and cannot distinguish legitimate re-purchases from accidental retries without a unique client key."
+    bestFor: "Lifecycle transitions (cancel order, mark invoice paid, confirm email) and PUT/DELETE updates on resources with known IDs."
+  - approach: "Kafka processed_events Deduplication Table"
+    strengths: "Turns at-least-once broker redeliveries after rebalances into effectively-once DB effects by committing event_id PK alongside business state."
+    weaknesses: "Adds one indexed INSERT per consumed event and requires retention pruning (e.g., daily partitions) matched to topic retention."
+    bestFor: "Spring Kafka consumers updating Postgres balances, order projections, or billing ledgers under at-least-once delivery."
+failureModes:
+  - name: "Client Generating a New Key on Every Retry"
+    symptom: "Idempotency is wired end-to-end on the server, yet duplicate charges still appear during mobile LTE dropouts because the HTTP retry interceptor mints a fresh UUID on each attempt."
+    mitigation: "Generate the UUIDv4 key once per user intent (e.g., when checkout opens or the Pay button is pressed), persist it in client state until a terminal outcome arrives, and send the exact same header across retries."
+  - name: "Stale IN_PROGRESS Lock After Pod Crash Without Recovery Lease"
+    symptom: "A payment pod crashes or OOM-kills after inserting status = IN_PROGRESS; every subsequent client retry gets stuck receiving HTTP 409 Conflict forever."
+    mitigation: "Store a locked_until lease timestamp (e.g., NOW() + INTERVAL '60 seconds') on IN_PROGRESS rows, allow safe takeover/reconciliation once expired, and pass the same Idempotency-Key downstream to the card acquirer."
+  - name: "Reusing Key With Mutated Payload Silently Replaying Wrong Amount"
+    symptom: "A buggy client reuses key 9f3a from an earlier $120 payment to submit a $500 payment; the server only checks key existence and returns 200 OK ($120), hiding a broken checkout flow."
+    mitigation: "Compute a canonical SHA-256 hash of the request payload (method, path, body) on initial claim and compare it on every hit — reject any mismatch loudly with HTTP 422 Unprocessable Entity."
+  - name: "Unbounded Idempotency Table Bloat Without TTL Partition Pruning"
+    symptom: "After months in production, idempotency_keys grows to hundreds of millions of rows, causing B-Tree index bloat, slow INSERTs, and heavy autovacuum I/O spikes."
+    mitigation: "Range-partition idempotency_keys and processed_events by created_at (daily or weekly) and drop expired partitions instantly with DROP TABLE (e.g., after 24–72 hours for HTTP keys, or topic retention + buffer for Kafka)."
+codeExample:
+  title: "Spring Boot 3 + Postgres — Atomic INSERT ON CONFLICT Idempotency Service"
+  language: "java"
+  summary: "Claims an IN_PROGRESS key row atomically with Postgres ON CONFLICT DO NOTHING, validates SHA-256 request fingerprints (422), blocks concurrent duplicates (409), and replays cached 200 responses."
+  code: |
+    package com.archbook.payments;
+
+    import java.nio.charset.StandardCharsets;
+    import java.security.MessageDigest;
+    import java.time.Instant;
+    import java.util.HexFormat;
+    import java.util.Optional;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.jdbc.core.JdbcTemplate;
+    import org.springframework.stereotype.Service;
+    import org.springframework.transaction.support.TransactionTemplate;
+    import org.springframework.web.server.ResponseStatusException;
+
+    @Service
+    public class IdempotentPaymentService {
+
+        private final JdbcTemplate jdbc;
+        private final TransactionTemplate tx;
+        private final CardAcquirerClient acquirer;
+
+        public IdempotentPaymentService(
+            JdbcTemplate jdbc,
+            TransactionTemplate tx,
+            CardAcquirerClient acquirer
+        ) {
+            this.jdbc = jdbc;
+            this.tx = tx;
+            this.acquirer = acquirer;
+        }
+
+        public ResponseEntity<String> charge(
+            String clientId,
+            String idempotencyKey,
+            String canonicalPayloadJson
+        ) {
+            String requestHash = sha256Hex(canonicalPayloadJson);
+
+            // Phase 1 (short DB tx): atomically claim IN_PROGRESS before any external call
+            Optional<IdempotencyRecord> existing = tx.execute(status -> {
+                int inserted = jdbc.update("""
+                    INSERT INTO idempotency_keys
+                        (client_id, idem_key, request_hash, state, locked_until)
+                    VALUES (?, ?, ?, 'IN_PROGRESS', NOW() + INTERVAL '60 seconds')
+                    ON CONFLICT (client_id, idem_key) DO NOTHING
+                    """, clientId, idempotencyKey, requestHash);
+
+                if (inserted == 1) {
+                    return Optional.empty(); // This thread owns the lock
+                }
+
+                // Key already exists — inspect state & fingerprint
+                return Optional.ofNullable(jdbc.queryForObject("""
+                    SELECT request_hash, state, http_status, response_body, locked_until
+                    FROM idempotency_keys
+                    WHERE client_id = ? AND idem_key = ?
+                    """, (rs, i) -> new IdempotencyRecord(
+                        rs.getString("request_hash"),
+                        rs.getString("state"),
+                        rs.getInt("http_status"),
+                        rs.getString("response_body"),
+                        rs.getTimestamp("locked_until").toInstant()
+                    ), clientId, idempotencyKey));
+            });
+
+            if (existing != null && existing.isPresent()) {
+                IdempotencyRecord rec = existing.get();
+                // Guard against buggy client reusing a key with different amount/params
+                if (!rec.requestHash().equals(requestHash)) {
+                    throw new ResponseStatusException(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "Idempotency-Key reused with different request payload"
+                    );
+                }
+                if ("IN_PROGRESS".equals(rec.state()) && rec.lockedUntil().isAfter(Instant.now())) {
+                    return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .header("Retry-After", "2")
+                        .body("{\"error\":\"Request with this Idempotency-Key is already in flight\"}");
+                }
+                if ("COMPLETED".equals(rec.state())) {
+                    return ResponseEntity.status(rec.httpStatus())
+                        .header("Idempotency-Replayed", "true")
+                        .body(rec.responseBody());
+                }
+            }
+
+            // Phase 2 (outside DB tx): call external acquirer forwarding the same idempotencyKey
+            String receiptJson = acquirer.authorizeAndCapture(idempotencyKey, canonicalPayloadJson);
+
+            // Phase 3 (atomic DB tx): persist payment row + mark key COMPLETED together
+            tx.executeWithoutResult(status -> {
+                jdbc.update(
+                    "INSERT INTO payments (idem_key, payload_json) VALUES (?, ?::jsonb)",
+                    idempotencyKey, canonicalPayloadJson
+                );
+                jdbc.update("""
+                    UPDATE idempotency_keys
+                    SET state = 'COMPLETED', http_status = 200, response_body = ?, completed_at = NOW()
+                    WHERE client_id = ? AND idem_key = ?
+                    """, receiptJson, clientId, idempotencyKey);
+            });
+
+            return ResponseEntity.ok(receiptJson);
+        }
+
+        private static String sha256Hex(String input) {
+            try {
+                byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(input.getBytes(StandardCharsets.UTF_8));
+                return HexFormat.of().formatHex(digest);
+            } catch (Exception e) {
+                throw new IllegalStateException("SHA-256 unavailable", e);
+            }
+        }
+
+        record IdempotencyRecord(
+            String requestHash, String state, int httpStatus, String responseBody, Instant lockedUntil
+        ) {}
+    }
+quiz:
+  - id: "idem-q1"
+    question: "A payment service commits a $120 charge in Postgres and immediately writes the Idempotency-Key to a separate Redis cluster. What happens if the API pod crashes right between the Postgres COMMIT and the Redis SET?"
+    options:
+      - "Postgres automatically rolls back the committed transaction because Redis did not acknowledge."
+      - "The dual-write gap leaves Postgres committed while Redis has no record of the key — the client’s next retry misses Redis and charges the customer a second time."
+      - "Redis replays the transaction from the Postgres WAL automatically."
+      - "The client receives HTTP 422 Unprocessable Entity on the retry."
+    correctIndex: 1
+    explanation: "Postgres and Redis do not share a single atomic transaction. A crash between the two writes leaves business state committed without the key recorded, so retries double-charge. Store the UNIQUE key row inside the same Postgres transaction."
+  - id: "idem-q2"
+    question: "Two identical POST /payments retries carrying the same Idempotency-Key arrive 5 ms apart while Request 1 is awaiting a 400 ms Card Acquirer response. How should a production payment API handle Request 2?"
+    options:
+      - "Let Request 2 also call the Card Acquirer and deduplicate later in nightly batch reconciliation."
+      - "Return HTTP 200 OK with an empty JSON object immediately."
+      - "Silently delete Request 1’s key row and restart the payment."
+      - "Claim an IN_PROGRESS row via INSERT ... ON CONFLICT before calling the acquirer; Request 2 sees IN_PROGRESS and returns HTTP 409 Conflict with Retry-After."
+    correctIndex: 3
+    explanation: "External card charges cannot be rolled back by Postgres. Claiming a UNIQUE IN_PROGRESS row before calling external dependencies blocks concurrent duplicates immediately with 409 Conflict (Retry-After) until Request 1 transitions the row to COMPLETED."
+  - id: "idem-q3"
+    question: "A buggy mobile client accidentally reuses Idempotency-Key 9f3a from a completed $120 payment to submit a brand-new $500 payment. What should the server do?"
+    options:
+      - "Compare the stored SHA-256 payload fingerprint against the incoming request and reject the mismatch with HTTP 422 Unprocessable Entity."
+      - "Silently replay the cached $120 200 OK response so the client retry loop stops."
+      - "Overwrite the cached key with the $500 charge and return 201 Created."
+      - "Charge the difference ($380) automatically."
+    correctIndex: 0
+    explanation: "Silently replaying a $120 receipt for a $500 request hides severe client bugs. Both Stripe and the IETF Idempotency-Key draft require storing a request payload fingerprint and failing loudly with 422 on mismatch."
+  - id: "idem-q4"
+    question: "A Spring Kafka consumer processes PaymentSettled events and credits user balances in Postgres. After a consumer group rebalance, Kafka redelivers event evt_88. What guarantees the balance is credited only once?"
+    options:
+      - "Setting enable.auto.commit=true with a 100 ms interval."
+      - "Storing processed event IDs in an in-memory HashSet inside the Spring Boot JVM."
+      - "Running INSERT INTO processed_events(event_id) VALUES ('evt_88') ON CONFLICT DO NOTHING inside the exact same Postgres transaction as the balance update, skipping the credit if 0 rows were inserted."
+      - "Increasing the Kafka topic partition count from 6 to 12."
+    correctIndex: 2
+    explanation: "In-memory sets vanish on pod restart and auto-commit does not span Postgres. Inserting event_id into a PRIMARY KEY processed_events table inside the same local ACID transaction makes redelivered Kafka events clean, durable no-ops."
+interviewQuestions:
+  - prompt: "Where should the Idempotency-Key be generated — on the client or on the server — and how should its scope and TTL be designed?"
+    strongAnswerHint: "Always on the client (e.g., UUIDv4 minted once when the user initiates checkout, persisted across retries until terminal response), never on the server or inside a retry interceptor. Scope the UNIQUE constraint by (client_id / tenant_id, endpoint, idempotency_key) to prevent cross-tenant collisions, and retain keys for at least 24–72 hours (longer than max client retry windows) using time-partitioned tables for O(1) DROP TABLE cleanup."
+  - prompt: "Walk through what happens if a Payment API pod crashes after calling Stripe/the card acquirer (which succeeded) but before updating Postgres idempotency_keys from IN_PROGRESS to COMPLETED."
+    strongAnswerHint: "Two safeguards work together: (1) forward the exact same Idempotency-Key downstream to the card acquirer so a retry against the acquirer itself is safe and returns the original charge; (2) attach a locked_until lease (e.g., 60 s) to IN_PROGRESS rows so after crash recovery a subsequent retry or reconciliation worker can safely re-query/re-submit using that same downstream key and transition the local DB row to COMPLETED atomically."
+  - prompt: "Why should you NOT hold a PostgreSQL @Transactional database lock open across the entire 400 ms HTTP call to an external card acquirer?"
+    strongAnswerHint: "Holding a DB transaction open during external network I/O pins a HikariCP connection for 400 ms+ (quickly exhausting the pool under spikes), holds back MVCC autovacuum, and increases lock contention. Instead, use the 3-phase state-machine pattern: Phase 1 short TX inserts IN_PROGRESS and commits; Phase 2 calls the acquirer outside any DB TX; Phase 3 short TX persists the payment and flips the key to COMPLETED."
+furtherReading:
+  - title: "Stripe Engineering — Designing Robust and Predictable APIs with Idempotency"
+    url: "https://stripe.com/blog/idempotency"
+    note: "Classic production guide covering client-generated idempotency keys, atomic recovery points, request parameter validation, and safe retries."
+  - title: "Stripe API Docs — Idempotent Requests"
+    url: "https://docs.stripe.com/api/idempotent_requests"
+    note: "Concrete API contract reference for Idempotency-Key headers, 409 concurrent lock behavior, parameter mismatch errors, and 24-hour key pruning."
+  - title: "AWS Builders’ Library — Making Retries Safe with Idempotent APIs"
+    url: "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+    note: "Deep dive into client tokens, atomic storage, lease expiration, and end-to-end idempotency across distributed microservices."
+  - title: "IETF Draft — The Idempotency-Key HTTP Header Field"
+    url: "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"
+    note: "Standardization draft specifying Idempotency-Key header syntax, 409 Conflict for in-flight requests, and 422 Unprocessable Content for payload mismatches."
+---
+
+Networks drop responses, mobile users tap twice, and Kafka rebalances redeliver messages — atomic idempotency keys and deduplication tables turn inevitable retries from financial hazards into boring, deterministic replays.

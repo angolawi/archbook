@@ -1,0 +1,218 @@
+---
+slug: "kafka-internals"
+title: "Apache Kafka Internals"
+subtitle: "Partitions, ordering keys, consumer groups, rebalances, ISR replication, and offset commits."
+moduleId: "messaging"
+tradeoffs:
+  - approach: "acks=all + min.insync.replicas=2 (with RF=3)"
+    strengths: "Guarantees zero committed data loss (RPO = 0) across any single broker failure or reboot because every acknowledged batch is durably replicated to at least two in-sync replicas before the producer receives success."
+    weaknesses: "Adds follower replication RTT to producer write latency and rejects writes with NotEnoughReplicasException if two of three brokers go down simultaneously (favoring durability over write availability)."
+    bestFor: "Financial ledgers, payment events, order state transitions, and any domain fact where losing an acknowledged write is unacceptable."
+  - approach: "acks=1 (Leader-Only Acknowledgement)"
+    strengths: "Lower producer write latency and higher per-partition throughput because the leader replies as soon as it appends to its local log without waiting for follower fetches."
+    weaknesses: "Vulnerable to silent tail data loss (RPO > 0): if the leader crashes after ACKing a batch but before followers replicate it, the newly elected leader will never have those records."
+    bestFor: "High-volume telemetry, clickstreams, metrics, and non-critical analytics where occasional dropped tail records during a broker crash are acceptable."
+  - approach: "CooperativeStickyAssignor vs Eager Rebalance"
+    strengths: "CooperativeStickyAssignor performs incremental rebalances that revoke and reassign only the specific partitions that must move, eliminating stop-the-world pauses for unaffected partitions while preserving partition stickiness."
+    weaknesses: "Requires two quick rebalance rounds to revoke then assign moved partitions and cannot be mixed blindly with legacy RangeAssignor clients during upgrades without a two-step rolling migration."
+    bestFor: "All modern production Kafka consumer groups — especially large stateful or latency-sensitive fleets where rolling deploys or single-pod GC pauses must not stall healthy partitions."
+  - approach: "More Partitions vs Fewer Partitions"
+    strengths: "More partitions raise the maximum consumer parallelism ceiling inside a group, spread leader disk/NIC load across more brokers, and allow finer-grained horizontal autoscaling."
+    weaknesses: "Too many partitions inflate open file handles, page-cache fragmentation, end-to-end replication overhead, and rebalance/failover metadata work; resizing partitions later also changes murmur2(key) % N routing and temporarily breaks per-key ordering."
+    bestFor: "Sizing each topic upfront for 2–3× projected peak consumer pods (e.g. 12, 24, or 48 partitions) rather than 1 partition or thousands of idle partitions."
+failureModes:
+  - name: "Consumer Rebalance Loop From Slow poll() Exceeding max.poll.interval.ms"
+    symptom: "A consumer fetches 500 records in one poll() batch, hits a slow downstream HTTP call or long JVM GC pause, and takes longer than max.poll.interval.ms (default 5 min) before calling poll() again — the group coordinator evicts the pod, triggers a rebalance, and the next pod hits the same slow batch, creating an endless rebalance storm with soaring lag and duplicate processing."
+    mitigation: "Lower max.poll.records (e.g. 50–100) so every batch finishes well inside max.poll.interval.ms, enforce strict HTTP/DB timeouts on downstream calls, use CooperativeStickyAssignor, and tune session.timeout.ms / heartbeat.interval.ms appropriately."
+  - name: "Hot Partition Skew From Low-Cardinality Key"
+    symptom: "A producer keys order events by countryCode ('BR') or tenantType ('enterprise') instead of orderId — 80% of traffic hashes onto a single partition (P0), saturating one broker disk and one consumer pod at 100% CPU while sibling partitions and pods sit nearly idle."
+    mitigation: "Key records by high-cardinality entity identifiers (orderId, customerId, accountId) that match your true ordering boundary; for extreme whale keys, add a bounded salting suffix or split mega-tenants onto dedicated topics."
+  - name: "Silent Data Loss With enable.auto.commit=true"
+    symptom: "The Kafka client automatically commits fetched offsets every 5 seconds in the background; a pod crashes 1 second after auto-commit while the batch is still in flight before writing to PostgreSQL — on restart, the group resumes past those offsets and the unprocessed orders vanish forever."
+    mitigation: "Set enable.auto.commit=false and configure Spring Kafka AckMode.MANUAL_IMMEDIATE (or RECORD/BATCH after listener return) so offsets are committed to __consumer_offsets ONLY after the database transaction succeeds, paired with an idempotent consumer."
+  - name: "Unclean Leader Election Truncating Committed Offsets"
+    symptom: "All ISR replicas for Partition P0 fail simultaneously and unclean.leader.election.enable=true promotes an out-of-sync lagging follower as leader — committed records written after that follower's high watermark are permanently truncated, and consumers with higher offsets silently diverge or miss events."
+    mitigation: "Keep unclean.leader.election.enable=false (the modern Kafka default), run replication.factor=3 across three availability zones with min.insync.replicas=2, and alert immediately on UnderReplicatedPartitions > 0."
+codeExample:
+  title: "Spring Boot 3 + Spring Kafka (Java 21) — Idempotent acks=all Producer & Cooperative Manual-ACK Consumer"
+  language: "java"
+  summary: "Production-grade Spring Kafka configuration pairing an idempotent acks=all producer keyed by orderId with a CooperativeStickyAssignor consumer using AckMode.MANUAL_IMMEDIATE to commit offsets only after durable persistence."
+  code: |
+    package com.archbook.kafka;
+
+    import java.util.HashMap;
+    import java.util.Map;
+    import org.apache.kafka.clients.consumer.ConsumerConfig;
+    import org.apache.kafka.clients.consumer.ConsumerRecord;
+    import org.apache.kafka.clients.consumer.CooperativeStickyAssignor;
+    import org.apache.kafka.clients.producer.ProducerConfig;
+    import org.springframework.beans.factory.annotation.Value;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.context.annotation.Configuration;
+    import org.springframework.kafka.annotation.KafkaListener;
+    import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+    import org.springframework.kafka.core.ConsumerFactory;
+    import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
+    import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+    import org.springframework.kafka.core.KafkaTemplate;
+    import org.springframework.kafka.core.ProducerFactory;
+    import org.springframework.kafka.listener.ContainerProperties;
+    import org.springframework.kafka.support.Acknowledgment;
+    import org.springframework.stereotype.Component;
+    import org.springframework.stereotype.Service;
+
+    record OrderEvent(String orderId, String status, long amountCents) {}
+
+    interface OrderProjectionStore {
+        void upsertIdempotently(OrderEvent event, int partition, long offset);
+    }
+
+    @Configuration
+    public class KafkaProductionConfig {
+
+        @Value("${spring.kafka.bootstrap-servers}")
+        private String bootstrapServers;
+
+        @Bean
+        public ProducerFactory<String, OrderEvent> orderProducerFactory() {
+            Map<String, Object> props = new HashMap<>();
+            props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+            // Golden durability pair (topic has RF=3 and min.insync.replicas=2)
+            props.put(ProducerConfig.ACKS_CONFIG, "all");
+            props.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
+            props.put(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, 5);
+            props.put(ProducerConfig.RETRIES_CONFIG, Integer.MAX_VALUE);
+            props.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, 120_000);
+            return new DefaultKafkaProducerFactory<>(props);
+        }
+
+        @Bean
+        public KafkaTemplate<String, OrderEvent> kafkaTemplate(
+            ProducerFactory<String, OrderEvent> factory
+        ) {
+            return new KafkaTemplate<>(factory);
+        }
+
+        @Bean
+        public ConsumerFactory<String, OrderEvent> orderConsumerFactory() {
+            Map<String, Object> props = new HashMap<>();
+            props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+            props.put(ConsumerConfig.GROUP_ID_CONFIG, "billing-svc");
+            // Never auto-commit before DB persistence succeeds
+            props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+            // Incremental rebalance: no stop-the-world pause on unaffected partitions
+            props.put(
+                ConsumerConfig.PARTITION_ASSIGNMENT_STRATEGY_CONFIG,
+                CooperativeStickyAssignor.class.getName()
+            );
+            // Bound batch size so processing finishes well inside max.poll.interval.ms
+            props.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 50);
+            props.put(ConsumerConfig.MAX_POLL_INTERVAL_MS_CONFIG, 300_000);
+            return new DefaultKafkaConsumerFactory<>(props);
+        }
+
+        @Bean
+        public ConcurrentKafkaListenerContainerFactory<String, OrderEvent> kafkaListenerContainerFactory(
+            ConsumerFactory<String, OrderEvent> consumerFactory
+        ) {
+            var factory = new ConcurrentKafkaListenerContainerFactory<String, OrderEvent>();
+            factory.setConsumerFactory(consumerFactory);
+            factory.setConcurrency(3); // Match topic partition count (3 partitions = 3 threads/pods)
+            factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
+            return factory;
+        }
+    }
+
+    @Service
+    public class OrderEventProducer {
+
+        private final KafkaTemplate<String, OrderEvent> kafkaTemplate;
+
+        public OrderEventProducer(KafkaTemplate<String, OrderEvent> kafkaTemplate) {
+            this.kafkaTemplate = kafkaTemplate;
+        }
+
+        public void publish(OrderEvent event) {
+            // Key = orderId -> murmur2(orderId) % partitions preserves strict per-order FIFO
+            kafkaTemplate.send("orders.events.v1", event.orderId(), event);
+        }
+    }
+
+    @Component
+    public class BillingOrderConsumer {
+
+        private final OrderProjectionStore store;
+
+        public BillingOrderConsumer(OrderProjectionStore store) {
+            this.store = store;
+        }
+
+        @KafkaListener(
+            topics = "orders.events.v1",
+            groupId = "billing-svc",
+            containerFactory = "kafkaListenerContainerFactory"
+        )
+        public void onOrderEvent(ConsumerRecord<String, OrderEvent> record, Acknowledgment ack) {
+            // 1. Persist idempotently in Postgres BEFORE committing the Kafka offset
+            store.upsertIdempotently(record.value(), record.partition(), record.offset());
+            // 2. Commit offset + 1 to __consumer_offsets only after DB commit succeeds
+            ack.acknowledge();
+        }
+    }
+quiz:
+  - id: "kfk-q1"
+    question: "OrderCreated and OrderCancelled for Order #42 are published to a 3-partition Kafka topic with key = null, and the consumer receives OrderCancelled before OrderCreated. How do you guarantee strict FIFO order for every order without dropping to 1 partition?"
+    options:
+      - "Set enable.auto.commit=true so the broker reorders records across partitions automatically."
+      - "Increase replication.factor to 3 so all partitions merge into one global sequence."
+      - "Set the producer record key to orderId so murmur2(orderId) % partitions always routes every event for Order #42 to the exact same partition."
+      - "Scale the consumer group to 6 pods so each pod sorts events globally in memory."
+    correctIndex: 2
+    explanation: "Kafka guarantees strict FIFO ordering only within a single partition. Using a high-cardinality entity key like orderId pins all events for that order to the same partition while distributing different orders across all partitions."
+  - id: "kfk-q2"
+    question: "Your orders topic has 3 partitions and billing-svc autoscales from 3 to 5 pods inside the same consumer group (group.id = billing-svc). What happens to Pods C4 and C5?"
+    options:
+      - "Pods C4 and C5 stay completely idle with 0 assigned partitions because at most one consumer per group can own any given partition."
+      - "Kafka automatically splits the 3 partitions into 5 partitions on the fly so every pod gets work."
+      - "Pods C4 and C5 share P0 and P1 concurrently with C1 and C2 to double read throughput."
+      - "Kafka disconnects C1 and C2 and gives all 3 partitions exclusively to C4 and C5."
+    correctIndex: 0
+    explanation: "Within a single consumer group, each partition can be assigned to at most one consumer instance at a time to preserve per-partition ordering. Partition count is therefore the hard ceiling on active consumer parallelism inside a group."
+  - id: "kfk-q3"
+    question: "Which broker and producer configuration guarantees zero lost committed writes (RPO = 0) when Broker 1 crashes suddenly in a 3-broker cluster?"
+    options:
+      - "replication.factor=3, min.insync.replicas=1, and acks=1."
+      - "replication.factor=3, min.insync.replicas=2, acks=all, and unclean.leader.election.enable=false."
+      - "replication.factor=1, acks=all, and enable.auto.commit=true."
+      - "replication.factor=3, min.insync.replicas=2, and acks=0."
+    correctIndex: 1
+    explanation: "With RF=3, min.insync.replicas=2, and acks=all, the leader waits until at least one ISR follower persists the batch before ACKing the producer. Disabling unclean leader election ensures only an in-sync replica containing every committed offset can become the new leader."
+  - id: "kfk-q4"
+    question: "Why should production Kafka consumers prefer CooperativeStickyAssignor and enable.auto.commit=false (manual commit after DB write) over legacy eager rebalancing and auto-commit?"
+    options:
+      - "Because CooperativeStickyAssignor removes the need for partitions and auto-commit=false disables disk writes on brokers."
+      - "Because auto-commit=false turns Kafka into a strict exactly-once synchronous RPC call with zero retries."
+      - "Because CooperativeStickyAssignor lets multiple pods in the same group read the same partition simultaneously."
+      - "Because CooperativeStickyAssignor avoids stop-the-world pauses on unaffected partitions during rebalances, and manual commit after DB persistence prevents silent data loss if a pod crashes mid-batch."
+    correctIndex: 3
+    explanation: "Eager rebalancing revokes every partition across the entire group on any membership change, causing lag spikes. CooperativeStickyAssignor moves only the affected partitions, while manual commits after durable writes prevent auto-commit from advancing offsets for records that never finished processing."
+interviewQuestions:
+  - prompt: "How does Kafka achieve hundreds of thousands of messages per second on commodity spinning or SSD disks, and what happens when you scale consumer pods past the topic's partition count?"
+    strongAnswerHint: "Explain sequential append-only log segments, OS page-cache caching of hot reads, batching/compression, and zero-copy sendfile() transfers directly from page cache to the NIC socket without copying through JVM heap. For scaling, explain that a partition is owned by at most one consumer per group, so pods beyond partition count sit idle as hot standbys — and increasing partitions later remaps murmur2(key) % N, temporarily breaking per-key ordering."
+  - prompt: "Walk through what happens during a broker crash when a topic has RF=3, min.insync.replicas=2, and a producer sends with acks=1 versus acks=all."
+    strongAnswerHint: "With acks=1, the leader ACKs as soon as it appends locally; if it crashes before followers fetch that tail batch, an ISR follower becomes leader without those records — causing silent data loss (RPO > 0). With acks=all and min.insync.replicas=2 (plus unclean.leader.election.enable=false), the leader waits for at least one ISR follower before ACKing, so every committed record survives on the remaining ISR and failover yields RPO = 0. Also mention that if 2 brokers die (ISR drops to 1 < minISR), acks=all rejects writes with NotEnoughReplicasException."
+  - prompt: "A billing consumer group enters an infinite rebalance loop during peak traffic, causing lag to explode. How do you diagnose and fix it?"
+    strongAnswerHint: "Check coordinator logs for member evictions caused by poll() intervals exceeding max.poll.interval.ms (slow downstream calls, huge max.poll.records batches, or long JVM GC pauses). Fix by lowering max.poll.records, tightening downstream timeouts / moving slow side effects off the poll thread, switching to CooperativeStickyAssignor to stop global revocations, and ensuring idempotent manual commits so redelivered records don't corrupt state."
+furtherReading:
+  - title: "Apache Kafka Documentation — Design & Implementation"
+    url: "https://kafka.apache.org/documentation/#design"
+    note: "Canonical engineering reference explaining Kafka's append-only log segments, OS page cache, zero-copy sendfile(), replication ISR protocol, and delivery semantics."
+  - title: "Spring for Apache Kafka — Receiving Messages & AckMode Reference"
+    url: "https://docs.spring.io/spring-kafka/reference/kafka/receiving-messages.html"
+    note: "Official Spring Kafka guide detailing @KafkaListener concurrency, manual offset commit modes (MANUAL_IMMEDIATE), and rebalance listeners."
+  - title: "Apache Kafka Documentation — KRaft (Kafka Raft Metadata Mode)"
+    url: "https://kafka.apache.org/documentation/#kraft"
+    note: "Official architecture docs on how KRaft replaces ZooKeeper with an internal Raft quorum and __cluster_metadata log for faster controller failover and partition scalability."
+---
+
+Kafka scales event streams horizontally through partitioned append-only logs, preserves per-entity FIFO ordering via deterministic key hashing, and achieves RPO = 0 durability by pairing `RF=3`, `min.insync.replicas=2`, `acks=all`, cooperative rebalancing, and manual offset commits.

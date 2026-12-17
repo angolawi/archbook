@@ -1,0 +1,162 @@
+---
+slug: "caching"
+title: "Caching & Redis Patterns"
+subtitle: "Cache-aside, hit-rate math, invalidation, eviction, stampede protection, and Bloom filters."
+moduleId: "data-storage"
+tradeoffs:
+  - approach: "Cache-Aside (Lazy Loading)"
+    strengths: "Only caches keys actually read; app degrades cleanly to Postgres if Redis restarts."
+    weaknesses: "First read pays a miss penalty; brief window of staleness until invalidation or TTL."
+    bestFor: "General-purpose read-heavy APIs, product catalogs, user profiles in Spring Boot + Redis."
+  - approach: "Write-Through"
+    strengths: "Cache stays warm and consistent on every write with zero cold-read miss after updates."
+    weaknesses: "Adds Redis RTT to every write; wastes memory caching rows that are rarely read."
+    bestFor: "Read-after-write workflows where newly written entities are immediately queried heavily."
+  - approach: "Write-Behind (Write-Back)"
+    strengths: "Ultra-fast writes batched asynchronously to the database; smooths bursty write spikes."
+    weaknesses: "Risk of data loss if the cache node crashes before flushing; complex ordering/recovery."
+    bestFor: "High-volume counters, analytics, view counts, or leaderboards — never financial ledgers."
+  - approach: "Local JVM (Caffeine) + Distributed (Redis) Two-Tier"
+    strengths: "Sub-microsecond L1 hits eliminate Redis network hops for ultra-hot configuration or flags."
+    weaknesses: "Cross-instance invalidation requires Redis Pub/Sub or very short L1 TTLs (e.g. 10–30 s)."
+    bestFor: "High-QPS read endpoints where a few hot keys would otherwise saturate Redis single-thread CPU."
+failureModes:
+  - name: "Cache Avalanche (Synchronized Expiry)"
+    symptom: "A nightly batch job loads 100k keys with the exact same 1-hour TTL; an hour later they all expire simultaneously and collapse Postgres."
+    mitigation: "Add random jitter (±10–20%) to every TTL and stagger cache warm-up jobs."
+  - name: "Hot Key Saturation on a Single Redis Shard"
+    symptom: "A viral flash-sale SKU hashes to one Redis Cluster slot, pegging one shard's single event-loop thread to 100% CPU while other shards idle."
+    mitigation: "Place a short-TTL Caffeine L1 cache in front of Redis, or replicate/split the hot key across suffixed copies (key#0..key#N)."
+  - name: "Big Key Blocking the Event Loop"
+    symptom: "Deleting or serializing a 20 MB Redis hash stalls all other commands on that single-threaded Redis instance for tens of milliseconds."
+    mitigation: "Keep values small (<100 KB), use UNLINK (async free) instead of DEL for large structures, and paginate collections."
+  - name: "Cache-Aside Race Condition on Concurrent Read/Write"
+    symptom: "Reader A misses and reads old value V1, Writer B commits V2 and deletes cache, then Reader A writes stale V1 back into Redis."
+    mitigation: "Use short TTLs as a bounded safety net, versioned/monotonic keys, or delayed double-delete / CDC-driven invalidation for strict domains."
+codeExample:
+  title: "Spring Boot 3 + Redis — Jittered TTL, @CacheEvict & Single-Flight Stampede Guard"
+  language: "java"
+  summary: "Combines Spring Cache with per-key single-flight coalescing (sync = true) and randomized TTL jitter to prevent synchronized stampedes."
+  code: |
+    package com.archbook.catalog.infra;
+
+    import java.time.Duration;
+    import java.util.concurrent.ThreadLocalRandom;
+    import org.springframework.cache.annotation.CacheEvict;
+    import org.springframework.cache.annotation.Cacheable;
+    import org.springframework.data.redis.cache.RedisCacheConfiguration;
+    import org.springframework.data.redis.cache.RedisCacheManager;
+    import org.springframework.data.redis.connection.RedisConnectionFactory;
+    import org.springframework.stereotype.Service;
+    import org.springframework.transaction.annotation.Transactional;
+
+    @Service
+    public class ProductCatalogService {
+
+        private final ProductRepository products;
+
+        public ProductCatalogService(ProductRepository products) {
+            this.products = products;
+        }
+
+        // sync = true enables per-JVM single-flight locking on cache misses so
+        // concurrent threads requesting the same SKU coalesce onto one DB query.
+        @Cacheable(cacheNames = "product:v1", key = "#sku", sync = true)
+        public ProductDto getBySku(String sku) {
+            return products.findBySku(sku)
+                .map(ProductDto::from)
+                .orElse(ProductDto.NOT_FOUND_SENTINEL); // Short-TTL negative cache
+        }
+
+        // Evict only after the DB transaction commits (via TransactionAwareCacheDecorator
+        // or @TransactionalEventListener) to avoid racing readers seeing old DB rows.
+        @Transactional
+        @CacheEvict(cacheNames = "product:v1", key = "#cmd.sku()")
+        public void updatePrice(UpdatePriceCommand cmd) {
+            products.updatePrice(cmd.sku(), cmd.newPriceCents());
+        }
+
+        public static RedisCacheManager buildJitteredCacheManager(RedisConnectionFactory cf) {
+            RedisCacheConfiguration base = RedisCacheConfiguration.defaultCacheConfig()
+                .entryTtl(key -> {
+                    // Base 5 minutes + random 0..60s jitter breaks cache avalanches
+                    long jitterSec = ThreadLocalRandom.current().nextLong(0, 61);
+                    return Duration.ofSeconds(300 + jitterSec);
+                })
+                .disableCachingNullValues();
+
+            return RedisCacheManager.builder(cf)
+                .cacheDefaults(base)
+                .transactionAware() // Delay @CacheEvict until DB commit succeeds
+                .build();
+        }
+    }
+quiz:
+  - id: "cache-q1"
+    question: "Your Redis cache has an 80% hit rate and Postgres sits at 24% CPU. After tuning key design and memory, hit rate rises to 95%. Roughly how much does database read load drop?"
+    options:
+      - "By 75% (miss rate drops from 20% to 5%, so four times fewer reads reach Postgres)."
+      - "By 15% (95% minus 80%)."
+      - "By 50% (hit rate doubles DB capacity)."
+      - "Database load stays unchanged because writes still go to Postgres."
+    correctIndex: 0
+    explanation: "Database read volume is proportional to the miss rate (1 - hitRate). Moving from 20% misses to 5% misses eliminates 75% of database reads."
+  - id: "cache-q2"
+    question: "A viral product page key expires in Redis during a flash sale. Within 50 ms, 600 incoming requests miss Redis and execute the exact same expensive Postgres query, causing a brief outage. What is this failure mode and its standard fix?"
+    options:
+      - "Cache stampede (thundering herd) — fix with per-key single-flight/mutex refill, TTL jitter, or probabilistic early refresh."
+      - "Cache penetration — fix by disabling TTLs on all Redis keys."
+      - "Write skew — fix by changing Postgres isolation to Read Uncommitted."
+      - "Split brain — fix by switching Redis eviction from LRU to random."
+    correctIndex: 0
+    explanation: "A cache stampede happens when many concurrent requests miss a newly expired hot key simultaneously. Single-flight coalescing lets one request refill the cache while others wait briefly or read a stale copy."
+  - id: "cache-q3"
+    question: "Why is deleting a cache key (DEL) after a database commit usually safer than overwriting the key (SET) in a cache-aside architecture?"
+    options:
+      - "Concurrent writes can finish DB commits and Redis SETs in opposite orders, leaving the older value stuck in Redis; deleting forces a clean reload on next read."
+      - "Redis does not support overwriting an existing string key."
+      - "DEL automatically updates every client's local browser cache."
+      - "SET commands ignore configured TTLs in Redis."
+    correctIndex: 0
+    explanation: "If Request A writes V1 and Request B writes V2 to Postgres, network reordering can cause A's Redis SET(V1) to land after B's SET(V2). Deleting the key avoids persisting stale overwrites."
+  - id: "cache-q4"
+    question: "An attacker sends 5,000 req/s for random nonexistent user IDs. Redis memory is only 30% full, yet Postgres CPU spikes to 90%. Which defense directly blocks this pattern?"
+    options:
+      - "Place a Bloom filter ahead of Postgres (and/or short-TTL negative caching for missing keys)."
+      - "Increase Redis maxmemory from 8 GB to 64 GB."
+      - "Switch Redis eviction policy from allkeys-lru to allkeys-lfu."
+      - "Add more Spring Boot pods behind the load balancer."
+    correctIndex: 0
+    explanation: "Nonexistent keys never populate a standard cache, causing cache penetration directly into Postgres. A Bloom filter rejects impossible IDs in O(k) memory lookups with zero false negatives, and short-TTL negative caching absorbs rare false positives."
+  - id: "cache-q5"
+    question: "Why should Spring Boot's RedisCacheManager use .transactionAware() when pairing @Transactional with @CacheEvict?"
+    options:
+      - "So the cache eviction runs only after the database transaction commits — preventing a concurrent reader from re-caching the uncommitted old row (or evicting on rollback)."
+      - "So Redis participates in a two-phase XA distributed transaction with Postgres."
+      - "So @Cacheable skips Redis whenever a transaction is active."
+      - "So Postgres automatically replicates its WAL directly into Redis."
+    correctIndex: 0
+    explanation: "Without transaction awareness, @CacheEvict executes before the SQL transaction commits, allowing another thread to read the old committed value and refill Redis with stale data right before commit completes."
+interviewQuestions:
+  - prompt: "A single viral key receives 120,000 reads/sec and saturates one Redis Cluster shard. How do you scale reads for that key without overloading Redis?"
+    strongAnswerHint: "Layer a short-TTL in-process L1 cache (e.g., Caffeine 5–15s) inside each Spring Boot pod, or replicate/salt the hot key across N shards (key:0..key:N-1) and read randomly from one copy."
+  - prompt: "How would you keep a Redis read cache consistent with Postgres when multiple services write to the same tables?"
+    strongAnswerHint: "Instead of relying on every service to remember @CacheEvict, stream Postgres WAL changes via Debezium CDC → Kafka → dedicated cache invalidator worker, plus keep a bounded TTL safety net."
+  - prompt: "When should you NOT cache something?"
+    strongAnswerHint: "Avoid caching strictly linearizable state (account balances before debit), high-churn write-heavy records with low reuse, or unbounded personalized payloads with near-zero hit rates."
+furtherReading:
+  - title: "Redis Docs — Key Eviction Policies"
+    url: "https://redis.io/docs/latest/develop/reference/eviction/"
+    note: "Detailed breakdown of allkeys-lru, allkeys-lfu, volatile-ttl, and approximated LRU/LFU internals."
+  - title: "Redis Docs — Bloom Filters"
+    url: "https://redis.io/docs/latest/develop/data-types/probabilistic/bloom-filter/"
+    note: "How probabilistic Bloom filters block cache penetration with tiny memory footprints."
+  - title: "Spring Framework Reference — Cache Abstraction"
+    url: "https://docs.spring.io/spring-framework/reference/integration/cache.html"
+    note: "Official docs covering @Cacheable(sync = true), @CacheEvict, and transaction-aware cache managers."
+  - title: "AWS — Caching Best Practices"
+    url: "https://aws.amazon.com/caching/best-practices/"
+    note: "Practical guide to cache-aside, write-through, TTL jitter, invalidation, and stampede mitigation."
+---
+
+Caching is one of the highest-leverage latency and cost multipliers in backend engineering — and one of the easiest places to introduce subtle staleness, stampedes, and hot-shard outages when tuned naively.

@@ -1,0 +1,115 @@
+---
+slug: "latency-throughput"
+title: "Latency, Throughput & Percentiles"
+subtitle: "Why averages lie, how queuing bends tail latency, and Little’s Law in practice."
+moduleId: "foundations"
+tradeoffs:
+  - approach: "Low Latency vs High Throughput (Batching)"
+    strengths: "Batching Kafka messages or DB inserts multiplies throughput dramatically."
+    weaknesses: "Waiting for a batch window (e.g., linger.ms=20) directly adds latency to individual requests."
+    bestFor: "Batch async pipelines and analytics; keep interactive user-facing endpoints unbatched."
+  - approach: "Hedged Requests vs Single Call"
+    strengths: "Cuts p99 tail latency sharply when single replicas pause for GC or disk compaction."
+    weaknesses: "Adds ~5% extra load (or dangerous amplification during overload if not capped by a retry budget)."
+    bestFor: "Idempotent read fan-out behind distributed caches, search shards, or read replicas."
+  - approach: "Histogram Buckets vs Pre-Computed Local Percentiles"
+    strengths: "Histogram buckets aggregate accurately across hundreds of pods in Prometheus."
+    weaknesses: "Slightly higher metric cardinality if bucket counts are left unbounded."
+    bestFor: "Always use SLO-aligned histogram buckets in Micrometer/OpenTelemetry."
+failureModes:
+  - name: "Queuing Collapse Above 85% Utilization"
+    symptom: "A 10% traffic bump causes p99 latency to jump 10× and Tomcat queues to back up."
+    mitigation: "Autoscale around 60–70% CPU/concurrency headroom and shed excess load cleanly with HTTP 503/429."
+  - name: "Thread-Pool Starvation via Little’s Law"
+    symptom: "Downstream partner slows from 50 ms to 2 s; in-flight concurrency multiplies 40× and saturates all Spring Boot threads."
+    mitigation: "Set aggressive connect/read timeouts, isolate slow partners in dedicated bulkheads, and use Java 21 virtual threads carefully with bounded downstream pools."
+  - name: "Averaging Percentiles Across Pods"
+    symptom: "One broken pod serves 3-second p99 responses, yet a dashboard showing avg(p99) across 20 pods looks green."
+    mitigation: "Export Micrometer histogram buckets and compute histogram_quantile(0.99, sum by (le) (rate(...))) in Prometheus."
+codeExample:
+  title: "Spring Boot 3 + Micrometer — SLO Histogram Buckets & Bounded Timeout"
+  language: "java"
+  summary: "Configures Prometheus-aggregatable latency histograms and strict per-call timeouts in Spring Boot 3."
+  code: |
+    // application.yml
+    // management:
+    //   metrics:
+    //     distribution:
+    //       percentiles-histogram:
+    //         http.server.requests: true
+    //       slo:
+    //         http.server.requests: 50ms, 100ms, 250ms, 500ms, 1s
+
+    package com.archbook.orders.metrics;
+
+    import io.micrometer.core.instrument.MeterRegistry;
+    import io.micrometer.core.instrument.Timer;
+    import java.time.Duration;
+    import java.util.function.Supplier;
+    import org.springframework.stereotype.Component;
+
+    @Component
+    public class LatencyBudgetTracker {
+
+        private final Timer checkoutTimer;
+
+        public LatencyBudgetTracker(MeterRegistry registry) {
+            this.checkoutTimer = Timer.builder("checkout.critical.path")
+                .description("End-to-end synchronous checkout latency")
+                .publishPercentileHistogram()
+                .serviceLevelObjectives(
+                    Duration.ofMillis(50),
+                    Duration.ofMillis(150),
+                    Duration.ofMillis(400),
+                    Duration.ofSeconds(1)
+                )
+                .register(registry);
+        }
+
+        public <T> T record(Supplier<T> work) {
+            return checkoutTimer.record(work);
+        }
+    }
+quiz:
+  - id: "lt-q1"
+    question: "A checkout endpoint makes 15 parallel calls to downstream microservices. Each downstream service has a 1% chance of taking >500 ms. Roughly what percentage of checkout requests will take >500 ms?"
+    options:
+      - "About 14% (1 − 0.99^15 ≈ 0.14)."
+      - "Still 1%, because the calls run in parallel."
+      - "0.07% (1% divided by 15)."
+      - "100%, because parallel calls always serialize."
+    correctIndex: 0
+    explanation: "Because the gateway must wait for the slowest of the 15 calls, the probability that ALL 15 stay fast is 0.99^15 ≈ 86%, meaning ~14% hit a slow tail."
+  - id: "lt-q2"
+    question: "Using Little’s Law (L = λ × W), a Spring Boot service handles 1,000 req/s at an average latency of 200 ms. How many requests are in flight simultaneously?"
+    options:
+      - "200 concurrent requests (1,000 × 0.2 s)."
+      - "50 concurrent requests."
+      - "5,000 concurrent requests."
+      - "1,200 concurrent requests."
+    correctIndex: 0
+    explanation: "L = λ × W = 1,000 req/s × 0.2 s = 200 concurrent in-flight requests. If latency doubles to 400 ms at the same arrival rate, concurrency immediately doubles to 400."
+  - id: "lt-q3"
+    question: "Why should you export histogram buckets instead of computing local p99 on each Spring Boot pod and averaging them in Grafana?"
+    options:
+      - "Percentiles are not mathematically additive — averaging local p99s hides outliers on individual pods, whereas histogram buckets can be summed before computing global p99."
+      - "Micrometer cannot calculate local timers on Java 21."
+      - "Histograms require zero memory on the client."
+      - "Prometheus rejects gauge metrics named p99."
+    correctIndex: 0
+    explanation: "You cannot average percentiles accurately across instances. Aggregating fixed histogram buckets across all pods gives the true cluster-wide p95/p99."
+interviewQuestions:
+  - prompt: "Explain Jeff Dean’s 'The Tail at Scale' — how do large distributed systems keep p99 low across hundreds of leaf nodes?"
+    strongAnswerHint: "Cover hedged requests (delayed backup read after p95), tied requests (cancel losing replica), micro-partitioning to spread hot keys, and isolating background maintenance (GC/compaction) from serving traffic."
+  - prompt: "Your service has p50 = 20 ms and p99 = 3 s, with CPU at only 30%. Where do you look first?"
+    strongAnswerHint: "Low CPU + high p99 points to blocking/waiting rather than compute: HikariCP connection pool exhaustion, JVM stop-the-world GC pauses, lock contention on hot DB rows, or un-timed-out downstream calls."
+furtherReading:
+  - title: "Google Research — The Tail at Scale (Jeff Dean & Luiz André Barroso)"
+    url: "https://research.google/pubs/the-tail-at-scale/"
+    note: "The seminal paper on fan-out tail amplification, hedged requests, and latency-tolerant architectures."
+  - title: "Micrometer Docs — Timers & Percentile Histograms"
+    url: "https://docs.micrometer.io/micrometer/reference/concepts/timers.html"
+    note: "Official guide to SLO histogram buckets and why client-side percentiles should not be aggregated across pods."
+---
+
+Understanding percentiles, queuing non-linearity, Little’s Law, and fan-out tail amplification separates engineers who tune averages from engineers who build reliably fast distributed systems.
