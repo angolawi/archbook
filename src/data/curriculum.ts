@@ -50,8 +50,16 @@ export const MODULES: ModuleMeta[] = [
     description: 'B-Trees vs LSM, transactions and isolation, replication, sharding, consistent hashing, and Redis caching.'
   },
   {
-    id: 'distributed-systems',
+    id: 'databases-analytics',
     number: '04',
+    title: 'Databases & Data Architectures',
+    shortTitle: 'Databases',
+    color: '#5b7cfa',
+    description: 'ER/EER modeling, normalization (1NF–5NF), deep-dive SQL, dimensional DW/OLAP, Data Lake & Lakehouse, ETL/ELT, Lambda, Kappa, and Medallion.'
+  },
+  {
+    id: 'distributed-systems',
+    number: '05',
     title: 'Distributed Systems',
     shortTitle: 'Distributed',
     color: '#d97736',
@@ -59,7 +67,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     id: 'messaging',
-    number: '05',
+    number: '06',
     title: 'Messaging & Events',
     shortTitle: 'Messaging',
     color: '#2d88cc',
@@ -67,7 +75,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     id: 'resilience',
-    number: '06',
+    number: '07',
     title: 'Resilience & Operations',
     shortTitle: 'Resilience',
     color: '#259485',
@@ -75,7 +83,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     id: 'security',
-    number: '07',
+    number: '08',
     title: 'Security',
     shortTitle: 'Security',
     color: '#c94c76',
@@ -83,7 +91,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     id: 'case-studies',
-    number: '08',
+    number: '09',
     title: 'Case Studies',
     shortTitle: 'Case Studies',
     color: '#637187',
@@ -303,7 +311,128 @@ export const LESSONS: LessonMeta[] = [
     tags: ['redis', 'caching', 'stampede', 'bloom-filter']
   },
 
-  // 04. Distributed Systems
+  // 04. Databases & Data Architectures
+  {
+    slug: 'relational-modeling-er',
+    moduleId: 'databases-analytics',
+    order: 1,
+    title: 'Relational Model & ER/EER Modeling',
+    subtitle: 'ANSI/SPARC three-schema levels, entities, attributes, cardinalities, EER specialization, keys, ER-to-relational mapping, and integrity rules.',
+    duration: '15 min',
+    difficulty: 'Intermediate',
+    stepCount: 11,
+    status: 'published',
+    objectives: [
+      'Distinguish strong vs weak entities, attribute kinds, cardinality, and participation',
+      'Apply ER/EER-to-relational mapping rules including N:M tables and inheritance strategies',
+      'Enforce domain, entity, and referential integrity actions and read relational algebra operators'
+    ],
+    tags: ['er-model', 'eer', 'relational', 'keys', 'integrity', 'algebra']
+  },
+  {
+    slug: 'normalization',
+    moduleId: 'databases-analytics',
+    order: 2,
+    title: 'Normalization & Normal Forms (1NF–5NF)',
+    subtitle: 'Eliminate insertion, update, and deletion anomalies using functional dependencies, 1NF through 5NF/BCNF, and controlled denormalization.',
+    duration: '14 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: [
+      'Spot partial, transitive, and multivalued functional dependencies that cause anomalies',
+      'Decompose tables cleanly through 1NF, 2NF, 3NF, BCNF, 4NF, and 5NF',
+      'Weigh write-anomaly elimination against join cost and controlled denormalization'
+    ],
+    tags: ['normalization', '1nf', '2nf', '3nf', 'bcnf', 'functional-dependency']
+  },
+  {
+    slug: 'sql-fundamentals-joins',
+    moduleId: 'databases-analytics',
+    order: 3,
+    title: 'SQL: DDL, DML, JOINs & 3-Valued Logic',
+    subtitle: 'Logical execution order, DELETE vs TRUNCATE vs DROP, NULL 3VL traps, every JOIN type, GROUP BY/HAVING/ROLLUP/CUBE, DCL, and TCL.',
+    duration: '16 min',
+    difficulty: 'Intermediate',
+    stepCount: 11,
+    status: 'published',
+    objectives: [
+      'Trace SQL logical execution order and avoid WHERE vs ON traps on OUTER JOINs',
+      'Reason accurately about NULL and three-valued logic in filters and aggregations',
+      'Use ROLLUP, CUBE, GROUPING SETS, DCL grants, and TCL savepoints safely'
+    ],
+    tags: ['sql', 'ddl', 'dml', 'joins', 'null', '3vl', 'aggregations']
+  },
+  {
+    slug: 'sql-advanced-analytics',
+    moduleId: 'databases-analytics',
+    order: 4,
+    title: 'Advanced SQL: Subqueries, CTEs & Windows',
+    subtitle: 'Correlated subqueries, NOT IN with NULL traps, set operators, recursive CTEs, window functions, frames, MERGE, views, and triggers.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 11,
+    status: 'published',
+    objectives: [
+      'Replace fragile NOT IN (NULL) subqueries with NOT EXISTS or anti-joins',
+      'Write recursive CTEs for hierarchies and compare UNION, INTERSECT, and EXCEPT',
+      'Build rankings and running metrics with window functions, partitions, and ROWS/RANGE frames'
+    ],
+    tags: ['sql', 'cte', 'window-functions', 'subqueries', 'set-ops', 'views']
+  },
+  {
+    slug: 'dimensional-modeling-dw',
+    moduleId: 'databases-analytics',
+    order: 5,
+    title: 'Multidimensional Modeling & Data Warehouse',
+    subtitle: 'OLTP vs OLAP, Inmon vs Kimball, facts & dimensions, Star/Snowflake/Galaxy schemas, SCD types 0–6, OLAP cube operations, and ROLAP/MOLAP/HOLAP.',
+    duration: '16 min',
+    difficulty: 'Intermediate',
+    stepCount: 11,
+    status: 'published',
+    objectives: [
+      'Contrast OLTP vs OLAP and Inmon top-down vs Kimball bottom-up architectures',
+      'Choose fact granularity, additive kinds, dimension roles, and Star/Snowflake/Galaxy schemas',
+      'Track historical changes with SCD types 0–6 and apply OLAP slice, dice, roll-up, drill-down, and pivot'
+    ],
+    tags: ['dw', 'olap', 'star-schema', 'snowflake', 'scd', 'kimball', 'inmon']
+  },
+  {
+    slug: 'data-lake-lakehouse',
+    moduleId: 'databases-analytics',
+    order: 6,
+    title: 'Data Warehouse, Data Lake & Lakehouse',
+    subtitle: 'Schema-on-write vs schema-on-read, preventing data swamps, Parquet/ORC, and open table formats (Delta Lake, Iceberg, Hudi) plus Data Mesh/Fabric.',
+    duration: '14 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: [
+      'Compare Data Warehouse, Data Lake, and Lakehouse across schema, governance, cost, and workloads',
+      'Explain how Parquet/ORC and Delta Lake/Iceberg/Hudi add ACID and time travel over object storage',
+      'Prevent data swamps and contrast Data Mesh and Data Fabric organizational patterns'
+    ],
+    tags: ['data-lake', 'lakehouse', 'delta-lake', 'iceberg', 'parquet', 'data-mesh']
+  },
+  {
+    slug: 'data-pipelines-architectures',
+    moduleId: 'databases-analytics',
+    order: 7,
+    title: 'ETL vs ELT, Lambda, Kappa & Medallion',
+    subtitle: 'Batch, micro-batch, CDC, and streaming pipelines — contrasting ETL/ELT, Lambda vs Kappa reprocessing, and Bronze/Silver/Gold layers.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 12,
+    status: 'published',
+    objectives: [
+      'Decide between ETL, ELT, CDC, and Reverse ETL based on compliance, compute, and freshness',
+      'Compare Lambda (Batch + Speed + Serving) against Kappa (single stream + log replay)',
+      'Design Bronze, Silver, and Gold medallion layers with quality gates, idempotency, and lineage'
+    ],
+    tags: ['etl', 'elt', 'lambda', 'kappa', 'medallion', 'bronze-silver-gold', 'cdc']
+  },
+
+  // 05. Distributed Systems
   {
     slug: 'cap-pacelc',
     moduleId: 'distributed-systems',
@@ -370,7 +499,7 @@ export const LESSONS: LessonMeta[] = [
     tags: ['redis', 'locks', 'fencing']
   },
 
-  // 05. Messaging & Events
+  // 06. Messaging & Events
   {
     slug: 'queues-vs-logs',
     moduleId: 'messaging',
@@ -454,7 +583,7 @@ export const LESSONS: LessonMeta[] = [
     tags: ['cqrs', 'event-sourcing', 'projections']
   },
 
-  // 06. Resilience & Operations
+  // 07. Resilience & Operations
   {
     slug: 'retries-jitter',
     moduleId: 'resilience',
@@ -508,7 +637,7 @@ export const LESSONS: LessonMeta[] = [
     tags: ['opentelemetry', 'tracing', 'metrics']
   },
 
-  // 07. Security
+  // 08. Security
   {
     slug: 'oauth2-oidc',
     moduleId: 'security',
@@ -562,7 +691,7 @@ export const LESSONS: LessonMeta[] = [
     tags: ['api-security', 'owasp', 'hmac']
   },
 
-  // 08. Case Studies
+  // 09. Case Studies
   {
     slug: 'case-url-shortener',
     moduleId: 'case-studies',

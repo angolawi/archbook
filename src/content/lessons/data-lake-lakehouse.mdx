@@ -1,0 +1,164 @@
+---
+slug: "data-lake-lakehouse"
+title: "Data Warehouse, Data Lake & Lakehouse"
+subtitle: "Schema-on-write vs schema-on-read, preventing data swamps, Parquet/ORC, and open table formats (Delta Lake, Iceberg, Hudi) plus Data Mesh/Fabric."
+moduleId: "databases-analytics"
+tradeoffs:
+  - approach: "Classic Data Warehouse"
+    strengths: "Strong ACID transactions, mature schema-on-write governance, role-based security, and consistently fast SQL/BI performance on structured data."
+    weaknesses: "Poor native support for semi/unstructured data, proprietary storage lock-in, higher $/TB, and limited direct access for Python/ML frameworks."
+    bestFor: "Regulated enterprises whose primary analytical workload is curated, structured financial or operational BI reporting."
+  - approach: "Raw Data Lake (S3 / ADLS / GCS)"
+    strengths: "Ultra-low object storage cost, decoupled compute and storage, open files, and frictionless ingestion of structured, semi-structured, and unstructured data."
+    weaknesses: "No native ACID transactions, unreliable concurrent writes, slow updates/deletes (LGPD/GDPR), and high risk of degrading into a Data Swamp without governance."
+    bestFor: "Low-cost raw landing zones (Bronze), archival of multimedia/logs, and exploratory data science pipelines."
+  - approach: "Data Lakehouse (Delta Lake / Iceberg / Hudi)"
+    strengths: "Unifies cheap open object storage (Parquet/ORC) with an ACID transactional metadata layer, Time Travel, schema enforcement, and simultaneous BI + ML + streaming."
+    weaknesses: "Requires table maintenance (compaction, vacuum/snapshot expiration, clustering/Z-ordering) and careful catalog/governance setup across query engines."
+    bestFor: "Modern analytics platforms needing both trustworthy SQL/BI and scalable AI/ML on a single copy of data without vendor lock-in."
+  - approach: "Data Mesh vs Data Fabric"
+    strengths: "Data Mesh removes central-team bottlenecks via domain-owned data products; Data Fabric automates integration, discovery, and governance via active metadata."
+    weaknesses: "Data Mesh demands high organizational maturity and risks fragmented standards if federated governance is weak; Data Fabric relies on complex metadata tooling."
+    bestFor: "Large multi-domain enterprises scaling beyond one central data team (Mesh) or unifying many legacy silos with minimal data movement (Fabric)."
+failureModes:
+  - name: "Data Swamp (Missing Catalog & Governance)"
+    symptom: "Teams dump undocumented CSV/JSON files into shared buckets with names like sales_final_v3.json; analysts distrust outputs, duplicate pipelines, and fail PII/LGPD audits."
+    mitigation: "Enforce a centralized metadata catalog (e.g., Unity Catalog, Apache Polaris, AWS Glue), organize buckets into clear zones (Bronze/Silver/Gold), automate quality checks, and apply column/row-level ACLs."
+  - name: "The Small-Files Problem"
+    symptom: "Continuous streaming jobs append thousands of 10 KB Parquet/JSON files per hour; analytical queries spend 90% of wall-clock time listing and opening object-store files instead of scanning data."
+    mitigation: "Buffer writes before flushing and run scheduled compaction jobs (Delta OPTIMIZE / Iceberg rewrite_data_files) targeting 128 MB–1 GB Parquet files."
+  - name: "Unbounded Storage Growth from Forgotten Snapshots"
+    symptom: "Frequent MERGE/UPDATE jobs leave behind terabytes of old immutable Parquet files referenced only by expired Time Travel snapshots, silently inflating S3/ADLS bills."
+    mitigation: "Schedule regular retention cleanup (Delta VACUUM RETAIN 168 HOURS / Iceberg expire_snapshots) balanced against compliance, rollback, and concurrent-reader duration."
+  - name: "Schema Drift Breaking Downstream Consumers"
+    symptom: "An upstream microservice renames price to unit_price_cents or changes a string to an integer; under unchecked schema-on-read, BI dashboards return NULLs or crash mid-morning."
+    mitigation: "Enable schema enforcement on curated lakehouse tables, require explicit opt-in for backward-compatible schema evolution, and validate data contracts at the Silver ingestion boundary."
+codeExample:
+  title: "Lakehouse SQL (Delta Lake / Apache Iceberg) — DDL, MERGE, Time Travel & OPTIMIZE"
+  language: "sql"
+  summary: "Creates a partitioned Delta Lake / Iceberg table backed by Parquet, performs an ACID MERGE upsert with schema safety, queries a prior snapshot with Time Travel, and compacts + Z-Orders files."
+  code: |
+    -- 1. Create a partitioned Lakehouse table (Delta Lake; swap USING ICEBERG for Apache Iceberg)
+    -- Backed by immutable columnar Parquet files in cheap object storage (S3 / ADLS / GCS).
+    CREATE TABLE IF NOT EXISTS silver.orders (
+      order_id       BIGINT        NOT NULL,
+      customer_id    BIGINT        NOT NULL,
+      event_date     DATE          NOT NULL,
+      status         STRING        NOT NULL,
+      total_cents    BIGINT        NOT NULL,
+      updated_at     TIMESTAMP     NOT NULL
+    )
+    USING DELTA
+    PARTITIONED BY (event_date)
+    LOCATION 's3://acme-lakehouse/silver/orders/'
+    TBLPROPERTIES (
+      'delta.autoOptimize.optimizeWrite' = 'true',
+      'delta.deletedFileRetentionDuration' = 'interval 7 days'
+    );
+
+    -- 2. ACID MERGE (idempotent UPSERT + LGPD/GDPR soft-or-hard DELETE)
+    -- Readers stay isolated on the previous snapshot via Optimistic Concurrency Control (OCC).
+    MERGE INTO silver.orders AS tgt
+    USING bronze.orders_cdc AS src
+      ON tgt.order_id = src.order_id
+     AND tgt.event_date = src.event_date          -- enables partition pruning during MERGE
+    WHEN MATCHED AND src.op = 'DELETE' THEN
+      DELETE
+    WHEN MATCHED AND src.updated_at > tgt.updated_at THEN
+      UPDATE SET
+        tgt.status      = src.status,
+        tgt.total_cents = src.total_cents,
+        tgt.updated_at  = src.updated_at
+    WHEN NOT MATCHED AND src.op <> 'DELETE' THEN
+      INSERT (order_id, customer_id, event_date, status, total_cents, updated_at)
+      VALUES (src.order_id, src.customer_id, src.event_date, src.status, src.total_cents, src.updated_at);
+
+    -- 3. Time Travel: inspect history, audit an older snapshot, or roll back a bad job
+    DESCRIBE HISTORY silver.orders;
+
+    SELECT COUNT(*), SUM(total_cents)
+    FROM silver.orders VERSION AS OF 14;          -- or TIMESTAMP AS OF '2026-05-01T00:00:00Z'
+
+    -- Roll back atomically if version 15 ingested corrupted records:
+    -- RESTORE TABLE silver.orders TO VERSION AS OF 14;
+
+    -- 4. Table Maintenance: compact small Parquet files + Z-Order for data skipping
+    OPTIMIZE silver.orders
+    WHERE event_date >= CURRENT_DATE - INTERVAL 7 DAYS
+    ZORDER BY (customer_id, status);
+
+    -- Remove unreferenced Parquet files older than 7 days (never bypass retention while readers run)
+    VACUUM silver.orders RETAIN 168 HOURS;
+quiz:
+  - id: "lh-q1"
+    question: "Which statement correctly contrasts Schema-on-Write and Schema-on-Read?"
+    options:
+      - "Schema-on-Write is used by raw Data Lakes to load data without validation; Schema-on-Read is used by Data Warehouses."
+      - "Schema-on-Write enforces a predefined schema before loading data (classic DW / ETL), ensuring high read reliability at the cost of rigid ingestion; Schema-on-Read stores raw data first and applies schema when querying (Data Lake / ELT)."
+      - "Schema-on-Read permanently converts all images and audio files into 3NF relational tables during ingest."
+      - "Schema-on-Write completely eliminates the need for data quality checks."
+    correctIndex: 1
+    explanation: "Exams frequently invert the two terms. Schema-on-Write validates on write (DW + ETL = slower/stricter ingest, faster/cleaner reads). Schema-on-Read defers schema parsing to read time (Data Lake + ELT = agile ingest, consumers interpret structure)."
+  - id: "lh-q2"
+    question: "What causes a Data Lake to degenerate into a 'Data Swamp'?"
+    options: [
+      "Converting raw CSV files into compressed Apache Parquet.",
+      "Decoupling compute resources from object storage.",
+      "Lack of data catalog, metadata, lineage, governance, access control, and quality checks — leaving stored data untrustworthy and hard to discover.",
+      "Enabling ACID transactions through Apache Iceberg or Delta Lake."
+    ]
+    correctIndex: 2
+    explanation: "A Data Swamp is an unmanaged, ungoverned Data Lake. Storing raw data cheaply is not the problem by itself; dumping files without metadata, cataloging, lineage, security, and quality controls makes the repository unusable."
+  - id: "lh-q3"
+    question: "Why is Apache Parquet strongly preferred over CSV or Apache Avro for analytical queries scanning 3 columns out of a 100-column table?"
+    options: [
+      "Parquet is a row-oriented text format that stores commas more efficiently than CSV.",
+      "Parquet is an open columnar format with per-column compression and row-group min/max statistics, enabling column pruning (reading only 3 columns) and predicate pushdown.",
+      "Parquet automatically runs a relational B-Tree server on S3 buckets.",
+      "Parquet allows overwriting individual bytes in place inside an S3 object without rewriting it."
+    ]
+    correctIndex: 1
+    explanation: "CSV and Avro are row-oriented (ideal for streaming/appends), forcing queries to read all 100 columns of each row. Parquet and ORC are columnar (and immutable), so engines skip the 97 unused columns and prune irrelevant row groups via min/max stats."
+  - id: "lh-q4"
+    question: "How does a Data Lakehouse (using Delta Lake, Apache Iceberg, or Apache Hudi) deliver ACID transactions on top of immutable object storage like S3?"
+    options: [
+      "By replacing S3 with a single-node PostgreSQL database.",
+      "By disabling concurrent reads whenever any ETL job writes to the bucket.",
+      "By maintaining an atomic transactional metadata log/manifest layer referencing immutable Parquet files, providing snapshot isolation and Time Travel.",
+      "By forcing every consumer to use a proprietary vendor-locked binary format."
+    ]
+    correctIndex: 2
+    explanation: "Object storage files are immutable, so open table formats track table state via atomic metadata commits (JSON transaction logs / manifest snapshots). Writers create new Parquet files and commit a new snapshot pointer; readers observe a consistent snapshot."
+  - id: "lh-q5"
+    question: "Which pairing correctly distinguishes Data Mesh from Data Fabric?"
+    options: [
+      "Data Mesh is a columnar file format; Data Fabric is a SQL query engine.",
+      "Data Mesh is a centralized monolith owned by one DBA team; Data Fabric prohibits metadata.",
+      "Data Mesh is a sociotechnical, decentralized paradigm (domain ownership, data as a product, federated governance), whereas Data Fabric is a technology pattern using active metadata and AI to integrate distributed sources.",
+      "Data Mesh and Data Fabric are exact synonyms for a Two-Tier Data Lake + DW stack."
+    ]
+    correctIndex: 2
+    explanation: "Data Mesh (Zhamak Dehghani) focuses on organization and people: decentralized domain ownership, data as a product, self-serve infrastructure, and federated computational governance. Data Fabric focuses on technology: automated integration powered by active metadata and knowledge graphs."
+interviewQuestions:
+  - prompt: "Your company currently runs a Two-Tier architecture (S3 Data Lake -> nightly ETL -> proprietary DW). What pain points justify migrating to a Lakehouse, and how would you phase the migration?"
+    strongAnswerHint: "Highlight duplicate storage, nightly staleness, brittle ETL hops between tiers, split ACLs/governance, and vendor lock-in. Phase the migration by introducing an open table format (Iceberg or Delta) + unified catalog on S3, structuring Medallion zones (Bronze/Silver/Gold), migrating new pipelines and ML/BI workloads to Gold first, and setting up automated compaction, clustering, and snapshot expiration before retiring redundant DW marts."
+  - prompt: "Explain how an UPDATE or DELETE (e.g., an LGPD erasure request) works in Delta Lake or Apache Iceberg when the underlying Parquet files are immutable. Compare Copy-on-Write (CoW) vs Merge-on-Read (MoR)."
+    strongAnswerHint: "Open table formats never mutate Parquet bytes in place. In Copy-on-Write (CoW), updating 1 row in a 512 MB file rewrites a new 512 MB file without that row and commits a new metadata snapshot — fastest reads, higher write amplification. In Merge-on-Read (MoR), the engine writes a tiny positional/equality delta file and merges it during reads — fastest streaming/CDC writes, slightly slower reads until background compaction runs. Remember to run VACUUM/expire_snapshots after retention so erased PII is physically purged."
+  - prompt: "A streaming pipeline writes 50,000 tiny 20 KB Parquet files per day into your lakehouse, and BI dashboard latency jumped from 2 seconds to 45 seconds. How do you diagnose and fix it?"
+    strongAnswerHint: "Diagnose via table metadata/history inspection (high file count, tiny average file size, high S3 LIST/GET overhead in query profiles). Fix immediately with scheduled compaction (OPTIMIZE / rewrite_data_files) targeting 128 MB–1 GB files plus Z-Ordering or Liquid Clustering on common filter keys. Prevent recurrence by enabling write buffering / optimizeWrite / longer streaming micro-batch intervals and avoiding over-partitioning on high-cardinality columns like user_id."
+furtherReading:
+  - title: "Delta Lake Documentation — Introduction"
+    url: "https://docs.delta.io/latest/delta-intro.html"
+    note: "Official guide to the Delta transaction log, ACID guarantees, Time Travel, schema enforcement, OPTIMIZE, and VACUUM."
+  - title: "Apache Iceberg — Table Specification"
+    url: "https://iceberg.apache.org/spec/"
+    note: "Open specification covering Iceberg snapshots, manifests, hidden partitioning, partition evolution, and CoW/MoR deletes."
+  - title: "Apache Hudi — Overview"
+    url: "https://hudi.apache.org/docs/overview/"
+    note: "Architecture overview of Hudi's Copy-on-Write and Merge-on-Read storage types, indexing, and incremental CDC processing."
+  - title: "Apache Parquet — Documentation Overview"
+    url: "https://parquet.apache.org/docs/overview/"
+    note: "Reference on columnar layout, row groups, dictionary/RLE encoding, column pruning, and predicate pushdown."
+---
+
+The modern Lakehouse resolves a decade-old false choice between warehouse rigor and data-lake flexibility — pairing cheap, open columnar storage with an ACID metadata layer and disciplined governance so one copy of data powers BI, streaming, and AI without turning into a swamp.

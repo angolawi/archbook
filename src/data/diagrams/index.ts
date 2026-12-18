@@ -14,6 +14,13 @@ import { TRANSACTIONS_ISOLATION_DIAGRAM } from '@/data/diagrams/transactions-iso
 import { REPLICATION_DIAGRAM } from '@/data/diagrams/replication';
 import { SHARDING_DIAGRAM } from '@/data/diagrams/sharding';
 import { CACHING_DIAGRAM } from '@/data/diagrams/caching';
+import { RELATIONAL_MODELING_ER_DIAGRAM } from '@/data/diagrams/relational-modeling-er';
+import { NORMALIZATION_DIAGRAM } from '@/data/diagrams/normalization';
+import { SQL_FUNDAMENTALS_JOINS_DIAGRAM } from '@/data/diagrams/sql-fundamentals-joins';
+import { SQL_ADVANCED_ANALYTICS_DIAGRAM } from '@/data/diagrams/sql-advanced-analytics';
+import { DIMENSIONAL_MODELING_DW_DIAGRAM } from '@/data/diagrams/dimensional-modeling-dw';
+import { DATA_LAKE_LAKEHOUSE_DIAGRAM } from '@/data/diagrams/data-lake-lakehouse';
+import { DATA_PIPELINES_ARCHITECTURES_DIAGRAM } from '@/data/diagrams/data-pipelines-architectures';
 import { CAP_PACELC_DIAGRAM } from '@/data/diagrams/cap-pacelc';
 import { CONSISTENCY_MODELS_DIAGRAM } from '@/data/diagrams/consistency-models';
 import { IDEMPOTENCY_DIAGRAM } from '@/data/diagrams/idempotency';
@@ -55,6 +62,13 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   replication: REPLICATION_DIAGRAM,
   sharding: SHARDING_DIAGRAM,
   caching: CACHING_DIAGRAM,
+  'relational-modeling-er': RELATIONAL_MODELING_ER_DIAGRAM,
+  normalization: NORMALIZATION_DIAGRAM,
+  'sql-fundamentals-joins': SQL_FUNDAMENTALS_JOINS_DIAGRAM,
+  'sql-advanced-analytics': SQL_ADVANCED_ANALYTICS_DIAGRAM,
+  'dimensional-modeling-dw': DIMENSIONAL_MODELING_DW_DIAGRAM,
+  'data-lake-lakehouse': DATA_LAKE_LAKEHOUSE_DIAGRAM,
+  'data-pipelines-architectures': DATA_PIPELINES_ARCHITECTURES_DIAGRAM,
   'cap-pacelc': CAP_PACELC_DIAGRAM,
   'consistency-models': CONSISTENCY_MODELS_DIAGRAM,
   idempotency: IDEMPOTENCY_DIAGRAM,

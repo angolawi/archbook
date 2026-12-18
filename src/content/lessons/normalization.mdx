@@ -1,0 +1,198 @@
+---
+slug: "normalization"
+title: "Normalization & Normal Forms (1NF–5NF)"
+subtitle: "Eliminate insertion, update, and deletion anomalies using functional dependencies, 1NF through 5NF/BCNF, and controlled denormalization."
+moduleId: "databases-analytics"
+tradeoffs:
+  - approach: "Third Normal Form (3NF)"
+    strengths: "Eliminates all repeating groups, partial dependencies, and non-key transitive dependencies while always guaranteeing both lossless-join and dependency-preserving decompositions."
+    weaknesses: "Requires JOINs across multiple tables to assemble full aggregate views, and still permits a narrow anomaly class when overlapping candidate keys share a non-superkey determinant."
+    bestFor: "Default baseline schema design for transactional OLTP relational databases."
+  - approach: "Boyce-Codd Normal Form (BCNF)"
+    strengths: "Strictly stronger than 3NF: every non-trivial determinant must be a superkey, closing even the rare overlapping-candidate-key anomaly."
+    weaknesses: "While always lossless-join, BCNF is NOT always dependency-preserving — enforcing a cross-table functional dependency may require triggers, assertions, or an extra JOIN."
+    bestFor: "High-integrity schemas where overlapping candidate keys exist and dependency loss is absent or explicitly guarded."
+  - approach: "4NF & 5NF (PJNF)"
+    strengths: "Eliminates Cartesian-product row explosion from independent multivalued dependencies (4NF) and irreducible join dependencies (5NF)."
+    weaknesses: "Splits entities into many narrow association tables, increasing query verbosity and join fan-out when rarely queried together."
+    bestFor: "Catalog, scheduling, and academic schemas with multiple independent many-to-many attributes attached to one key."
+  - approach: "Controlled Denormalization"
+    strengths: "Cuts read latency and eliminates expensive JOINs or live aggregations by storing pre-computed totals, snapshots, or materialized read views."
+    weaknesses: "Reintroduces write-side redundancy and synchronization complexity — stale data occurs unless guarded by transactions, triggers, or refresh pipelines."
+    bestFor: "Read-heavy dashboards, immutable historical snapshots (e.g., checkout unit_price), and OLAP star schemas."
+failureModes:
+  - name: "Inferring Functional Dependencies from Sample Data"
+    symptom: "A designer notices no two customers share a first_name in a 20-row CSV, declares first_name → email, and breaks production the moment a second 'Maria' signs up."
+    mitigation: "Derive functional dependencies strictly from domain business rules and stakeholder invariants. Sample rows can only disprove a candidate dependency, never prove it."
+  - name: "Lossy-Join Decomposition (Spurious Tuples)"
+    symptom: "Splitting a table without retaining a shared key/superkey between fragments produces bogus phantom rows whenever the two tables are joined back together."
+    mitigation: "Apply Heath's theorem: splitting R(A, B, C) into R1(A, B) and R2(A, C) is lossless only if the shared attribute A is a superkey of R1 or R2 (i.e., A → B or A → C)."
+  - name: "Forgetting Historical Price Snapshots in Strict 3NF"
+    symptom: "order_items stores only product_id and reads price via JOIN to products; when marketing raises a product's price next month, every past invoice silently changes total."
+    mitigation: "Recognize price_at_purchase as an independent historical fact belonging to (order_id, product_id), not a redundant copy of current_price — store it directly on order_items."
+  - name: "Premature Denormalization Without Sync Guards"
+    symptom: "Developers cache customer_city and order_total on orders without triggers or transactions; after background edits or partial refunds, dashboards disagree with line items."
+    mitigation: "Always model in 3NF first, verify performance with EXPLAIN (ANALYZE, BUFFERS) and indexes, and guard any denormalized column with transactional writes, triggers, or materialized views."
+codeExample:
+  title: "PostgreSQL DDL — Step-by-Step Normalization (0NF → 3NF, BCNF, 4NF) & Price Snapshot"
+  language: "sql"
+  summary: "Shows an unnormalized 0NF table decomposed into clean 3NF, plus the classic 3NF-vs-BCNF counterexample (student, subject, professor) and a 4NF multivalued dependency split."
+  code: |
+    -- ============================================================================
+    -- 0NF (Anti-pattern): repeating groups + mixed customer/order/product facts
+    -- ============================================================================
+    -- CREATE TABLE raw_orders (
+    --   order_id INT, cust_id INT, cust_name TEXT, cust_city TEXT,
+    --   items_csv TEXT -- e.g. 'Mouse:2:50.00, Pad:1:30.00' (breaks 1NF!)
+    -- );
+
+    -- ============================================================================
+    -- 3NF (Clean OLTP schema): 1NF (atomic) -> 2NF (no partial FD) -> 3NF (no trans FD)
+    -- ============================================================================
+    CREATE TABLE customers (
+      cust_id    BIGSERIAL PRIMARY KEY,
+      cust_name  TEXT NOT NULL,
+      cust_city  TEXT NOT NULL                 -- removed transitive FD: order -> cust -> city
+    );
+
+    CREATE TABLE products (
+      prod_id        BIGSERIAL PRIMARY KEY,
+      prod_name      TEXT NOT NULL,            -- removed partial FD: prod_id -> prod_name
+      current_price  NUMERIC(12, 2) NOT NULL CHECK (current_price >= 0)
+    );
+
+    CREATE TABLE orders (
+      order_id     BIGSERIAL PRIMARY KEY,
+      cust_id      BIGINT NOT NULL REFERENCES customers(cust_id) ON DELETE RESTRICT,
+      ordered_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE order_items (
+      order_id           BIGINT NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
+      prod_id            BIGINT NOT NULL REFERENCES products(prod_id) ON DELETE RESTRICT,
+      qty                INTEGER NOT NULL CHECK (qty > 0),
+      -- Historical fact (NOT a 3NF violation!): protects past invoices from catalog edits
+      unit_price_at_sale NUMERIC(12, 2) NOT NULL CHECK (unit_price_at_sale >= 0),
+      PRIMARY KEY (order_id, prod_id)          -- composite PK; qty & snapshot fully depend on it
+    );
+
+    -- ============================================================================
+    -- BCNF Counterexample: enrollment(student, subject, professor)
+    -- FDs: (student, subject) -> professor   AND   professor -> subject
+    -- Overlapping CKs: (student, subject), (student, professor)
+    -- Valid 3NF (subject is prime), INVALID BCNF (professor is not a superkey!)
+    -- Lossless BCNF decomposition:
+    -- ============================================================================
+    CREATE TABLE prof_subjects (
+      professor  TEXT PRIMARY KEY,             -- determinant is now a superkey (PK)
+      subject    TEXT NOT NULL
+    );
+
+    CREATE TABLE student_profs (
+      student    TEXT NOT NULL,
+      professor  TEXT NOT NULL REFERENCES prof_subjects(professor) ON DELETE RESTRICT,
+      PRIMARY KEY (student, professor)
+    );
+    -- Note: BCNF here is lossless, but does NOT preserve (student, subject) -> professor
+    -- directly without a trigger or materialized view unique index!
+
+    -- ============================================================================
+    -- 4NF: Eliminate independent multivalued dependencies (course ->> prof, course ->> book)
+    -- ============================================================================
+    CREATE TABLE course_professors (
+      course     TEXT NOT NULL,
+      professor  TEXT NOT NULL,
+      PRIMARY KEY (course, professor)
+    );
+
+    CREATE TABLE course_books (
+      course     TEXT NOT NULL,
+      book_isbn  TEXT NOT NULL,
+      PRIMARY KEY (course, book_isbn)
+    );
+
+    -- ============================================================================
+    -- Controlled denormalization via Materialized View (safe read-heavy summary)
+    -- ============================================================================
+    CREATE MATERIALIZED VIEW mv_order_totals AS
+    SELECT
+      o.order_id,
+      c.cust_name,
+      c.cust_city,
+      SUM(oi.qty * oi.unit_price_at_sale) AS total_amount
+    FROM orders o
+    JOIN customers c ON c.cust_id = o.cust_id
+    JOIN order_items oi ON oi.order_id = o.order_id
+    GROUP BY o.order_id, c.cust_name, c.cust_city;
+
+    CREATE UNIQUE INDEX idx_mv_order_totals_pk ON mv_order_totals (order_id);
+    -- Refresh without blocking reads: REFRESH MATERIALIZED VIEW CONCURRENTLY mv_order_totals;
+quiz:
+  - id: "norm-q1"
+    question: "A table is in First Normal Form (1NF) and its ONLY candidate key is a single attribute (id). What can you conclude about Second Normal Form (2NF)?"
+    options:
+      - "It cannot be in 2NF until a composite primary key is added."
+      - "It is automatically in 2NF, because a single-attribute key has no proper non-empty subset to create a partial dependency."
+      - "It is automatically in 3NF and BCNF as well."
+      - "It is in 2NF only if it contains no foreign keys."
+    correctIndex: 1
+    explanation: "Partial dependency requires a non-key attribute to depend on part of a composite candidate key. When every candidate key has only one column, 1NF automatically guarantees 2NF (though NOT 3NF — transitive dependencies can still exist)."
+  - id: "norm-q2"
+    question: "In table orders(order_id, customer_id, customer_city), PK is order_id, customer_id is NOT a candidate key, and customer_id → customer_city. Which normal form is directly violated?"
+    options:
+      - "1NF, because customer_city is a multivalued attribute."
+      - "2NF, because customer_city partially depends on order_id."
+      - "3NF, because customer_city transitively depends on order_id via the non-key attribute customer_id."
+      - "4NF, because it contains a multivalued dependency."
+    correctIndex: 2
+    explanation: "The chain order_id → customer_id → customer_city is a classic transitive dependency through a non-key attribute. The table is in 1NF and 2NF (single-column PK), and directly violates 3NF."
+  - id: "norm-q3"
+    question: "Consider R(student, subject, professor) with FDs (student, subject) → professor and professor → subject. Why is R in 3NF but NOT in BCNF?"
+    options:
+      - "Because R has repeating groups inside the student column."
+      - "Because professor is not a superkey (violating BCNF), yet subject is a prime attribute belonging to the candidate key (student, subject) (which 3NF permits)."
+      - "Because R has no candidate keys at all."
+      - "Because BCNF forbids tables with three columns."
+    correctIndex: 1
+    explanation: "The classic 3NF-vs-BCNF counterexample! 3NF allows X → A if X is a superkey OR A is prime (here subject is prime). BCNF drops the 'A is prime' loophole, requiring every non-trivial determinant to be a superkey."
+  - id: "norm-q4"
+    question: "A table course_catalog(course, professor, textbook) is in BCNF, has all three columns as its PK, and every course independently assigns multiple professors and multiple textbooks (course ↠ professor and course ↠ textbook). Which normal form resolves this Cartesian explosion?"
+    options:
+      - "1NF"
+      - "2NF"
+      - "3NF"
+      - "4NF"
+    correctIndex: 3
+    explanation: "Fourth Normal Form (4NF) eliminates non-trivial multivalued dependencies (MVDs) whose determinant is not a superkey. Splitting into (course, professor) and (course, textbook) removes the P × B row explosion."
+  - id: "norm-q5"
+    question: "Which statement comparing 3NF and BCNF decomposition guarantees is TRUE?"
+    options:
+      - "Both 3NF and BCNF are always lossless-join AND always dependency-preserving."
+      - "3NF always guarantees lossless-join and dependency preservation; BCNF always guarantees lossless-join, but does NOT always preserve all functional dependencies."
+      - "BCNF preserves all functional dependencies, while 3NF may lose data on JOIN."
+      - "Neither 3NF nor BCNF guarantees lossless-join decomposition."
+    correctIndex: 1
+    explanation: "Classic exam distinction: 3NF synthesis always preserves both lossless-join and all FDs. BCNF decomposition always guarantees lossless-join, but may sacrifice dependency preservation when overlapping candidate keys exist."
+interviewQuestions:
+  - prompt: "An e-commerce team stores unit_price directly inside order_items instead of always joining products.price. Is that a 3NF violation, and why?"
+    strongAnswerHint: "No — when it represents the historical price paid at checkout (unit_price_at_sale), it depends functionally on (order_id, prod_id), NOT solely on prod_id. Removing it would break historical invoices whenever the catalog price changes. It would only be a 2NF/redundancy violation if the column were supposed to mirror the live catalog price."
+  - prompt: "Walk through a table that is in 3NF but fails BCNF, and explain the exact trade-off of decomposing it to BCNF."
+    strongAnswerHint: "Use enrollment(student, subject, professor) where (student, subject) → professor and professor → subject. Candidate keys overlap: (student, subject) and (student, professor). It passes 3NF because subject is prime, but fails BCNF because professor is not a superkey. Splitting into prof_subjects(professor, subject) and student_profs(student, professor) eliminates update anomalies and is lossless-join, but loses single-table enforcement of (student, subject) → professor (non-dependency-preserving)."
+  - prompt: "Your 3NF schema is slow on a dashboard query joining 6 tables across 100M rows. What steps do you take before denormalizing the core tables?"
+    strongAnswerHint: "First inspect EXPLAIN (ANALYZE, BUFFERS) and check indexes (composite, covering, foreign-key indexes) and query predicates. Next consider a read-side materialized view refreshed concurrently (or a read replica / OLAP store) so the OLTP 3NF source of truth stays anomaly-free. Only denormalize directly into core OLTP tables as a last resort, with explicit transactional or trigger-based sync guards."
+furtherReading:
+  - title: "Wikipedia — Database normalization"
+    url: "https://en.wikipedia.org/wiki/Database_normalization"
+    note: "Comprehensive overview of 1NF through 5NF, anomalies, functional dependencies, and lossless-join decomposition."
+  - title: "Wikipedia — Boyce–Codd normal form"
+    url: "https://en.wikipedia.org/wiki/Boyce%E2%80%93Codd_normal_form"
+    note: "Detailed walkthrough of BCNF, 3NF-valid counterexamples with overlapping candidate keys, and dependency preservation."
+  - title: "PostgreSQL Documentation — Constraints"
+    url: "https://www.postgresql.org/docs/current/ddl-constraints.html"
+    note: "How PRIMARY KEY, UNIQUE, and FOREIGN KEY constraints enforce normalized schemas in PostgreSQL."
+  - title: "PostgreSQL Documentation — Table Basics"
+    url: "https://www.postgresql.org/docs/current/ddl-basics.html"
+    note: "Official guide to defining tables, atomic column types, and relational DDL structure."
+---
+
+Normalize until every independent fact lives in exactly one place free of anomalies, and only reintroduce redundancy when measured read latency demands it — always with an explicit mechanism keeping copies in sync.

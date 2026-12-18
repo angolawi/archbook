@@ -10,6 +10,7 @@ const CATEGORIES: Array<'All' | GlossaryTerm['category']> = [
   'Foundations & Traffic',
   'Code Design',
   'Data & Storage',
+  'Databases & Analytics',
   'Distributed Systems',
   'Messaging & Events',
   'Resilience',

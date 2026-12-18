@@ -14,6 +14,13 @@ import { postDiagramPtBr as transactionsIsolation } from './transactions-isolati
 import { postDiagramPtBr as replication } from './replication';
 import { postDiagramPtBr as sharding } from './sharding';
 import { postDiagramPtBr as caching } from './caching';
+import { postDiagramPtBr as relationalModelingEr } from './relational-modeling-er';
+import { postDiagramPtBr as normalization } from './normalization';
+import { postDiagramPtBr as sqlFundamentalsJoins } from './sql-fundamentals-joins';
+import { postDiagramPtBr as sqlAdvancedAnalytics } from './sql-advanced-analytics';
+import { postDiagramPtBr as dimensionalModelingDw } from './dimensional-modeling-dw';
+import { postDiagramPtBr as dataLakeLakehouse } from './data-lake-lakehouse';
+import { postDiagramPtBr as dataPipelinesArchitectures } from './data-pipelines-architectures';
 import { postDiagramPtBr as capPacelc } from './cap-pacelc';
 import { postDiagramPtBr as consistencyModels } from './consistency-models';
 import { postDiagramPtBr as idempotency } from './idempotency';
@@ -55,6 +62,13 @@ export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   replication,
   sharding,
   caching,
+  'relational-modeling-er': relationalModelingEr,
+  normalization,
+  'sql-fundamentals-joins': sqlFundamentalsJoins,
+  'sql-advanced-analytics': sqlAdvancedAnalytics,
+  'dimensional-modeling-dw': dimensionalModelingDw,
+  'data-lake-lakehouse': dataLakeLakehouse,
+  'data-pipelines-architectures': dataPipelinesArchitectures,
   'cap-pacelc': capPacelc,
   'consistency-models': consistencyModels,
   idempotency,

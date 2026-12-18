@@ -5,6 +5,7 @@ export interface GlossaryTerm {
     | 'Foundations & Traffic'
     | 'Code Design'
     | 'Data & Storage'
+    | 'Databases & Analytics'
     | 'Distributed Systems'
     | 'Messaging & Events'
     | 'Resilience'
@@ -392,5 +393,167 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'Eliminates variable-duration double-booking write skew inside Postgres itself (raising SQLSTATE 23P01) without brittle application-side locks.',
     lessonSlug: 'case-medical-appointments'
+  },
+  {
+    id: 'er-eer-modeling',
+    term: 'ER / EER Modeling',
+    category: 'Databases & Analytics',
+    summary: 'Conceptual data modeling representing entities, attributes, relationships, cardinalities, and EER generalization/specialization hierarchies.',
+    details:
+      'Separates business semantics from physical storage (ANSI/SPARC conceptual level). Extended ER adds superclass/subclass constraints: completeness (total/partial) and disjointness (disjoint/overlapping).',
+    lessonSlug: 'relational-modeling-er'
+  },
+  {
+    id: 'referential-integrity',
+    term: 'Referential Integrity',
+    category: 'Databases & Analytics',
+    summary: 'Constraint ensuring every non-null foreign key value matches an existing primary or unique key in the referenced table.',
+    details:
+      'Prevents orphan records. On parent update or delete, SQL enforces explicit referential actions: RESTRICT / NO ACTION, CASCADE, SET NULL, or SET DEFAULT.',
+    lessonSlug: 'relational-modeling-er'
+  },
+  {
+    id: 'relational-algebra',
+    term: 'Relational Algebra',
+    category: 'Databases & Analytics',
+    summary: 'Formal procedural query language defining algebraic operators over relations (sets of tuples) that underpin SQL optimizers.',
+    details:
+      'Core operators include selection (σ), projection (π), Cartesian product (×), join (⋈), union (∪), difference (−), intersection (∩), division (÷), and rename (ρ).',
+    lessonSlug: 'relational-modeling-er'
+  },
+  {
+    id: 'functional-dependency',
+    term: 'Functional Dependency (X → Y)',
+    category: 'Databases & Analytics',
+    summary: 'A constraint where knowing the value of determinant attribute(s) X uniquely determines the value of dependent attribute(s) Y.',
+    details:
+      'Classified as full, partial (depends on only part of a composite key), transitive (X → Y → Z), or trivial (Y ⊆ X). Functional dependencies drive normalization from 1NF to BCNF.',
+    lessonSlug: 'normalization'
+  },
+  {
+    id: 'normal-forms',
+    term: 'Normal Forms (1NF–5NF)',
+    category: 'Databases & Analytics',
+    summary: 'Progressive relational design criteria that reduce data redundancy and eliminate insertion, update, and deletion anomalies.',
+    details:
+      '1NF enforces atomic values; 2NF removes partial dependencies; 3NF removes transitive dependencies on non-key attributes; 4NF removes multivalued dependencies; 5NF removes join dependencies.',
+    lessonSlug: 'normalization'
+  },
+  {
+    id: 'bcnf',
+    term: 'Boyce-Codd Normal Form (BCNF)',
+    category: 'Databases & Analytics',
+    summary: 'A stricter version of 3NF requiring that for every non-trivial functional dependency X → Y, X must be a superkey.',
+    details:
+      'Catches subtle anomalies allowed by 3NF when a table has two or more overlapping composite candidate keys and a non-key or prime-part attribute determines a prime attribute.',
+    lessonSlug: 'normalization'
+  },
+  {
+    id: 'three-valued-logic',
+    term: 'Three-Valued Logic (3VL / NULL)',
+    category: 'Databases & Analytics',
+    summary: 'SQL truth system with TRUE, FALSE, and UNKNOWN produced whenever a comparison involves NULL.',
+    details:
+      'Because NULL means unknown/missing, NULL = NULL evaluates to UNKNOWN (not TRUE), and WHERE discards UNKNOWN rows. Use IS NULL, IS DISTINCT FROM, COALESCE, or NULLIF explicitly.',
+    lessonSlug: 'sql-fundamentals-joins'
+  },
+  {
+    id: 'window-functions',
+    term: 'SQL Window Functions',
+    category: 'Databases & Analytics',
+    summary: 'Analytical functions computed across a frame of rows related to the current row without collapsing rows like GROUP BY.',
+    details:
+      'Defined with OVER (PARTITION BY ... ORDER BY ... ROWS/RANGE ...). Covers ranking (ROW_NUMBER, RANK, DENSE_RANK), offset (LAG, LEAD, FIRST_VALUE), and moving/running aggregates.',
+    lessonSlug: 'sql-advanced-analytics'
+  },
+  {
+    id: 'recursive-cte',
+    term: 'Recursive CTE (WITH RECURSIVE)',
+    category: 'Databases & Analytics',
+    summary: 'A named temporary result set that references itself to traverse trees, hierarchies, org charts, or bill-of-materials graphs in SQL.',
+    details:
+      'Combines an anchor member (base rows) with a recursive member joined via UNION ALL (or UNION), terminating when an iteration produces zero new rows.',
+    lessonSlug: 'sql-advanced-analytics'
+  },
+  {
+    id: 'oltp-vs-olap',
+    term: 'OLTP vs OLAP',
+    category: 'Databases & Analytics',
+    summary: 'Short, high-concurrency, normalized transactional workloads (OLTP) versus wide, historical, read-heavy analytical workloads (OLAP).',
+    details:
+      'OLTP optimizes for point writes, ACID integrity, and current state (3NF). OLAP optimizes for multi-year aggregations, batch/stream ingestion, and denormalized dimensional scans.',
+    lessonSlug: 'dimensional-modeling-dw'
+  },
+  {
+    id: 'star-vs-snowflake',
+    term: 'Star vs Snowflake Schema',
+    category: 'Databases & Analytics',
+    summary: 'Dimensional modeling layouts: denormalized single-hop dimensions (Star) versus normalized hierarchical sub-dimensions (Snowflake).',
+    details:
+      'Star schemas minimize JOIN hops and simplify BI queries at the cost of controlled redundancy. Snowflake saves storage and avoids dimension update anomalies but adds extra JOINs.',
+    lessonSlug: 'dimensional-modeling-dw'
+  },
+  {
+    id: 'slowly-changing-dimensions',
+    term: 'Slowly Changing Dimensions (SCD)',
+    category: 'Databases & Analytics',
+    summary: 'Techniques for managing attribute changes in dimension tables over time (Types 0, 1, 2, 3, 4, and 6).',
+    details:
+      'Type 1 overwrites history; Type 2 inserts a new versioned row with valid_from, valid_to, and is_current (preserving full audit history); Type 3 keeps a single previous-value column.',
+    lessonSlug: 'dimensional-modeling-dw'
+  },
+  {
+    id: 'olap-operations',
+    term: 'OLAP Cube Operations',
+    category: 'Databases & Analytics',
+    summary: 'Interactive analytical transformations over multidimensional data: roll-up, drill-down, slice, dice, pivot, drill-across, and drill-through.',
+    details:
+      'Roll-up aggregates upward along a hierarchy; drill-down increases detail; slice fixes one dimension; dice filters multiple dimensions into a subcube; pivot rotates axes.',
+    lessonSlug: 'dimensional-modeling-dw'
+  },
+  {
+    id: 'data-lakehouse',
+    term: 'Data Lakehouse',
+    category: 'Databases & Analytics',
+    summary: 'Open data architecture combining the low-cost, multi-modal object storage of a Data Lake with the ACID transactions and governance of a Data Warehouse.',
+    details:
+      'Built on open columnar files (Parquet/ORC) plus a transactional table metadata layer (Delta Lake, Apache Iceberg, or Apache Hudi), serving BI and ML from a single copy of data.',
+    lessonSlug: 'data-lake-lakehouse'
+  },
+  {
+    id: 'open-table-formats',
+    term: 'Open Table Formats (Delta / Iceberg / Hudi)',
+    category: 'Databases & Analytics',
+    summary: 'Metadata and transaction-log layers over object storage files enabling ACID writes, time travel, and schema evolution without vendor lock-in.',
+    details:
+      'Track snapshots of immutable Parquet/ORC files so concurrent readers and writers achieve snapshot isolation, rollback to historical versions, and run compaction or partition pruning safely.',
+    lessonSlug: 'data-lake-lakehouse'
+  },
+  {
+    id: 'etl-vs-elt',
+    term: 'ETL vs ELT',
+    category: 'Databases & Analytics',
+    summary: 'Transforming data in an external engine before loading (ETL) versus loading raw data first and transforming in-place inside the warehouse/lakehouse (ELT).',
+    details:
+      'ETL suits strict pre-load masking (LGPD/PII) and constrained targets. ELT leverages elastic cloud compute, SQL/dbt/Spark, and preserves raw data for replayable transformations.',
+    lessonSlug: 'data-pipelines-architectures'
+  },
+  {
+    id: 'lambda-vs-kappa',
+    term: 'Lambda vs Kappa Architecture',
+    category: 'Databases & Analytics',
+    summary: 'Dual-path Batch + Speed + Serving pipelines (Lambda) versus a single unified streaming pipeline backed by a replayable log (Kappa).',
+    details:
+      'Lambda trades dual-codebase maintenance and view-merge complexity for batch accuracy. Kappa simplifies operations to one codebase, reprocessing historical data by replaying the immutable log from offset 0.',
+    lessonSlug: 'data-pipelines-architectures'
+  },
+  {
+    id: 'medallion-architecture',
+    term: 'Medallion Architecture (Bronze / Silver / Gold)',
+    category: 'Databases & Analytics',
+    summary: 'Multi-hop lakehouse organization that progressively refines data quality from raw Bronze through cleansed Silver to curated Gold.',
+    details:
+      'Bronze keeps append-only raw records for audit/replay; Silver deduplicates, validates, and conforms schemas; Gold delivers business-ready star schemas, KPI aggregates, and ML feature tables.',
+    lessonSlug: 'data-pipelines-architectures'
   }
 ];

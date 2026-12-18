@@ -1,0 +1,205 @@
+---
+slug: "relational-modeling-er"
+title: "Relational Model & ER/EER Modeling"
+subtitle: "ANSI/SPARC three-schema levels, entities, attributes, cardinalities, EER specialization, keys, ER-to-relational mapping, and integrity rules."
+moduleId: "databases-analytics"
+tradeoffs:
+  - approach: "Single Table Inheritance (TPH)"
+    strengths: "Stores superclass and every subclass in one table with a discriminator column; zero JOINs on reads, simple indexes, and effortless polymorphic foreign keys."
+    weaknesses: "Produces sparse NULL-filled columns for subtype-specific attributes and cannot use plain NOT NULL constraints on them without compound CHECK expressions."
+    bestFor: "Disjoint specializations with few subtype-specific attributes where read latency and query simplicity dominate."
+  - approach: "Class Table Inheritance (TPT)"
+    strengths: "Creates one table per class linked via a shared PK/FK; zero spurious NULLs, strict NOT NULL constraints per subtype, and works for every EER combination ({t,d}, {t,o}, {p,d}, {p,o})."
+    weaknesses: "Requires JOINs to reconstruct a full subclass row and inserts across two tables inside a transaction."
+    bestFor: "Rich domain hierarchies with many distinct subtype attributes, overlapping specializations, or strict schema hygiene."
+  - approach: "Concrete Table Inheritance (TPC)"
+    strengths: "Each concrete subtype owns a self-contained table with copied parent columns; fast single-subtype reads and zero NULLs."
+    weaknesses: "Duplicates superclass columns, breaks down on partial hierarchies, makes cross-subtype PK uniqueness hard, and forces UNION ALL for polymorphic queries."
+    bestFor: "Total, disjoint ({t, d}) hierarchies where applications almost always query one concrete subtype at a time."
+  - approach: "Surrogate Key vs Natural Key (PK)"
+    strengths: "Surrogate keys (BIGSERIAL, UUIDv7) are compact, immutable, and immune to business-rule changes, keeping foreign keys and secondary indexes stable."
+    weaknesses: "Surrogate keys carry no business meaning and still require a UNIQUE constraint on the natural candidate key (e.g., CPF, SKU) to block real-world duplicates."
+    bestFor: "Almost all OLTP tables — pair a surrogate PK with a UNIQUE alternate key on the natural identifier."
+failureModes:
+  - name: "Using ON DELETE SET NULL on a Weak Entity FK"
+    symptom: "PostgreSQL rejects the DDL or fails at runtime with a NOT NULL violation when deleting an owner row, because the owner FK is part of the weak entity's composite primary key."
+    mitigation: "Never pair SET NULL with a column inside a PK (entity integrity forbids NULLs). Use ON DELETE CASCADE for truly existence-dependent children or RESTRICT when deletion must be blocked."
+  - name: "Missing UNIQUE Constraint on a 1:1 Foreign Key"
+    symptom: "A table intended to be 1:1 (such as user_profiles referencing users) silently accepts multiple profile rows for the same user, degrading into an unintended 1:N relationship."
+    mitigation: "Always declare UNIQUE on the FK column of a 1:1 table (or make the FK itself the table's PRIMARY KEY) to enforce the upper cardinality bound of 1 in the database engine."
+  - name: "Splitting a True Ternary Relationship into Three Binaries"
+    symptom: "Queries falsely report that Supplier S shipped Part P to Project J simply because S sells P, P is used in J, and S works with J on a different part (connection trap)."
+    mitigation: "Model the 3-way fact as a single ternary associative table with composite PK (supplier_id, part_id, project_id) whenever the joint combination carries distinct meaning."
+  - name: "Accidental Mass Deletion via Unchecked CASCADE"
+    symptom: "Deleting a single customer or department row silently wipes out thousands of historical invoices, audit rows, or employees across nested foreign keys."
+    mitigation: "Default to ON DELETE RESTRICT or NO ACTION for auditable business records; reserve CASCADE for owned weak children and prefer soft-delete or archiving workflows for core entities."
+codeExample:
+  title: "PostgreSQL DDL — Complete ER/EER Mapping, Constraints & Relational Algebra Equivalents"
+  language: "sql"
+  summary: "Maps strong/weak entities, unary, 1:1, 1:N, N:M, and ternary relationships, multivalued attributes, and EER Class Table Inheritance (TPT) with full integrity constraints."
+  code: |
+    -- 1. Strong entity + Alternate Key (UNIQUE) + Composite attribute flattened
+    --    + ANSI/SPARC External View + Domain constraints (CHECK)
+    CREATE TABLE departments (
+      dept_id    BIGSERIAL PRIMARY KEY,                  -- surrogate PK
+      code       VARCHAR(16) NOT NULL UNIQUE,            -- alternate key (AK)
+      name       TEXT NOT NULL,
+      budget     NUMERIC(14, 2) NOT NULL CHECK (budget >= 0) -- domain constraint
+    );
+
+    -- 2. 1:N (departments -> employees) + Unary self-reference (manager_id)
+    CREATE TABLE employees (
+      emp_id       BIGSERIAL PRIMARY KEY,
+      cpf          CHAR(11) NOT NULL UNIQUE,             -- natural candidate key -> AK
+      full_name    TEXT NOT NULL,
+      birth_date   DATE NOT NULL,                        -- 'age' is derived, NOT stored
+      street       TEXT NOT NULL,                        -- flattened composite address
+      city         TEXT NOT NULL,
+      dept_id      BIGINT NOT NULL
+                     REFERENCES departments(dept_id)
+                     ON DELETE RESTRICT,                 -- immediate check (safe default)
+      manager_id   BIGINT NULL                           -- partial unary participation (0,1)
+                     REFERENCES employees(emp_id)
+                     ON DELETE SET NULL                  -- nullable FK allowed
+    );
+
+    -- 3. Weak entity (dependents): composite PK = (owner PK, partial key/discriminator)
+    CREATE TABLE dependents (
+      emp_id       BIGINT NOT NULL
+                     REFERENCES employees(emp_id)
+                     ON DELETE CASCADE,                  -- existence-dependent child
+      dep_seq      SMALLINT NOT NULL CHECK (dep_seq >= 1), -- discriminator (partial key)
+      full_name    TEXT NOT NULL,
+      relationship TEXT NOT NULL,
+      PRIMARY KEY (emp_id, dep_seq)                      -- entity integrity: both NOT NULL
+    );
+
+    -- 4. Multivalued attribute (employees.phones*) -> dedicated child table (1NF)
+    CREATE TABLE employee_phones (
+      emp_id       BIGINT NOT NULL
+                     REFERENCES employees(emp_id)
+                     ON DELETE CASCADE,
+      phone        VARCHAR(20) NOT NULL,
+      PRIMARY KEY (emp_id, phone)
+    );
+
+    -- 5. 1:1 relationship: shared PK/FK guarantees at most 1 badge per employee
+    CREATE TABLE access_badges (
+      emp_id       BIGINT PRIMARY KEY
+                     REFERENCES employees(emp_id)
+                     ON DELETE CASCADE,
+      badge_code   VARCHAR(32) NOT NULL UNIQUE,
+      issued_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    -- 6. N:M relationship -> junction table with relationship attribute (hours_week)
+    CREATE TABLE projects (
+      project_id   BIGSERIAL PRIMARY KEY,
+      title        TEXT NOT NULL UNIQUE
+    );
+
+    CREATE TABLE employee_projects (
+      emp_id       BIGINT NOT NULL REFERENCES employees(emp_id) ON DELETE CASCADE,
+      project_id   BIGINT NOT NULL REFERENCES projects(project_id) ON DELETE RESTRICT,
+      hours_week   SMALLINT NOT NULL CHECK (hours_week BETWEEN 1 AND 60),
+      PRIMARY KEY (emp_id, project_id)
+    );
+
+    -- 7. EER Inheritance — Class Table (TPT) for {t, d} Person -> Individual | Corporate
+    CREATE TABLE persons (
+      person_id    BIGSERIAL PRIMARY KEY,
+      kind         CHAR(2) NOT NULL CHECK (kind IN ('PF', 'PJ')),
+      display_name TEXT NOT NULL,
+      UNIQUE (person_id, kind)                           -- enables disjointness enforcement
+    );
+
+    CREATE TABLE individuals (
+      person_id    BIGINT PRIMARY KEY,
+      kind         CHAR(2) NOT NULL DEFAULT 'PF' CHECK (kind = 'PF'),
+      cpf          CHAR(11) NOT NULL UNIQUE,
+      FOREIGN KEY (person_id, kind) REFERENCES persons(person_id, kind) ON DELETE CASCADE
+    );
+
+    CREATE TABLE corporates (
+      person_id    BIGINT PRIMARY KEY,
+      kind         CHAR(2) NOT NULL DEFAULT 'PJ' CHECK (kind = 'PJ'),
+      cnpj         CHAR(14) NOT NULL UNIQUE,
+      FOREIGN KEY (person_id, kind) REFERENCES persons(person_id, kind) ON DELETE CASCADE
+    );
+
+    -- 8. ANSI/SPARC External Schema (VIEW) + Relational Algebra in SQL
+    --    π_{full_name, code}( σ_{city = 'Recife'}(employees) ⋈ departments )
+    CREATE VIEW v_recife_directory AS
+    SELECT e.full_name, d.code AS dept_code
+    FROM employees e
+    JOIN departments d ON d.dept_id = e.dept_id
+    WHERE e.city = 'Recife';
+quiz:
+  - id: "erm-q1"
+    question: "In the ANSI/SPARC three-schema architecture, which statement accurately distinguishes physical from logical data independence?"
+    options:
+      - "Physical independence lets you change internal storage structures (such as adding B-Tree indexes) without altering the conceptual schema; logical independence lets you alter the conceptual schema without rewriting external views."
+      - "Logical independence is handled between the conceptual and internal schemas, while physical independence sits between external views and end users."
+      - "Logical independence is easier to achieve than physical independence because external views never reference conceptual tables."
+      - "Physical independence requires dropping and recreating the conceptual ER diagram whenever a table is partitioned."
+    correctIndex: 0
+    explanation: "Physical data independence decouples the Conceptual and Internal schemas (storage/indexes can change safely). Logical data independence decouples the External and Conceptual schemas and is generally harder to maintain."
+  - id: "erm-q2"
+    question: "Which statement about a weak entity in the ER model is ALWAYS true?"
+    options:
+      - "It can use ON DELETE SET NULL on the foreign key pointing to its owner entity."
+      - "It has no identifying attribute at all and therefore cannot have a primary key in the relational model."
+      - "Its participation in the identifying relationship with its owner is total, and its relational primary key combines the owner's PK with its own partial key (discriminator)."
+      - "It can only participate in N:M relationships with other weak entities."
+    correctIndex: 2
+    explanation: "A weak entity depends on its owner for existence and identification, so participation on the weak side is total (1,1). Its mapped PK is (owner_pk, partial_key), meaning the owner FK can never be NULL."
+  - id: "erm-q3"
+    question: "Regarding keys in the relational model, which statement is CORRECT?"
+    options:
+      - "A foreign key can never contain NULL values under any circumstance."
+      - "Every superkey is automatically a candidate key."
+      - "A foreign key must reference either a PRIMARY KEY or a UNIQUE (alternate) key, and it may contain NULL values when participation is optional."
+      - "A table can have multiple PRIMARY KEY constraints, one for each candidate key."
+    correctIndex: 2
+    explanation: "Classic exam trap: a table has only one PK (chosen from candidate keys). Every candidate key is a minimal superkey (not the reverse). An FK can be NULL when optional and may reference a UNIQUE alternate key."
+  - id: "erm-q4"
+    question: "In an EER diagram, an Employee superclass is specialized into Manager and Engineer with constraints {p, o} (partial, overlapping). What does this allow?"
+    options:
+      - "Every employee must be either a Manager or an Engineer, and never both."
+      - "An employee may belong to neither subclass, to only one, or to both subclasses simultaneously."
+      - "Every employee must be both a Manager and an Engineer at the same time."
+      - "An employee may belong to neither subclass, or to at most one of them."
+    correctIndex: 1
+    explanation: "Partial (p) means a superclass instance is not forced to belong to any subclass (0 allowed). Overlapping (o) means an instance may belong to more than one subclass at the same time."
+  - id: "erm-q5"
+    question: "In relational algebra, which operator is used to answer universal quantification queries such as 'find students who enrolled in ALL required courses'?"
+    options:
+      - "Projection (π)"
+      - "Cartesian Product (×)"
+      - "Natural Join (⋈)"
+      - "Division (÷)"
+    correctIndex: 3
+    explanation: "Relational division (R ÷ S) returns all tuples of the remaining attributes in R that are paired with EVERY tuple in S — the standard formal operator behind 'for all' SQL queries."
+interviewQuestions:
+  - prompt: "When mapping an EER hierarchy like Payment → (CreditCard, Pix, Boleto) into PostgreSQL, how do you decide between Single Table (TPH), Class Table (TPT), and Concrete Table (TPC)?"
+    strongAnswerHint: "Check subtype attribute overlap, completeness/disjointness, and query patterns. Use TPH if subtypes share most columns and reads must avoid JOINs (add CHECK constraints to keep sparse NULLs valid). Use TPT when subtypes have distinct, strictly NOT NULL columns or overlapping membership, accepting one JOIN per read. Avoid TPC unless the hierarchy is strictly {t, d} and you almost never run polymorphic queries or point foreign keys at the superclass."
+  - prompt: "Why shouldn't you use a customer's CPF or email address as the primary key in a relational database, and how do you still guarantee uniqueness?"
+    strongAnswerHint: "Natural keys like email change over time (requiring cascading updates across every referencing FK), and sensitive identifiers like CPF leak PII into URLs, logs, and foreign-key indexes. Use an immutable surrogate PK (BIGSERIAL or UUIDv7) and declare a UNIQUE constraint on the natural candidate key (making it an alternate key) so the engine still rejects duplicates."
+  - prompt: "Explain the difference between ON DELETE RESTRICT and ON DELETE NO ACTION in PostgreSQL, and when you would choose CASCADE instead."
+    strongAnswerHint: "Both reject deleting a parent row that still has referencing children. RESTRICT is always enforced immediately when the DELETE statement runs, whereas NO ACTION can be marked DEFERRABLE INITIALLY DEFERRED so the check runs at transaction COMMIT (useful for cyclic updates/swaps). Reserve CASCADE for truly owned weak entities like dependents or draft items, never for auditable financial history."
+furtherReading:
+  - title: "PostgreSQL Documentation — Constraints"
+    url: "https://www.postgresql.org/docs/current/ddl-constraints.html"
+    note: "Official reference on CHECK, NOT NULL, UNIQUE, PRIMARY KEY, and FOREIGN KEY constraints, including RESTRICT vs NO ACTION and deferrable checks."
+  - title: "PostgreSQL Documentation — Foreign Keys"
+    url: "https://www.postgresql.org/docs/current/tutorial-fk.html"
+    note: "Hands-on tutorial covering referential integrity and linking parent/child tables in PostgreSQL."
+  - title: "Wikipedia — Entity–relationship model"
+    url: "https://en.wikipedia.org/wiki/Entity%E2%80%93relationship_model"
+    note: "Overview of Chen and Crow's Foot notations, weak entities, cardinality, participation, and ER-to-relational mapping."
+  - title: "Wikipedia — Relational algebra"
+    url: "https://en.wikipedia.org/wiki/Relational_algebra"
+    note: "Formal definitions and examples of selection, projection, rename, joins, set operations, and relational division."
+---
+
+A disciplined ER/EER model translated with explicit keys, cardinalities, and referential actions turns business rules into constraints the database enforces automatically on every single write.

@@ -14,6 +14,13 @@ import { overlay as transactionsIsolation } from './transactions-isolation';
 import { overlay as replication } from './replication';
 import { overlay as sharding } from './sharding';
 import { overlay as caching } from './caching';
+import { overlay as relationalModelingEr } from './relational-modeling-er';
+import { overlay as normalization } from './normalization';
+import { overlay as sqlFundamentalsJoins } from './sql-fundamentals-joins';
+import { overlay as sqlAdvancedAnalytics } from './sql-advanced-analytics';
+import { overlay as dimensionalModelingDw } from './dimensional-modeling-dw';
+import { overlay as dataLakeLakehouse } from './data-lake-lakehouse';
+import { overlay as dataPipelinesArchitectures } from './data-pipelines-architectures';
 import { overlay as capPacelc } from './cap-pacelc';
 import { overlay as consistencyModels } from './consistency-models';
 import { overlay as idempotency } from './idempotency';
@@ -55,6 +62,13 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   replication,
   sharding,
   caching,
+  'relational-modeling-er': relationalModelingEr,
+  normalization,
+  'sql-fundamentals-joins': sqlFundamentalsJoins,
+  'sql-advanced-analytics': sqlAdvancedAnalytics,
+  'dimensional-modeling-dw': dimensionalModelingDw,
+  'data-lake-lakehouse': dataLakeLakehouse,
+  'data-pipelines-architectures': dataPipelinesArchitectures,
   'cap-pacelc': capPacelc,
   'consistency-models': consistencyModels,
   idempotency,

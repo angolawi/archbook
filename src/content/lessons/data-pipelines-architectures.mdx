@@ -1,0 +1,247 @@
+---
+slug: "data-pipelines-architectures"
+title: "ETL vs ELT, Lambda, Kappa & Medallion"
+subtitle: "Batch, micro-batch, CDC, and streaming pipelines — contrasting ETL/ELT, Lambda vs Kappa reprocessing, and Bronze/Silver/Gold layers."
+moduleId: "databases-analytics"
+tradeoffs:
+  - approach: "Classic ETL vs Modern ELT"
+    strengths: "ETL masks regulated PII (LGPD/GDPR) on an external staging server before loading and saves target compute on constrained legacy warehouses; ELT ingests raw payloads rapidly and runs elastic, version-controlled SQL/dbt transformations in-place while preserving raw history for replay."
+    weaknesses: "ETL discards unmapped raw fields and breaks when upstream schemas drift (forcing costly re-extraction); ELT requires strict in-warehouse governance (RBAC, dynamic masking, retention) because sensitive raw data lands inside the analytical store."
+    bestFor: "Classic ETL for strict pre-load LGPD/PCI redaction or legacy on-prem DWs with tight compute; Modern ELT for cloud Data Warehouses and Lakehouses (BigQuery, Snowflake, Databricks) where storage is cheap and business rules evolve fast."
+  - approach: "Lambda vs Kappa Architecture"
+    strengths: "Lambda (Nathan Marz) combines an immutable Batch Layer for exact historical recomputation with a Speed Layer for low-latency real-time views; Kappa (Jay Kreps) eliminates the Batch Layer so one streaming engine processes both live events and historical log replays with zero logic drift."
+    weaknesses: "Lambda forces teams to write, test, and operate two separate codebases and clusters (batch + stream) plus complex view-merging queries; Kappa requires long-term retention in an immutable event log (e.g., Kafka tiered storage) and works poorly for heavy ad-hoc SQL joins or ML training that fit batch better."
+    bestFor: "Kappa for event-centric real-time pipelines (fraud alerts, telemetry, CDC projections) with retained logs; Lambda (or a unified Lakehouse/Medallion) when legacy batch recomputation cannot be replaced by pure stream replay."
+  - approach: "Medallion Architecture (Bronze / Silver / Gold)"
+    strengths: "Progressive quality tiers isolate upstream schema drift in append-only Bronze, enforce deduplication/types/conformed keys in Silver, and serve fast, RBAC-governed star schemas and KPIs in Gold — enabling deterministic replay from raw without touching operational sources."
+    weaknesses: "Adds storage duplication across tiers (mitigated by columnar compression and Delta/Iceberg retention policies) and extra orchestration/latency if teams blindly force every dataset through all three hops without checking actual freshness SLAs."
+    bestFor: "Lakehouse platforms (Delta Lake, Apache Iceberg, Apache Hudi) unifying batch and streaming analytics with strong auditability, data quality gates, and multi-team governance."
+  - approach: "Log-Based CDC & Reverse ETL vs Polling & Manual CSV Exports"
+    strengths: "Log-based CDC (e.g., Debezium) tails the database WAL/binlog in milliseconds, capturing inserts, updates, and hard deletes with minimal OLTP load; Reverse ETL activates curated Gold metrics back into operational SaaS tools (CRM, ERP, marketing) on a reliable, audited schedule."
+    weaknesses: "Periodic polling SELECT queries miss hard deletes and hammer OLTP indexes during spikes; CDC adds connector/offset management and requires careful snapshot + WAL handling, while Reverse ETL must respect downstream SaaS API rate limits and idempotency keys."
+    bestFor: "Log-based CDC whenever low-latency replication or delete capture from production OLTP is required; Reverse ETL to close the analytics loop into operational CRMs instead of ad-hoc CSV uploads."
+failureModes:
+  - name: "Upstream Schema Drift Breaking Rigid ETL Jobs"
+    symptom: "A source microservice renames a column, adds a nested field, or changes a string to nullable; the nightly ETL staging transform throws a mapping exception, drops the batch, and leaves executive BI dashboards stale with no saved raw copy to replay."
+    mitigation: "Adopt ELT / Medallion with an append-only raw Bronze landing zone (storing flexible JSON/variant or rescue columns plus ingestion metadata) and enforce schema contracts or a Schema Registry with quarantine tables at the Bronze-to-Silver boundary."
+  - name: "Logic Drift Between Lambda Batch and Speed Layers"
+    symptom: "Revenue shown in the live dashboard (computed by Flink using local-time sliding windows) diverges by 3–5% from next-morning Finance reports (computed by Spark SQL using UTC calendar days and different null-handling rules)."
+    mitigation: "Eliminate duplicate business logic by converging on a single streaming engine (Kappa) or a unified Lakehouse engine (Spark Structured Streaming / Flink over Medallion tables), and add automated reconciliation checks whenever dual pipelines must coexist during migration."
+  - name: "Non-Idempotent Pipeline Retries Creating Duplicate Facts"
+    symptom: "An Airflow or Spark job fails halfway through after writing 40% of a partition; retrying it with plain INSERT INTO appends the same orders a second time, silently inflating daily GMV and breaking downstream ML features."
+    mitigation: "Design every Silver and Gold write to be idempotent: deduplicate staged batches with ROW_NUMBER() OVER (PARTITION BY business_key ORDER BY updated_at DESC, _ingested_at DESC) and apply atomic MERGE (upsert) or overwrite-by-partition semantics."
+  - name: "Truncated Kafka Retention Breaking Kappa Reprocessing"
+    symptom: "A bug discovered in a 6-month-old KPI calculation requires replaying events from offset 0 into a new v2 Flink job, but the Kafka topic was configured with a 7-day retention window — permanently losing historical events needed to rebuild the serving table."
+    mitigation: "Configure Kafka tiered storage (offloading older segments to S3/GCS) or log compaction where entity-level snapshots suffice, and always backstop critical event streams in an immutable Bronze object-storage archive so full replay remains possible."
+codeExample:
+  title: "SQL / dbt / Delta Lake — End-to-End Medallion ELT Pipeline (Bronze → Silver → Gold)"
+  language: "sql"
+  summary: "Demonstrates an immutable append-only Bronze table with ingestion metadata, ROW_NUMBER() deduplication, quality-gate quarantine, idempotent Silver MERGE, a Gold star-schema aggregate, and a concise comment contrasting Lambda vs Kappa reprocessing."
+  code: |
+    -- =========================================================================
+    -- 1. BRONZE LAYER (Raw, Append-Only, Immutable)
+    -- Stores payloads verbatim with ingestion metadata for audit & replay.
+    -- Absorbs upstream schema drift without breaking downstream Silver/Gold.
+    -- =========================================================================
+    CREATE TABLE IF NOT EXISTS bronze.orders_raw (
+      order_id       STRING,
+      customer_id    STRING,
+      status         STRING,
+      amount_cents   STRING,          -- Kept as raw text until Silver validates types
+      updated_at     STRING,
+      _raw_payload   STRING,          -- Full JSON snapshot (isolates unexpected columns)
+      _source        STRING NOT NULL, -- e.g., 'postgres_checkout_cdc'
+      _batch_id      STRING NOT NULL,
+      _ingested_at   TIMESTAMP NOT NULL
+    ) USING DELTA
+    PARTITIONED BY (DATE(_ingested_at));
+
+    -- Append-only ingest (never UPDATE or DELETE Bronze rows in place)
+    INSERT INTO bronze.orders_raw
+    SELECT
+      raw.order_id,
+      raw.customer_id,
+      raw.status,
+      raw.amount_cents,
+      raw.updated_at,
+      raw.payload_json        AS _raw_payload,
+      'postgres_checkout_cdc' AS _source,
+      '${batch_id}'           AS _batch_id,
+      CURRENT_TIMESTAMP()     AS _ingested_at
+    FROM landing_stage.orders_stream AS raw;
+
+    -- =========================================================================
+    -- 2. SILVER LAYER (Cleansed, Deduplicated, Conformed, Idempotent)
+    -- Step 2a: Route malformed rows to quarantine (DLQ) instead of crashing.
+    -- =========================================================================
+    CREATE TABLE IF NOT EXISTS silver.orders_quarantine (
+      order_id      STRING,
+      _raw_payload  STRING,
+      _source       STRING,
+      _ingested_at  TIMESTAMP,
+      reject_reason STRING
+    ) USING DELTA;
+
+    INSERT INTO silver.orders_quarantine
+    SELECT
+      order_id, _raw_payload, _source, _ingested_at,
+      CASE
+        WHEN order_id IS NULL THEN 'missing_order_id'
+        WHEN TRY_CAST(amount_cents AS BIGINT) IS NULL THEN 'invalid_amount_type'
+        WHEN TRY_CAST(amount_cents AS BIGINT) < 0 THEN 'negative_amount'
+        WHEN TRY_CAST(updated_at AS TIMESTAMP) IS NULL THEN 'invalid_timestamp'
+      END AS reject_reason
+    FROM bronze.orders_raw
+    WHERE _batch_id = '${batch_id}'
+      AND (
+        order_id IS NULL
+        OR TRY_CAST(amount_cents AS BIGINT) IS NULL
+        OR TRY_CAST(amount_cents AS BIGINT) < 0
+        OR TRY_CAST(updated_at AS TIMESTAMP) IS NULL
+      );
+
+    -- Step 2b: Deduplicate with ROW_NUMBER() and apply idempotent MERGE.
+    -- Safe to re-run the same batch or process late-arriving CDC events!
+    CREATE TABLE IF NOT EXISTS silver.orders_clean (
+      order_id      STRING NOT NULL,
+      customer_id   STRING NOT NULL,
+      status        STRING NOT NULL,
+      amount_cents  BIGINT NOT NULL,
+      updated_at    TIMESTAMP NOT NULL,
+      _source       STRING NOT NULL,
+      _ingested_at  TIMESTAMP NOT NULL
+    ) USING DELTA;
+
+    WITH staged AS (
+      SELECT
+        TRIM(order_id)                       AS order_id,
+        TRIM(customer_id)                    AS customer_id,
+        UPPER(TRIM(status))                  AS status,
+        CAST(amount_cents AS BIGINT)         AS amount_cents,
+        CAST(updated_at AS TIMESTAMP)        AS updated_at,
+        _source,
+        _ingested_at,
+        ROW_NUMBER() OVER (
+          PARTITION BY TRIM(order_id)
+          ORDER BY CAST(updated_at AS TIMESTAMP) DESC, _ingested_at DESC
+        ) AS rn
+      FROM bronze.orders_raw
+      WHERE _batch_id = '${batch_id}'
+        AND order_id IS NOT NULL
+        AND TRY_CAST(amount_cents AS BIGINT) >= 0
+        AND TRY_CAST(updated_at AS TIMESTAMP) IS NOT NULL
+    )
+    MERGE INTO silver.orders_clean AS tgt
+    USING (SELECT * FROM staged WHERE rn = 1) AS src
+      ON tgt.order_id = src.order_id
+    WHEN MATCHED AND src.updated_at >= tgt.updated_at THEN UPDATE SET
+      tgt.customer_id  = src.customer_id,
+      tgt.status       = src.status,
+      tgt.amount_cents = src.amount_cents,
+      tgt.updated_at   = src.updated_at,
+      tgt._ingested_at = src._ingested_at
+    WHEN NOT MATCHED THEN INSERT (
+      order_id, customer_id, status, amount_cents, updated_at, _source, _ingested_at
+    ) VALUES (
+      src.order_id, src.customer_id, src.status, src.amount_cents,
+      src.updated_at, src._source, src._ingested_at
+    );
+
+    -- =========================================================================
+    -- 3. GOLD LAYER (Curated Star Schema / Business KPI Mart)
+    -- Pre-aggregated, join-ready for BI & Reverse ETL, protected by RBAC/LGPD.
+    -- (In dbt: {{ config(materialized='incremental', unique_key='metric_date') }})
+    -- =========================================================================
+    CREATE OR REPLACE TABLE gold.fct_daily_revenue
+    USING DELTA AS
+    SELECT
+      DATE_TRUNC('day', o.updated_at)                     AS metric_date,
+      d.region_code                                       AS region_code,
+      COUNT(DISTINCT o.order_id)                          AS paid_orders,
+      SUM(o.amount_cents) / 100.0                         AS gross_revenue_brl,
+      AVG(o.amount_cents) / 100.0                         AS avg_ticket_brl
+    FROM silver.orders_clean AS o
+    LEFT JOIN silver.dim_customers_scd2 AS d
+      ON  o.customer_id = d.customer_id
+      AND o.updated_at >= d.valid_from
+      AND o.updated_at <  COALESCE(d.valid_to, TIMESTAMP '9999-12-31 00:00:00')
+    WHERE o.status = 'PAID'
+    GROUP BY 1, 2;
+
+    -- =========================================================================
+    -- REPLAY NOTE — Lambda vs Kappa vs Medallion:
+    -- * Lambda: fix logic in BOTH batch SQL (Spark) and stream job (Flink), then
+    --   recompute the full Batch Layer from the immutable master dataset.
+    -- * Kappa:  deploy a parallel v2 streaming job reading Kafka from offset 0
+    --   into a brand-new serving table v2, swap readers atomically, retire v1.
+    -- * Medallion: update the Silver/Gold SQL above and re-run from bronze.orders_raw!
+    -- =========================================================================
+quiz:
+  - id: "dpa-q1"
+    question: "Regarding the architectural differences between classic ETL and modern ELT, which statement is CORRECT?"
+    options:
+      - "ELT eliminates the transformation stage completely, letting BI tools query only unvalidated raw tables."
+      - "ETL always stores an untouched copy of all raw source data inside the Data Warehouse before masking sensitive fields."
+      - "ELT loads raw data directly into the target warehouse or lakehouse and runs transformations in-place using elastic compute, preserving raw data for replay; ETL transforms and masks data in an external staging server before loading."
+      - "ETL is strictly required when using cloud warehouses like BigQuery or Snowflake because they cannot execute SQL transformations."
+    correctIndex: 2
+    explanation: "Classic exam trap: ELT does NOT remove transformation — it shifts it after Load to exploit elastic target compute and keep raw history for replay. Classic ETL runs transformations on a staging server before Load, which helps with pre-load LGPD/PII masking or constrained target compute."
+  - id: "dpa-q2"
+    question: "How does the Kappa Architecture (proposed by Jay Kreps) differ from the Lambda Architecture (proposed by Nathan Marz) when fixing a bug and reprocessing historical data?"
+    options:
+      - "Kappa keeps a dedicated Batch Layer specifically for overnight historical recomputation, just like Lambda."
+      - "Kappa eliminates the Batch Layer: a parallel v2 streaming job replays the immutable distributed log (e.g., Kafka) from offset 0 into a new serving table, swaps readers atomically, and retires v1 — avoiding Lambda's dual codebase."
+      - "Lambda uses a single streaming codebase, whereas Kappa requires maintaining two separate codebases (batch SQL and real-time streaming)."
+      - "Kappa cannot reprocess historical data at all and must discard past records whenever a metric formula changes."
+    correctIndex: 1
+    explanation: "Lambda maintains two codebases (Batch Layer + Speed Layer) and merges them in the Serving Layer. Kappa removes the Batch Layer completely and reprocesses by replaying the retained immutable log from offset 0 through a parallel v2 stream job with an atomic swap."
+  - id: "dpa-q3"
+    question: "In the Medallion Architecture, what is the primary responsibility of the Bronze layer?"
+    options:
+      - "Serving pre-aggregated Kimball star schemas and executive KPI dashboards with minimal joins."
+      - "Deduplicating records, enforcing strict schemas, and maintaining Slowly Changing Dimensions (SCD Type 2)."
+      - "Acting as an append-only, immutable raw landing zone that preserves data faithfully as received, enriched only with ingestion metadata (e.g., _ingested_at, _source) for audit and replay."
+      - "Permanently overwriting old rows and deleting malformed records immediately upon arrival to save storage."
+    correctIndex: 2
+    explanation: "Bronze is the raw, append-only landing zone. Never deduplicate, overwrite, or apply business KPIs in Bronze — those belong in Silver (cleansed/conformed) and Gold (curated/business), respectively."
+  - id: "dpa-q4"
+    question: "A data engineering team wants to expose standardized daily revenue KPIs, ML feature tables, and row/column-masked views (LGPD) to business analysts without exposing complex deduplication logic. In which Medallion layer do these curated products belong?"
+    options:
+      - "Gold layer — consumption-ready, denormalized star schemas, KPI aggregates, and ML feature tables with fine-grained access control."
+      - "Bronze layer — because analysts always require raw JSON payloads with ingestion metadata."
+      - "Speed layer — because Medallion forbids batch tables from serving BI tools."
+      - "Staging ETL quarantine — because masked views are stored alongside rejected malformed rows."
+    correctIndex: 0
+    explanation: "Gold is the curated business layer optimized for BI, ML features, and Reverse ETL. Silver handles cleansing, typing, deduplication, and conformed enterprise keys; Gold delivers domain-specific aggregates and strict RBAC/LGPD governance."
+  - id: "dpa-q5"
+    question: "Compare Change Data Capture (CDC) and Reverse ETL in a modern data platform. Which statement accurately describes their roles and data flow directions?"
+    options:
+      - "Both CDC and Reverse ETL push aggregated dashboards from the Data Warehouse into PostgreSQL OLTP tables."
+      - "CDC uses scheduled CSV exports to move BI charts to a CRM, while Reverse ETL reads the OLTP database WAL/binlog."
+      - "CDC captures row-level changes (inserts, updates, deletes) from operational databases (e.g., via WAL/binlog) into the analytical pipeline; Reverse ETL pushes curated warehouse/Gold outputs back out into operational SaaS tools like CRMs."
+      - "CDC replaces the need for any analytical storage, while Reverse ETL is another name for dropping duplicate rows in Bronze."
+    correctIndex: 2
+    explanation: "CDC flows IN (operational OLTP → lakehouse/DW) by reading the transaction log with low impact and capturing deletes. Reverse ETL flows OUT (curated DW/Gold → operational CRM/ERP/SaaS) to activate insights in day-to-day workflows."
+interviewQuestions:
+  - prompt: "A fintech currently runs a nightly ETL script that reads PostgreSQL directly, drops raw columns, and writes to a reporting database. Upstream engineers frequently add or rename columns, breaking the job, and the compliance team enforces strict LGPD rules on CPF/email fields. How would you redesign the pipeline?"
+    strongAnswerHint: "Replace direct OLTP polling with log-based CDC (Debezium -> Kafka) or incremental extraction to protect checkout latency. Move to a Medallion ELT layout on a Lakehouse (Delta/Iceberg): land raw records verbatim in an encrypted, tightly restricted Bronze zone (isolating schema drift with a rescue/JSON column and ingestion metadata); apply ROW_NUMBER() dedup, schema validation with a quarantine table, idempotent MERGE, and PII tokenization/masking in Silver; expose LGPD-compliant, RBAC-scoped star schemas in Gold. Alternatively, if policy strictly forbids unmasked PII from ever landing in the lakehouse, apply deterministic tokenization/masking at the CDC/ingestion boundary before Bronze (hybrid EtLT)."
+  - prompt: "Your team operates a Lambda Architecture (Spark batch + Flink speed) for real-time fraud and revenue metrics, and Finance complains that live numbers rarely match next-morning totals. When would you recommend migrating to Kappa vs consolidating on a unified Medallion Lakehouse?"
+    strongAnswerHint: "Explain the root cause first: dual codebases create logic drift (timezones, nulls, late-arriving events, watermarks). Recommend Kappa when workloads are event-centric, require sub-second latency, fit streaming semantics cleanly, and Kafka tiered storage can retain full history for offset-0 parallel v2 replays with atomic table swaps. Recommend a unified Medallion Lakehouse (Spark Structured Streaming / Flink writing Delta/Iceberg with unified batch+stream SQL) when heavy ad-hoc joins, multi-year analytical history, BI star schemas, and ML training dominate and seconds-to-minutes freshness is acceptable."
+  - prompt: "Walk through how you safely reprocess two years of historical data in a Kappa Architecture after discovering a bug in a stateful streaming aggregation — without causing downtime or corrupted dashboards."
+    strongAnswerHint: "1) Verify full 2-year event retention in the immutable Kafka topic (via tiered storage or re-hydrating from a Bronze archive). 2) Deploy the fixed stream processor as a new parallel consumer group (v2) starting at offset 0 (using event-time processing and proper watermarks, not wall-clock processing time!). 3) Write v2 output to an isolated serving table/index (table_v2), leaving v1 serving live traffic undisturbed. 4) Pause/throttle or auto-scale v2 during backfill to avoid saturating Kafka brokers or downstream storage, validate row counts and metrics between v1 and v2 once v2 catches up to the live tail. 5) Execute an atomic view/alias swap pointing BI/apps to table_v2, monitor, and then cleanly retire job v1 and drop table_v1."
+furtherReading:
+  - title: "Databricks Glossary — Medallion Architecture"
+    url: "https://www.databricks.com/glossary/medallion-architecture"
+    note: "Official overview of the Bronze, Silver, and Gold multi-hop Lakehouse pattern, detailing raw persistence, progressive data quality, governance, and replayability."
+  - title: "O'Reilly Radar — Questioning the Lambda Architecture (Jay Kreps)"
+    url: "https://www.oreilly.com/radar/questioning-the-lambda-architecture/"
+    note: "Foundational 2014 article critiquing Lambda's dual-codebase complexity and introducing the Kappa Architecture built on an immutable distributed log and parallel stream replay."
+  - title: "dbt Documentation — What is dbt?"
+    url: "https://docs.getdbt.com/docs/introduction"
+    note: "Core reference for modern ELT in-place SQL transformations, covering modular models, automated data-quality tests, lineage graphs, and version-controlled analytics engineering."
+  - title: "Debezium Reference — Architecture"
+    url: "https://debezium.io/documentation/reference/stable/architecture.html"
+    note: "Official architecture guide explaining log-based Change Data Capture (CDC) via database WAL/binlogs, Kafka Connect connectors, initial snapshots, and exactly-ordered change events."
+---
+
+Reliable data platforms decouple ingestion from transformation and keep an immutable raw history — whether through ELT, Kappa's single streaming log, or Medallion's Bronze-to-Silver-to-Gold tiers — so teams can survive schema drift, reprocess bugs deterministically, and serve trustworthy analytics at the right latency.

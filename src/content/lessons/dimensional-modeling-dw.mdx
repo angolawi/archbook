@@ -1,0 +1,184 @@
+---
+slug: "dimensional-modeling-dw"
+title: "Multidimensional Modeling & Data Warehouse"
+subtitle: "OLTP vs OLAP, Inmon vs Kimball, facts & dimensions, Star/Snowflake/Galaxy schemas, SCD types 0–6, OLAP cube operations, and ROLAP/MOLAP/HOLAP."
+moduleId: "databases-analytics"
+tradeoffs:
+  - approach: "Star Schema (Kimball)"
+    strengths: "Single-hop JOINs from the fact table to denormalized dimensions yield fast, predictable SQL and simple BI semantic layers."
+    weaknesses: "Controlled redundancy inside dimension tables requires disciplined ETL to avoid inconsistent hierarchy updates."
+    bestFor: "Departmental Data Marts, BI dashboards, and most modern cloud Data Warehouses where storage is cheap."
+  - approach: "Snowflake Schema"
+    strengths: "Normalizes dimension hierarchies into 3NF sub-tables, reducing dimension storage footprint and simplifying hierarchy maintenance."
+    weaknesses: "Multi-hop JOIN chains increase query complexity and degrade latency on ROLAP engines without aggressive caching."
+    bestFor: "Environments with massive, deeply nested dimensions (e.g., global product catalogs with tens of millions of SKUs)."
+  - approach: "Inmon Top-Down (CIF) vs Kimball Bottom-Up"
+    strengths: "Inmon delivers a centralized, non-redundant 3NF enterprise source of truth before building dependent Data Marts."
+    weaknesses: "Longer upfront modeling, higher initial budget, and slower time-to-first-dashboard compared to Kimball's iterative Data Marts."
+    bestFor: "Large regulated enterprises needing strict organization-wide integration (Inmon) vs agile teams seeking fast business-process ROI (Kimball)."
+  - approach: "ROLAP vs MOLAP vs HOLAP"
+    strengths: "ROLAP scales to huge volumes with fresh relational data; MOLAP gives sub-second pre-aggregated reads; HOLAP pairs fast summaries with relational detail."
+    weaknesses: "ROLAP pays live JOIN costs; MOLAP suffers from cube sparsity, proprietary storage, and rebuild latency; HOLAP increases operational complexity."
+    bestFor: "HOLAP or modern columnar ROLAP (BigQuery/Snowflake) for mixed enterprise analytics; MOLAP for small, ultra-low-latency financial planning cubes."
+failureModes:
+  - name: "Mixed-Grain Fact Table (Double Counting)"
+    symptom: "A sales fact table stores both order-header shipping_cost and line-item quantity in the same row, causing SUM(shipping_cost) to multiply by the number of items per order."
+    mitigation: "Follow Kimball's #1 rule: declare a single atomic grain per fact table. Allocate header costs proportionally down to the line-item grain or place them in a separate fact_order_headers table."
+  - name: "Summing Semi-Additive or Non-Additive Measures"
+    symptom: "Executive reports show absurd monthly inventory totals because BI tools ran SUM(stock_on_hand) across all 30 daily snapshots instead of averaging or picking period-end."
+    mitigation: "Tag measures explicitly in the semantic layer (AVG / LAST_VALUE across time for balances/stock). For non-additive ratios like margin_pct, store additive numerator and denominator columns and divide after aggregating."
+  - name: "Using Natural Keys Instead of Surrogate Keys"
+    symptom: "When an ERP reuses a deleted customer ID or two acquired companies share identical IDs, historical fact rows silently merge onto the wrong customer and SCD Type 2 becomes impossible."
+    mitigation: "Assign meaningless, system-generated integer surrogate keys (SK) as every dimension's primary key, and preserve the source natural key (plus source_system) as a regular attribute column."
+  - name: "SCD Type 1 Destroying Audit History"
+    symptom: "Updating a customer's region or sales rep in place retroactively shifts last year's revenue between territories, breaking financial audits and commission reconciliation."
+    mitigation: "Use SCD Type 2 (new row with valid_from, valid_to, is_current) for attributes that affect historical reporting, reserving Type 1 strictly for typo corrections or non-historical fields."
+codeExample:
+  title: "Star Schema DDL, SCD Type 2 MERGE & OLAP ROLLUP / CUBE SQL"
+  language: "sql"
+  summary: "Defines a Kimball Star Schema with surrogate keys, executes an SCD Type 2 upsert for dim_customer, and runs multi-level analytical aggregations using ROLLUP, CUBE, and GROUPING SETS."
+  code: |
+    -- 1. Conformed Date Dimension (Role-playing candidate: order_date, ship_date)
+    CREATE TABLE dim_date (
+      date_sk      INTEGER PRIMARY KEY,       -- YYYYMMDD surrogate key
+      full_date    DATE NOT NULL UNIQUE,
+      day_of_week  VARCHAR(10) NOT NULL,
+      month_num    SMALLINT NOT NULL,
+      quarter_num  SMALLINT NOT NULL,
+      year_num     SMALLINT NOT NULL
+    );
+
+    -- 2. Customer Dimension with SCD Type 2 versioning columns
+    CREATE TABLE dim_customer (
+      customer_sk  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      customer_nk  VARCHAR(64) NOT NULL,      -- source natural key (ERP)
+      full_name    VARCHAR(160) NOT NULL,
+      city         VARCHAR(100) NOT NULL,
+      region       VARCHAR(40) NOT NULL,
+      segment      VARCHAR(40) NOT NULL,
+      valid_from   DATE NOT NULL,
+      valid_to     DATE NOT NULL DEFAULT DATE '9999-12-31',
+      is_current   BOOLEAN NOT NULL DEFAULT TRUE
+    );
+
+    -- 3. Fact Table (Grain: one line item on one sales order)
+    CREATE TABLE fact_sales (
+      order_date_sk   INTEGER NOT NULL REFERENCES dim_date(date_sk),
+      ship_date_sk    INTEGER NOT NULL REFERENCES dim_date(date_sk), -- role-playing
+      customer_sk     BIGINT  NOT NULL REFERENCES dim_customer(customer_sk),
+      order_number    VARCHAR(40) NOT NULL,   -- degenerate dimension (no dim table)
+      line_number     SMALLINT NOT NULL,
+      quantity        INTEGER NOT NULL,       -- additive measure
+      gross_amount    NUMERIC(14,2) NOT NULL, -- additive measure
+      discount_amount NUMERIC(14,2) NOT NULL, -- additive measure
+      PRIMARY KEY (order_number, line_number)
+    );
+
+    -- 4. SCD Type 2 Load (expire changed current rows, then insert new versions)
+    -- Step A: expire current record when tracked attributes (city/region/segment) changed
+    MERGE INTO dim_customer AS tgt
+    USING stg_customer AS src
+      ON tgt.customer_nk = src.customer_nk
+     AND tgt.is_current = TRUE
+    WHEN MATCHED AND (
+      tgt.city IS DISTINCT FROM src.city OR
+      tgt.region IS DISTINCT FROM src.region OR
+      tgt.segment IS DISTINCT FROM src.segment
+    ) THEN
+      UPDATE SET
+        valid_to   = CURRENT_DATE - INTERVAL '1 day',
+        is_current = FALSE;
+
+    -- Step B: insert brand-new customers AND newly opened versions of expired ones
+    INSERT INTO dim_customer (customer_nk, full_name, city, region, segment, valid_from, valid_to, is_current)
+    SELECT s.customer_nk, s.full_name, s.city, s.region, s.segment, CURRENT_DATE, DATE '9999-12-31', TRUE
+    FROM stg_customer s
+    LEFT JOIN dim_customer c
+      ON c.customer_nk = s.customer_nk AND c.is_current = TRUE
+    WHERE c.customer_sk IS NULL;
+
+    -- 5. OLAP Query: Slice (year=2026), Roll-up (Region -> City), and safe ratio
+    SELECT
+      d.quarter_num,
+      c.region,
+      c.city,
+      SUM(f.quantity)                                      AS total_qty,
+      SUM(f.gross_amount - f.discount_amount)              AS net_revenue,
+      ROUND(
+        100.0 * SUM(f.discount_amount) / NULLIF(SUM(f.gross_amount), 0), 2
+      )                                                    AS discount_pct
+    FROM fact_sales f
+    JOIN dim_date d     ON f.order_date_sk = d.date_sk
+    JOIN dim_customer c ON f.customer_sk   = c.customer_sk
+    WHERE d.year_num = 2026                                -- Slice on Time
+    GROUP BY ROLLUP (d.quarter_num, c.region, c.city)      -- Subtotals + grand total
+    ORDER BY d.quarter_num, c.region, c.city;
+quiz:
+  - id: "dw-q1"
+    question: "In Bill Inmon's classic definition, a Data Warehouse is 'non-volatile'. What does non-volatile actually mean in practice?"
+    options:
+      - "Data is stored only in battery-backed RAM so it survives power failures."
+      - "Once loaded, historical records are not modified or deleted by end users; the warehouse supports periodic loads and read-only analytical access."
+      - "The Data Warehouse never receives new data after its initial migration."
+      - "Old rows are automatically overwritten every time an OLTP UPDATE runs."
+    correctIndex: 1
+    explanation: "A frequent exam trap is claiming a DW 'never changes'. Non-volatile means it is stable for end users (no ad-hoc UPDATE/DELETE); it supports only two operations: initial/periodic loading of data and access (reading) of data."
+  - id: "dw-q2"
+    question: "Which statement accurately contrasts Bill Inmon's and Ralph Kimball's Data Warehouse architectures?"
+    options:
+      - "Inmon builds bottom-up dimensional Data Marts first using Star Schemas; Kimball builds a top-down 3NF Enterprise DW first."
+      - "Kimball rejects Data Marts entirely and keeps all analytics inside a single 3NF schema."
+      - "Inmon follows a top-down approach (centralized 3NF EDW first, then dependent Data Marts), while Kimball follows a bottom-up approach (dimensional Data Marts united by conformed dimensions and an Enterprise Bus Matrix)."
+      - "Both architectures forbid using a Staging Area between operational sources and the warehouse."
+    correctIndex: 2
+    explanation: "Exams routinely swap Inmon and Kimball. Remember: Inmon = Top-Down, 3NF centralized EDW (Corporate Information Factory); Kimball = Bottom-Up, dimensional Data Marts (Star Schema) integrated via conformed dimensions on the Enterprise Bus Matrix."
+  - id: "dw-q3"
+    question: "In a retail Data Warehouse, an invoice number (order_id) is stored directly inside fact_sales to group its line items, without creating a separate dim_order table. What is this called?"
+    options:
+      - "Junk dimension"
+      - "Degenerate dimension"
+      - "Role-playing dimension"
+      - "Factless dimension"
+    correctIndex: 1
+    explanation: "A degenerate dimension is a dimension key with no corresponding dimension table (e.g., invoice_number, receipt_number, ticket_number) kept inside the fact table to preserve grouping and drill-through to the source transaction."
+  - id: "dw-q4"
+    question: "A company must preserve the complete point-in-time history of customer addresses so past sales stay tied to the city where the customer lived at purchase time. Which SCD technique is the standard choice?"
+    options:
+      - "SCD Type 0 (retain original value)"
+      - "SCD Type 1 (overwrite the existing attribute)"
+      - "SCD Type 2 (insert a new dimension row with a new surrogate key, valid_from/valid_to dates, and is_current flag)"
+      - "SCD Type 3 (add a single previous_city column to the existing row)"
+    correctIndex: 2
+    explanation: "SCD Type 1 destroys history, Type 0 ignores changes, and Type 3 preserves only a limited history (typically current + 1 previous value). Only SCD Type 2 (or hybrid Type 6) preserves unlimited point-in-time history by adding a new row with a new surrogate key."
+  - id: "dw-q5"
+    question: "An analyst holds Year = 2026 constant to reduce a 3D cube (Time × Product × Store) to a 2D view, then jumps from the aggregated monthly sales cell down to the individual invoice lines. Which two OLAP operations were performed, in order?"
+    options:
+      - "Dice, followed by Drill-across"
+      - "Slice, followed by Drill-through"
+      - "Pivot, followed by Roll-up"
+      - "Slice, followed by Drill-across"
+    correctIndex: 1
+    explanation: "Fixing a single dimension value to cut a 2D sheet from a 3D cube is Slice (Dice filters 2+ dimensions). Descending from an aggregated cell to the lowest-level atomic/transactional source records is Drill-through (Drill-across queries a second fact table/cube)."
+interviewQuestions:
+  - prompt: "Walk through how you would design a dimensional model for an e-commerce checkout and shipping process. How do you handle order-level shipping fees alongside line-item revenue?"
+    strongAnswerHint: "Apply Kimball's 4-step process: (1) choose the business processes (Checkout and Shipping), (2) declare the atomic grain (1 row per order line item for fact_sales; 1 row per shipment line for fact_shipments), (3) identify conformed dimensions (dim_date as role-playing for order/ship/delivery dates, dim_customer, dim_product, dim_warehouse) with surrogate keys, and (4) identify facts. Never put unallocated header shipping_fee on line-item rows (causes double counting) — either allocate it proportionally across lines or create a separate fact_order_headers table."
+  - prompt: "Why do data warehouses use surrogate keys instead of source natural keys, and how do they interact with SCD Type 2?"
+    strongAnswerHint: "Natural keys can be reused, reformatted, collide across multiple merged ERPs, or be wide composite strings that bloat fact tables. Surrogate keys (meaningless sequential integers) decouple the DW from source-system changes, shrink fact-table FKs, and are mandatory for SCD Type 2 because one customer_nk needs multiple dimension rows (one per historical version), each uniquely referenced by its own customer_sk from fact rows of that era."
+  - prompt: "When would you choose a Star Schema over a Snowflake Schema, and how does the choice affect a ROLAP vs MOLAP engine?"
+    strongAnswerHint: "Default to Star Schema because dimensions are tiny relative to facts and single-hop JOINs simplify BI SQL and boost ROLAP performance. Snowflake is reserved for huge, sparse, or rapidly maintained multi-level hierarchies where saving dimension storage or enforcing strict 3NF hierarchy integrity matters. On MOLAP, query-time JOIN differences disappear once data is pre-aggregated into the cube, though ETL/cube-build complexity still increases."
+furtherReading:
+  - title: "Kimball Group — Dimensional Modeling Techniques"
+    url: "https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/"
+    note: "Official catalog of Kimball's 4-step design process, fact/dimension patterns, surrogate keys, and SCD types 0–7."
+  - title: "Wikipedia — Data Warehouse"
+    url: "https://en.wikipedia.org/wiki/Data_warehouse"
+    note: "Overview of Inmon's four properties, top-down vs bottom-up architectures, staging areas, ODS, and Data Marts."
+  - title: "Wikipedia — Slowly Changing Dimension"
+    url: "https://en.wikipedia.org/wiki/Slowly_changing_dimension"
+    note: "Concise reference comparing SCD Types 0, 1, 2, 3, 4, and hybrid Type 6 with table examples."
+  - title: "Wikipedia — OLAP Cube"
+    url: "https://en.wikipedia.org/wiki/OLAP_cube"
+    note: "Definitions of multidimensional cubes, Slice, Dice, Roll-up, Drill-down, Pivot, and ROLAP/MOLAP/HOLAP storage."
+---
+
+A resilient Data Warehouse starts with one disciplined choice — declaring the exact grain of every fact table — and pairs it with surrogate-keyed dimensions, explicit SCD history, and the right OLAP storage trade-off so analysts get fast, trustworthy answers without ever touching OLTP.

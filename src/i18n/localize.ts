@@ -173,6 +173,12 @@ export function localizeDiagram(diagram: LessonDiagramSpec, locale: Locale): Les
             bottomPill: applyTextMap(n.bottomPill, tMap),
             meter: n.meter
               ? { ...n.meter, display: applyTextMap(n.meter.display, tMap) }
+              : undefined,
+            cardLines: n.cardLines
+              ? n.cardLines.map((line) => ({
+                  ...line,
+                  text: applyTextMap(line.text, tMap) ?? line.text
+                }))
               : undefined
           })),
           edges: raw.edges.map((e) =>

@@ -1,0 +1,308 @@
+---
+slug: "sql-advanced-analytics"
+title: "Advanced SQL: Subqueries, CTEs & Windows"
+subtitle: "Correlated subqueries, NOT IN with NULL traps, set operators, recursive CTEs, window functions, frames, MERGE, views, and triggers."
+moduleId: "databases-analytics"
+tradeoffs:
+  - approach: "NOT EXISTS / Anti-Join (LEFT JOIN ... IS NULL)"
+    strengths: "Completely immune to NULL values inside the subquery because EXISTS returns strictly TRUE or FALSE; modern optimizers translate both into efficient Hash or Merge Anti-Joins with short-circuiting."
+    weaknesses: "Slightly more verbose than NOT IN; LEFT JOIN ... IS NULL requires filtering on a NOT NULL column (or the join key) of the right table to avoid confusing unmatched rows with genuine NULLs."
+    bestFor: "Every production exclusion query (e.g., users not banned, orders without shipments), especially when the subquery column is nullable."
+  - approach: "UNION ALL vs UNION"
+    strengths: "UNION ALL streams and appends rows in O(N) with zero sorting or hashing overhead; UNION guarantees distinct output rows and collapses duplicate NULLs automatically."
+    weaknesses: "UNION imposes a potentially expensive Sort/HashAggregate across the entire combined dataset; UNION ALL silently retains duplicates if inputs overlap."
+    bestFor: "Default to UNION ALL whenever sources are known disjoint or duplicates matter; use UNION only when deduplication is strictly required."
+  - approach: "CTE (WITH) — NOT MATERIALIZED vs MATERIALIZED"
+    strengths: "Turns deeply nested subqueries into readable, self-documenting stages; inlining (NOT MATERIALIZED, PG 12+ default for single-ref CTEs) allows predicate pushdown and index usage, while MATERIALIZED evaluates expensive/volatile queries exactly once."
+    weaknesses: "Forcing MATERIALIZED prevents pushing outer WHERE filters into the CTE (optimization fence) and can spill temporary buffers to disk on huge intermediate sets."
+    bestFor: "Multi-step analytical queries, top-N-per-group filtering after window functions, and isolating volatile or heavily reused sub-results."
+  - approach: "VIEW vs MATERIALIZED VIEW"
+    strengths: "A standard VIEW stores zero extra disk space and always reflects live table data; a MATERIALIZED VIEW caches precomputed query results on disk and can be indexed for millisecond analytical reads."
+    weaknesses: "Standard views re-run their underlying joins/aggregations on every query; materialized views go stale until REFRESH MATERIALIZED VIEW runs (and CONCURRENTLY requires a UNIQUE index)."
+    bestFor: "Standard views for security/abstraction over fast queries; materialized views for expensive dashboards, reporting rollups, and read-heavy aggregations."
+failureModes:
+  - name: "The Fatal NOT IN + NULL Trap"
+    symptom: "A query like WHERE user_id NOT IN (SELECT user_id FROM banned) suddenly returns 0 rows after a single row with a NULL user_id enters the banned table."
+    mitigation: "Replace NOT IN with NOT EXISTS (preferred) or LEFT JOIN ... WHERE b.user_id IS NULL, or at minimum enforce NOT NULL constraints plus WHERE user_id IS NOT NULL inside the subquery."
+  - name: "Default Window Frame Breaking LAST_VALUE() and Running Totals"
+    symptom: "LAST_VALUE(price) OVER (PARTITION BY dept ORDER BY dt) returns the current row's price instead of the partition's last price; SUM(amount) OVER (ORDER BY dt) lumps tied dates together."
+    mitigation: "Explicitly write ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING for LAST_VALUE/NTH_VALUE, and use ROWS (not default RANGE) for deterministic row-by-row running totals."
+  - name: "Filtering Window Functions Directly in WHERE"
+    symptom: "SELECT * FROM sales WHERE ROW_NUMBER() OVER (PARTITION BY region ORDER BY rev DESC) <= 3 fails with a syntax/runtime error ('window functions are not allowed in WHERE')."
+    mitigation: "Compute the window function inside a CTE or derived table, then filter the generated alias in the outer WHERE clause (or use QUALIFY on engines that support it)."
+  - name: "Infinite Loop in WITH RECURSIVE on Cyclic Data"
+    symptom: "An org-chart or dependency-graph recursive CTE runs forever using UNION ALL, saturating CPU/temp disk until statement_timeout or out-of-disk kills it because A points to B and B points back to A."
+    mitigation: "Track visited IDs in a path array (WHERE NOT (e.id = ANY(path))), cap maximum depth (WHERE depth < 50), or use the SQL-standard CYCLE id SET is_cycle USING path clause (PostgreSQL 14+)."
+codeExample:
+  title: "PostgreSQL Cheat Sheet — Subqueries, CTEs, Window Functions, MERGE & Objects"
+  language: "sql"
+  summary: "Comprehensive, annotated SQL reference covering correlated subqueries, NOT IN NULL traps, ANY/ALL, set operators, recursive CTEs with cycle guards, window functions & frames, MERGE, views, triggers, and routines."
+  code: |
+    -- =========================================================================
+    -- 1. SUBQUERIES: SCALAR, ROW, DERIVED TABLE & CORRELATED
+    -- =========================================================================
+    -- Non-correlated scalar subquery (runs once; >1 row raises runtime error!)
+    SELECT id, name, salary
+    FROM employees
+    WHERE salary > (SELECT AVG(salary) FROM employees);
+
+    -- Derived table in FROM (alias "sub" is MANDATORY in PostgreSQL/MySQL)
+    SELECT dept, avg_sal
+    FROM (
+      SELECT dept, AVG(salary) AS avg_sal
+      FROM employees
+      GROUP BY dept
+    ) AS sub
+    WHERE avg_sal > 8000;
+
+    -- Correlated subquery (references outer alias "e")
+    SELECT e.id, e.name, e.dept, e.salary
+    FROM employees e
+    WHERE e.salary > (
+      SELECT AVG(e2.salary)
+      FROM employees e2
+      WHERE e2.dept = e.dept
+    );
+
+    -- =========================================================================
+    -- 2. IN vs EXISTS & THE FATAL NOT IN + NULL TRAP
+    --    Suppose users = [1, 2, 3] and banned = [2, NULL]
+    -- =========================================================================
+    -- TRAP! Expands to: id <> 2 AND id <> NULL -> UNKNOWN -> returns 0 ROWS!
+    SELECT id FROM users
+    WHERE id NOT IN (SELECT uid FROM banned);
+
+    -- SAFE #1: NOT EXISTS (strictly TRUE/FALSE; NULL-safe anti semi-join) -> [1, 3]
+    SELECT u.id FROM users u
+    WHERE NOT EXISTS (
+      SELECT 1 FROM banned b WHERE b.uid = u.id
+    );
+
+    -- SAFE #2: LEFT JOIN anti-join -> [1, 3]
+    SELECT u.id
+    FROM users u
+    LEFT JOIN banned b ON b.uid = u.id
+    WHERE b.uid IS NULL;
+
+    -- =========================================================================
+    -- 3. QUANTIFIED OPERATORS: ANY / SOME & ALL
+    -- =========================================================================
+    -- ANY and SOME are synonyms.
+    -- x = ANY(S)  <=> x IN (S)         | x <> ALL(S) <=> x NOT IN (S) (NULL trap!)
+    -- x > ANY(S)  <=> x > MIN(S)       | x > ALL(S)  <=> x > MAX(S)   (no NULLs)
+    -- Empty subquery: ALL -> TRUE (vacuous); ANY -> FALSE.
+    SELECT name, salary
+    FROM employees
+    WHERE salary > ALL (SELECT salary FROM employees WHERE dept = 'QA');
+
+    -- =========================================================================
+    -- 4. SET OPERATORS (same column count & compatible types; names from 1st)
+    --    Note: UNION/INTERSECT/EXCEPT treat NULL = NULL when deduplicating!
+    -- =========================================================================
+    SELECT email FROM customers_br
+    UNION ALL                         -- fast O(N), keeps duplicates
+    SELECT email FROM customers_pt;
+
+    SELECT email FROM customers_br
+    UNION                             -- deduplicates (Sort/HashAggregate)
+    SELECT email FROM customers_pt
+    ORDER BY email;                   -- single ORDER BY applies to final result
+
+    SELECT id FROM active_users
+    INTERSECT                         -- rows present in BOTH queries
+    SELECT id FROM paying_users;
+
+    SELECT id FROM active_users
+    EXCEPT                            -- called MINUS in Oracle (A minus B)
+    SELECT id FROM paying_users;
+
+    -- =========================================================================
+    -- 5. CTEs (WITH) — MATERIALIZED vs NOT MATERIALIZED (PG 12+)
+    -- =========================================================================
+    WITH paid_orders AS NOT MATERIALIZED (
+      -- Inlined so outer WHERE predicates can be pushed down into indexes
+      SELECT customer_id, amount, created_at
+      FROM orders
+      WHERE status = 'PAID'
+    ),
+    expensive_snapshot AS MATERIALIZED (
+      -- Evaluated ONCE and cached for the duration of this single statement
+      SELECT customer_id, SUM(amount) AS total
+      FROM paid_orders
+      GROUP BY customer_id
+    )
+    SELECT c.name, s.total
+    FROM customers c
+    JOIN expensive_snapshot s ON s.customer_id = c.id
+    WHERE s.total > 500;
+
+    -- =========================================================================
+    -- 6. RECURSIVE CTE (Org Chart + Cycle Prevention)
+    -- =========================================================================
+    WITH RECURSIVE org_tree AS (
+      -- Anchor (base) member: seeds the working table
+      SELECT id, name, manager_id, 0 AS depth, ARRAY[id] AS path
+      FROM employees
+      WHERE manager_id IS NULL
+
+      UNION ALL
+
+      -- Recursive member: joins working table until 0 new rows are found
+      SELECT e.id, e.name, e.manager_id, t.depth + 1, t.path || e.id
+      FROM employees e
+      JOIN org_tree t ON e.manager_id = t.id
+      WHERE NOT (e.id = ANY(t.path))  -- cycle guard (or PG 14+ CYCLE clause)
+        AND t.depth < 20              -- defensive depth cap
+    )
+    SELECT id, name, depth, path
+    FROM org_tree
+    ORDER BY depth, id;
+
+    -- =========================================================================
+    -- 7. WINDOW FUNCTIONS: RANKING, OFFSET & FRAMES
+    --    Input scores: [100, 100, 80, 60]
+    -- =========================================================================
+    WITH ranked AS (
+      SELECT
+        dept,
+        name,
+        score,
+        ROW_NUMBER() OVER (PARTITION BY dept ORDER BY score DESC, id) AS rn,   -- 1,2,3,4
+        RANK()       OVER (PARTITION BY dept ORDER BY score DESC)     AS rk,   -- 1,1,3,4 (gap!)
+        DENSE_RANK() OVER (PARTITION BY dept ORDER BY score DESC)     AS drk,  -- 1,1,2,3 (no gap)
+        NTILE(4)     OVER (ORDER BY score DESC)                       AS qtile -- 4 buckets
+      FROM scores
+    )
+    -- Cannot filter window functions in WHERE -> filter CTE alias instead!
+    SELECT * FROM ranked WHERE drk <= 2;
+
+    -- Offsets (LAG/LEAD), running totals, moving average, and LAST_VALUE fix
+    SELECT
+      sale_date,
+      revenue,
+      LAG(revenue, 1, 0) OVER (ORDER BY sale_date)  AS prev_day_rev,
+      LEAD(revenue, 1)   OVER (ORDER BY sale_date)  AS next_day_rev,
+      -- Use ROWS (not default RANGE) so tied dates do not lump together
+      SUM(revenue) OVER (
+        ORDER BY sale_date
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+      ) AS running_total,
+      AVG(revenue) OVER (
+        ORDER BY sale_date
+        ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+      ) AS moving_avg_7d,
+      -- Default frame stops at CURRENT ROW -> extend to UNBOUNDED FOLLOWING!
+      LAST_VALUE(revenue) OVER (
+        ORDER BY sale_date
+        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+      ) AS final_day_rev
+    FROM daily_sales;
+
+    -- =========================================================================
+    -- 8. MERGE (UPSERT), MATERIALIZED VIEW, TRIGGER, FUNCTION vs PROCEDURE
+    -- =========================================================================
+    MERGE INTO target_accounts t
+    USING staging_accounts s ON t.id = s.id
+    WHEN MATCHED AND s.closed = TRUE THEN
+      DELETE
+    WHEN MATCHED THEN
+      UPDATE SET balance = t.balance + s.delta
+    WHEN NOT MATCHED THEN
+      INSERT (id, balance) VALUES (s.id, s.delta);
+
+    -- Virtual VIEW (always fresh) vs MATERIALIZED VIEW (cached on disk)
+    CREATE MATERIALIZED VIEW mv_monthly_sales AS
+      SELECT date_trunc('month', sale_date) AS month, SUM(revenue) AS total
+      FROM daily_sales GROUP BY 1;
+    CREATE UNIQUE INDEX idx_mv_monthly_sales ON mv_monthly_sales (month);
+    -- CONCURRENTLY avoids blocking SELECTs (requires the UNIQUE index above)
+    REFRESH MATERIALIZED VIEW CONCURRENTLY mv_monthly_sales;
+
+    -- Trigger function (BEFORE allows mutating NEW; AFTER is ideal for audit)
+    CREATE FUNCTION fn_touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      NEW.updated_at := now();
+      RETURN NEW;
+    END;
+    $$;
+    CREATE TRIGGER trg_orders_touch
+      BEFORE UPDATE ON orders
+      FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at();
+
+    -- PROCEDURE: invoked via CALL, supports COMMIT/ROLLBACK inside body
+    CREATE PROCEDURE pr_archive_old(cutoff DATE) LANGUAGE plpgsql AS $$
+    BEGIN
+      DELETE FROM audit_log WHERE created_at < cutoff;
+      COMMIT;
+    END;
+    $$;
+    -- CALL pr_archive_old('2025-01-01');
+quiz:
+  - id: "sqla-q1"
+    question: "Table users holds IDs (1, 2, 3) and table banned holds user_ids (2, NULL). How many rows does SELECT id FROM users WHERE id NOT IN (SELECT user_id FROM banned) return?"
+    options:
+      - "2 rows (1 and 3)"
+      - "1 row (1 only)"
+      - "0 rows"
+      - "3 rows (1, 2, and 3)"
+    correctIndex: 2
+    explanation: "NOT IN (2, NULL) expands to id <> 2 AND id <> NULL. For id = 1 and id = 3, TRUE AND UNKNOWN evaluates to UNKNOWN; for id = 2, FALSE AND UNKNOWN evaluates to FALSE. Because WHERE keeps only TRUE rows, 0 rows are returned. Use NOT EXISTS or LEFT JOIN ... IS NULL instead."
+  - id: "sqla-q2"
+    question: "Given a partition with scores (100, 100, 80, 60) ordered DESC, what are the outputs of RANK() and DENSE_RANK(), respectively?"
+    options:
+      - "RANK: 1, 2, 3, 4 | DENSE_RANK: 1, 1, 3, 4"
+      - "RANK: 1, 1, 3, 4 | DENSE_RANK: 1, 1, 2, 3"
+      - "RANK: 1, 1, 2, 3 | DENSE_RANK: 1, 1, 3, 4"
+      - "RANK: 1, 1, 2, 3 | DENSE_RANK: 1, 2, 3, 4"
+    correctIndex: 1
+    explanation: "When two rows tie at #1, RANK() leaves a gap and assigns #3 to score 80 (1, 1, 3, 4). DENSE_RANK() leaves no gaps and assigns #2 to score 80 (1, 1, 2, 3). ROW_NUMBER() assigns unique numbers 1, 2, 3, 4."
+  - id: "sqla-q3"
+    question: "Why does LAST_VALUE(price) OVER (PARTITION BY dept ORDER BY dt) return the current row's price instead of the final price in the department?"
+    options:
+      - "Because LAST_VALUE only works when ORDER BY is omitted."
+      - "Because the default window frame with ORDER BY ends at CURRENT ROW (RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), not UNBOUNDED FOLLOWING."
+      - "Because LAST_VALUE requires GROUP BY dept in the same query."
+      - "Because PostgreSQL treats LAST_VALUE as a synonym for FIRST_VALUE."
+    correctIndex: 1
+    explanation: "In standard SQL, whenever a window specification includes ORDER BY without an explicit frame, the default frame is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW. Therefore the last row of the frame is the current row itself unless you add AND UNBOUNDED FOLLOWING."
+  - id: "sqla-q4"
+    question: "Which statement about SQL set operators (UNION, UNION ALL, INTERSECT, EXCEPT) is FALSE?"
+    options:
+      - "All participating SELECT statements must return the same number of columns with compatible types."
+      - "UNION removes duplicate rows, whereas UNION ALL keeps them and avoids deduplication overhead."
+      - "UNION and INTERSECT treat two NULL values as distinct, keeping every duplicate NULL row."
+      - "Output column names are taken from the first SELECT statement, and Oracle calls EXCEPT by the name MINUS."
+    correctIndex: 2
+    explanation: "Unlike the = operator in WHERE (where NULL = NULL is UNKNOWN), set operators (UNION, INTERSECT, EXCEPT) treat NULLs as NOT DISTINCT (equal) for deduplication and matching, so duplicate NULL rows are collapsed by UNION."
+  - id: "sqla-q5"
+    question: "In PostgreSQL, what is a key requirement to run REFRESH MATERIALIZED VIEW CONCURRENTLY without blocking concurrent SELECT queries?"
+    options:
+      - "The materialized view must have at least one UNIQUE index covering all rows (with no WHERE clause and not on an expression)."
+      - "The materialized view must be created with WITH RECURSIVE."
+      - "All tables referenced by the view must be converted to TEMPORARY tables."
+      - "Autovacuum must be disabled during the refresh."
+    correctIndex: 0
+    explanation: "REFRESH MATERIALIZED VIEW CONCURRENTLY computes a diff between the old and new snapshot so readers are not blocked. PostgreSQL requires a non-partial UNIQUE index over plain column names on the materialized view to uniquely match rows during that diff."
+interviewQuestions:
+  - prompt: "How would you find the top 3 highest-paid employees per department while correctly handling salary ties, and why can you not put the ranking function directly in WHERE?"
+    strongAnswerHint: "Compute DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) (or RANK()/ROW_NUMBER() depending on whether ties should be included without gaps or capped at exactly 3 rows) inside a CTE or derived table, then filter WHERE rnk <= 3 in the outer query. Window functions run logically after WHERE, GROUP BY, and HAVING, so the engine rejects them inside WHERE."
+  - prompt: "When a developer uses a CTE (WITH ...) in PostgreSQL, is it always materialized into a temporary table? When should you explicitly write AS MATERIALIZED or AS NOT MATERIALIZED?"
+    strongAnswerHint: "Before PostgreSQL 12, CTEs were always optimization fences (materialized). Since PG 12, non-recursive, side-effect-free CTEs referenced once are inlined (NOT MATERIALIZED) by default so outer WHERE predicates push down into indexes; CTEs referenced multiple times are materialized. Use AS MATERIALIZED to prevent re-running an expensive or volatile calculation, and AS NOT MATERIALIZED to force inlining when a multi-ref CTE benefits from different outer filters."
+  - prompt: "Compare FUNCTION and PROCEDURE in PostgreSQL (and standard SQL), and explain when you would prefer MERGE over application-side SELECT-then-INSERT/UPDATE."
+    strongAnswerHint: "Functions return a value (or set), can be invoked inside SELECT/WHERE expressions, and cannot issue COMMIT/ROLLBACK. Procedures are invoked with CALL, return values only via OUT/INOUT parameters, and CAN manage transaction boundaries (COMMIT/ROLLBACK). MERGE runs conditional INSERT/UPDATE/DELETE in a single SQL round-trip against a source set, simplifying ETL/batch upserts (though under heavy concurrent inserts of the same key, PostgreSQL INSERT ... ON CONFLICT DO UPDATE provides stronger single-key conflict guarantees)."
+furtherReading:
+  - title: "PostgreSQL Documentation — WITH Queries (CTEs & Recursive)"
+    url: "https://www.postgresql.org/docs/current/queries-with.html"
+    note: "Official guide to CTEs, MATERIALIZED vs NOT MATERIALIZED planner behavior, WITH RECURSIVE, and SEARCH/CYCLE clauses."
+  - title: "PostgreSQL Documentation — Window Functions Tutorial"
+    url: "https://www.postgresql.org/docs/current/tutorial-window.html"
+    note: "Clear walkthrough of PARTITION BY, ORDER BY, ranking functions, LAG/LEAD, and ROWS vs RANGE window frames."
+  - title: "PostgreSQL Documentation — Subquery Expressions"
+    url: "https://www.postgresql.org/docs/current/functions-subquery.html"
+    note: "Exact 3-valued logic rules for EXISTS, IN, NOT IN, ANY/SOME, and ALL — including NULL and empty-set behavior."
+  - title: "PostgreSQL Documentation — MERGE"
+    url: "https://www.postgresql.org/docs/current/sql-merge.html"
+    note: "Syntax and semantics for conditional INSERT, UPDATE, and DELETE in a single SQL statement."
+---
+
+Once you combine NULL-safe anti-joins, recursive CTEs, and explicit window frames, entire classes of multi-round-trip application loops collapse into a single, accurate, set-based SQL query.

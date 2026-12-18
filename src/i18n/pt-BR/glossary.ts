@@ -294,5 +294,131 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
       'Restrição imposta pelo banco usando sobreposição de tstzrange (&&) para que duas reservas concorrentes do mesmo recurso jamais se sobreponham.',
     details:
       'Elimina write skew de agendamento duplo com durações variáveis direto no Postgres (retornando SQLSTATE 23P01) sem depender de locks frágeis na aplicação.'
+  },
+  'er-eer-modeling': {
+    term: 'Modelagem ER / EER',
+    summary:
+      'Modelagem conceitual de dados representando entidades, atributos, relacionamentos, cardinalidades e hierarquias EER de generalização/especialização.',
+    details:
+      'Separa a semântica de negócio do armazenamento físico (nível conceitual ANSI/SPARC). O ER Estendido adiciona restrições de superclasse/subclasse: completude (total/parcial) e disjunção (disjunta/sobreposta).'
+  },
+  'referential-integrity': {
+    term: 'Integridade Referencial',
+    summary:
+      'Restrição que garante que todo valor não nulo de chave estrangeira corresponda a uma chave primária ou única existente na tabela referenciada.',
+    details:
+      'Evita registros órfãos. Ao atualizar ou excluir o registro pai, o SQL aplica ações referenciais explícitas: RESTRICT / NO ACTION, CASCADE, SET NULL ou SET DEFAULT.'
+  },
+  'relational-algebra': {
+    term: 'Álgebra Relacional',
+    summary:
+      'Linguagem formal procedural que define operadores algébricos sobre relações (conjuntos de tuplas), servindo de base para otimizadores SQL.',
+    details:
+      'Os operadores centrais incluem seleção (σ), projeção (π), produto cartesiano (×), junção (⋈), união (∪), diferença (−), interseção (∩), divisão (÷) e renomeação (ρ).'
+  },
+  'functional-dependency': {
+    term: 'Dependência Funcional (X → Y)',
+    summary:
+      'Restrição em que conhecer o valor do determinante X identifica de forma única o valor do atributo dependente Y.',
+    details:
+      'Classificada como total, parcial (depende apenas de parte de uma chave composta), transitiva (X → Y → Z) ou trivial (Y ⊆ X). É o fundamento da normalização da 1FN até a BCNF.'
+  },
+  'normal-forms': {
+    term: 'Formas Normais (1FN–5FN)',
+    summary:
+      'Critérios progressivos de projeto relacional que reduzem redundância e eliminam anomalias de inserção, atualização e exclusão.',
+    details:
+      '1FN exige valores atômicos; 2FN remove dependências parciais; 3FN remove dependências transitivas em atributos não-chave; 4FN remove dependências multivaloradas; 5FN remove dependências de junção.'
+  },
+  bcnf: {
+    term: 'Forma Normal de Boyce-Codd (BCNF)',
+    summary:
+      'Versão mais restrita da 3FN exigindo que, para toda dependência funcional não trivial X → Y, X seja uma superchave.',
+    details:
+      'Captura anomalias sutis permitidas pela 3FN quando uma tabela possui duas ou mais chaves candidatas compostas sobrepostas e um atributo determina um atributo primo.'
+  },
+  'three-valued-logic': {
+    term: 'Lógica Trivalorada (3VL / NULL)',
+    summary:
+      'Sistema lógico do SQL com TRUE, FALSE e UNKNOWN produzido sempre que uma comparação envolve NULL.',
+    details:
+      'Como NULL significa desconhecido/ausente, NULL = NULL resulta em UNKNOWN (não TRUE), e o WHERE descarta linhas UNKNOWN. Use IS NULL, IS DISTINCT FROM, COALESCE ou NULLIF explicitamente.'
+  },
+  'window-functions': {
+    term: 'Window Functions (Funções de Janela)',
+    summary:
+      'Funções analíticas calculadas sobre uma janela de linhas relacionadas à linha atual sem colapsar registros como o GROUP BY.',
+    details:
+      'Definidas com OVER (PARTITION BY ... ORDER BY ... ROWS/RANGE ...). Cobrem ranking (ROW_NUMBER, RANK, DENSE_RANK), deslocamento (LAG, LEAD, FIRST_VALUE) e agregações acumuladas/móveis.'
+  },
+  'recursive-cte': {
+    term: 'CTE Recursiva (WITH RECURSIVE)',
+    summary:
+      'Conjunto de resultados temporário nomeado que referencia a si mesmo para percorrer árvores, hierarquias, organogramas ou estruturas de produto em SQL.',
+    details:
+      'Combina um termo âncora (linhas base) com um termo recursivo unido por UNION ALL (ou UNION), encerrando quando uma iteração não produz novas linhas.'
+  },
+  'oltp-vs-olap': {
+    term: 'OLTP vs OLAP',
+    summary:
+      'Cargas transacionais curtas, concorrentes e normalizadas (OLTP) versus cargas analíticas amplas, históricas e intensivas em leitura (OLAP).',
+    details:
+      'OLTP otimiza escritas pontuais, integridade ACID e estado atual (3FN). OLAP otimiza agregações plurianuais, ingestão em lote/stream e varreduras dimensionais desnormalizadas.'
+  },
+  'star-vs-snowflake': {
+    term: 'Esquema Estrela vs Floco de Neve',
+    summary:
+      'Layouts de modelagem dimensional: dimensões desnormalizadas em um salto (Star) versus subdimensões hierárquicas normalizadas (Snowflake).',
+    details:
+      'Star reduz saltos de JOIN e simplifica consultas BI com redundância controlada. Snowflake economiza espaço e evita anomalias nas dimensões, mas adiciona JOINs extras.'
+  },
+  'slowly-changing-dimensions': {
+    term: 'Slowly Changing Dimensions (SCD)',
+    summary:
+      'Técnicas para gerenciar mudanças de atributos em tabelas de dimensão ao longo do tempo (Tipos 0, 1, 2, 3, 4 e 6).',
+    details:
+      'Tipo 1 sobrescreve o histórico; Tipo 2 insere nova linha versionada com valid_from, valid_to e is_current (histórico completo); Tipo 3 mantém uma única coluna com o valor anterior.'
+  },
+  'olap-operations': {
+    term: 'Operações OLAP no Cubo',
+    summary:
+      'Transformações analíticas interativas sobre dados multidimensionais: roll-up, drill-down, slice, dice, pivot, drill-across e drill-through.',
+    details:
+      'Roll-up agrega subindo na hierarquia; drill-down aumenta o detalhe; slice fixa uma dimensão; dice filtra múltiplas dimensões formando um subcubo; pivot rotaciona os eixos.'
+  },
+  'data-lakehouse': {
+    term: 'Data Lakehouse',
+    summary:
+      'Arquitetura aberta que une o object storage barato e multimodal do Data Lake às transações ACID e governança do Data Warehouse.',
+    details:
+      'Baseada em arquivos colunares abertos (Parquet/ORC) e uma camada transacional de metadados (Delta Lake, Apache Iceberg ou Apache Hudi), atendendo BI e ML a partir de uma única cópia.'
+  },
+  'open-table-formats': {
+    term: 'Formatos Abertos de Tabela (Delta / Iceberg / Hudi)',
+    summary:
+      'Camadas de metadados e log de transações sobre object storage que habilitam escritas ACID, time travel e evolução de schema sem lock-in.',
+    details:
+      'Rastreiam snapshots de arquivos Parquet/ORC imutáveis para que leitores e escritores concorrentes tenham isolamento por snapshot, rollback histórico, compactação e poda de partições.'
+  },
+  'etl-vs-elt': {
+    term: 'ETL vs ELT',
+    summary:
+      'Transformar dados em motor externo antes de carregar (ETL) versus carregar o dado bruto primeiro e transformar dentro do warehouse/lakehouse (ELT).',
+    details:
+      'ETL é ideal para mascaramento rígido pré-carga (LGPD/PII) e destinos com pouco compute. ELT aproveita compute elástico em nuvem, SQL/dbt/Spark e preserva o dado bruto para reprocessamento.'
+  },
+  'lambda-vs-kappa': {
+    term: 'Arquitetura Lambda vs Kappa',
+    summary:
+      'Pipelines duplos Batch + Speed + Serving (Lambda) versus um único pipeline de streaming apoiado em um log reprocessável (Kappa).',
+    details:
+      'Lambda troca manutenção de duas bases de código e merge de visões pela exatidão do batch. Kappa simplifica para uma única base, reprocessando o histórico com replay do log a partir do offset 0.'
+  },
+  'medallion-architecture': {
+    term: 'Arquitetura Medallion (Bronze / Silver / Gold)',
+    summary:
+      'Organização em camadas no lakehouse que refina progressivamente a qualidade dos dados: Bronze (bruto), Silver (limpo) e Gold (curado).',
+    details:
+      'Bronze guarda registros brutos append-only para auditoria/replay; Silver deduplica, valida e conforma schemas; Gold entrega esquemas estrela, KPIs agregados e feature tables para ML.'
   }
 };

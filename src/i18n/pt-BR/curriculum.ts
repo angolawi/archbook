@@ -19,6 +19,12 @@ export const PT_BR_MODULES: Record<string, ModuleTranslation> = {
     description:
       'B-Trees vs LSM, transações e isolamento, replicação, sharding, consistent hashing e caching com Redis.'
   },
+  'databases-analytics': {
+    title: 'Bancos de Dados & Arquiteturas de Dados',
+    shortTitle: 'Bancos de Dados',
+    description:
+      'Modelagem ER/EER, normalização (1FN–5FN), SQL detalhado, DW/OLAP dimensional, Data Lake & Lakehouse, ETL/ELT, Lambda, Kappa e Medallion.'
+  },
   'distributed-systems': {
     title: 'Sistemas Distribuídos',
     shortTitle: 'Distribuídos',
@@ -197,7 +203,79 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     ]
   },
 
-  // 04. Sistemas Distribuídos
+  // 04. Bancos de Dados & Arquiteturas de Dados
+  'relational-modeling-er': {
+    title: 'Modelo Relacional & Modelagem ER/EER',
+    subtitle:
+      'Níveis ANSI/SPARC, entidades, atributos, cardinalidades, especialização EER, chaves, mapeamento ER→Relacional e regras de integridade.',
+    objectives: [
+      'Distinguir entidades fortes vs fracas, tipos de atributos, cardinalidade e participação',
+      'Aplicar regras de mapeamento ER/EER para relacional incluindo tabelas N:M e estratégias de herança',
+      'Aplicar integridade de domínio, entidade e referencial e ler operadores da álgebra relacional'
+    ]
+  },
+  normalization: {
+    title: 'Normalização & Formas Normais (1FN–5FN)',
+    subtitle:
+      'Elimine anomalias de inserção, atualização e exclusão usando dependências funcionais, 1FN a 5FN/BCNF e desnormalização controlada.',
+    objectives: [
+      'Identificar dependências funcionais parciais, transitivas e multivaloradas que geram anomalias',
+      'Decompor tabelas de forma limpa pela 1FN, 2FN, 3FN, BCNF, 4FN e 5FN',
+      'Ponderar eliminação de anomalias de escrita versus custo de JOIN e desnormalização controlada'
+    ]
+  },
+  'sql-fundamentals-joins': {
+    title: 'SQL: DDL, DML, JOINs & Lógica 3VL',
+    subtitle:
+      'Ordem lógica de execução, DELETE vs TRUNCATE vs DROP, pegadinhas de NULL/3VL, todos os JOINs, GROUP BY/HAVING/ROLLUP/CUBE, DCL e TCL.',
+    objectives: [
+      'Rastrear a ordem lógica de execução SQL e evitar armadilhas de WHERE vs ON em OUTER JOINs',
+      'Raciocinar com precisão sobre NULL e lógica trivalorada em filtros e agregações',
+      'Usar ROLLUP, CUBE, GROUPING SETS, permissões DCL e savepoints TCL com segurança'
+    ]
+  },
+  'sql-advanced-analytics': {
+    title: 'SQL Avançado: Subqueries, CTEs & Windows',
+    subtitle:
+      'Subqueries correlacionadas, pegadinha de NOT IN com NULL, operações de conjunto, CTEs recursivas, window functions, frames, MERGE, views e triggers.',
+    objectives: [
+      'Substituir subqueries frágeis de NOT IN (NULL) por NOT EXISTS ou anti-joins',
+      'Escrever CTEs recursivas para hierarquias e comparar UNION, INTERSECT e EXCEPT',
+      'Construir rankings e acumulados com window functions, partições e frames ROWS/RANGE'
+    ]
+  },
+  'dimensional-modeling-dw': {
+    title: 'Modelagem Multidimensional & Data Warehouse',
+    subtitle:
+      'OLTP vs OLAP, Inmon vs Kimball, fatos e dimensões, esquemas Star/Snowflake/Galaxy, SCD tipos 0–6, operações OLAP e ROLAP/MOLAP/HOLAP.',
+    objectives: [
+      'Contrastar OLTP vs OLAP e as arquiteturas Inmon (top-down) vs Kimball (bottom-up)',
+      'Escolher granularidade, tipos de fatos, papéis de dimensão e esquemas Star/Snowflake/Galaxy',
+      'Rastrear histórico com SCD tipos 0–6 e aplicar slice, dice, roll-up, drill-down e pivot'
+    ]
+  },
+  'data-lake-lakehouse': {
+    title: 'Data Warehouse, Data Lake & Lakehouse',
+    subtitle:
+      'Schema-on-write vs schema-on-read, prevenção de data swamps, Parquet/ORC e formatos abertos de tabela (Delta Lake, Iceberg, Hudi) + Data Mesh/Fabric.',
+    objectives: [
+      'Comparar Data Warehouse, Data Lake e Lakehouse em schema, governança, custo e cargas de trabalho',
+      'Explicar como Parquet/ORC e Delta Lake/Iceberg/Hudi adicionam ACID e time travel sobre object storage',
+      'Evitar data swamps e contrastar os padrões organizacionais Data Mesh e Data Fabric'
+    ]
+  },
+  'data-pipelines-architectures': {
+    title: 'ETL vs ELT, Lambda, Kappa & Medallion',
+    subtitle:
+      'Pipelines batch, micro-batch, CDC e streaming — contrastando ETL/ELT, Lambda vs Kappa e camadas Bronze, Silver e Gold.',
+    objectives: [
+      'Decidir entre ETL, ELT, CDC e Reverse ETL conforme conformidade, compute e frescor',
+      'Comparar Lambda (Batch + Speed + Serving) contra Kappa (stream único + replay de log)',
+      'Projetar camadas Bronze, Silver e Gold com gates de qualidade, idempotência e linhagem'
+    ]
+  },
+
+  // 05. Sistemas Distribuídos
   'cap-pacelc': {
     title: 'Teoremas CAP & PACELC',
     subtitle:
@@ -244,7 +322,7 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     ]
   },
 
-  // 05. Mensageria & Eventos
+  // 06. Mensageria & Eventos
   'queues-vs-logs': {
     title: 'Filas vs Logs Append-Only',
     subtitle:
@@ -301,7 +379,7 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     ]
   },
 
-  // 06. Resiliência & Operações
+  // 07. Resiliência & Operações
   'retries-jitter': {
     title: 'Timeouts, Retries & Jitter',
     subtitle:
@@ -339,7 +417,7 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     ]
   },
 
-  // 07. Segurança
+  // 08. Segurança
   'oauth2-oidc': {
     title: 'Fluxos OAuth 2.0 & OIDC',
     subtitle:
@@ -377,7 +455,7 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     ]
   },
 
-  // 08. Estudos de Caso
+  // 09. Estudos de Caso
   'case-url-shortener': {
     title: 'Projetando um Encurtador de URL',
     subtitle:
