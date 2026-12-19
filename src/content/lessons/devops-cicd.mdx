@@ -1,0 +1,118 @@
+---
+slug: "devops-cicd"
+title: "DevOps, CI/CD & GitOps"
+subtitle: "Immutable artifacts, GitOps reconciliation, Terraform IaC, Canary vs Blue-Green rollouts, and DORA metrics."
+moduleId: "devops-mlops"
+tradeoffs:
+  - approach: "Push-Based CI Deploy vs Pull-Based GitOps (ArgoCD / Flux)"
+    strengths: "Push-based CI (kubectl/helm from GitHub Actions) is simple to wire up initially; Pull-based GitOps keeps cluster admin credentials inside the cluster, continuously reconciles drift, and provides a full Git audit trail."
+    weaknesses: "Push-based CI leaks broad cluster-admin tokens into CI runners and ignores manual kubectl drift; GitOps requires separating app code repos from config/manifest repos and managing sync waves."
+    bestFor: "Pull-based GitOps (ArgoCD/Flux) for production Kubernetes fleets; push-based deploys only for ephemeral preview environments."
+  - approach: "Blue-Green Deployment vs Canary Progressive Delivery"
+    strengths: "Blue-Green offers instant router cutover and 1-second rollback with zero version mixing; Canary limits blast radius (5% -> 25% -> 100%) and validates real error rates and p99 latency automatically."
+    weaknesses: "Blue-Green temporarily doubles compute capacity and still hits 100% of users simultaneously on cutover; Canary requires metric-driven analysis (Argo Rollouts/Flagger) and backward-compatible schemas."
+    bestFor: "Canary progressive delivery for high-traffic microservices; Blue-Green for monolithic releases or strict single-version cutovers."
+  - approach: "Mutable Staging Rebuilds vs Immutable Build-Once Artifacts"
+    strengths: "Building an immutable OCI image tagged by Git SHA + digest once and promoting that exact digest through Staging -> Prod guarantees what you tested is what you run."
+    weaknesses: "Rebuilding per environment is easy to script in naive pipelines, but subtle upstream dependency drift or compiler timestamps mean production runs untested bytes."
+    bestFor: "Immutable digest promotion (build once, configure via external ConfigMaps/Secrets) across every production environment."
+failureModes:
+  - name: "Environment Snowflakes & Configuration Drift"
+    symptom: "Engineers hotfix a broken production Ingress or Terraform security group via the cloud console at 3 AM; weeks later the next deploy silently overwrites the fix or fails with cryptic state errors."
+    mitigation: "Enforce Infrastructure as Code (Terraform with remote state locking) and GitOps auto-sync/self-heal so manual console/kubectl edits are either blocked by RBAC or automatically reconciled back to Git."
+  - name: "Breaking Database Migrations Coupled to App Rollouts"
+    symptom: "A Canary or Rolling deploy drops or renames a PostgreSQL column while old pods are still serving 50% of traffic, triggering immediate HTTP 500s across all old replicas."
+    mitigation: "Always use the Expand-and-Contract pattern: (1) deploy additive nullable column + dual-write, (2) backfill, (3) deploy code reading new column, (4) drop old column in a subsequent release."
+  - name: "Mutable :latest Tags Hiding Untested Code"
+    symptom: "Deployments reference my-api:latest or my-api:main; a hotfix rebuilds the tag while a pod crash-loops, causing half the fleet to run v1 and half to run v2 unexpectedly."
+    mitigation: "Pin deployments by immutable Git SHA + OCI sha256 digest (my-api@sha256:...) and disable tag mutability in the container registry."
+codeExample:
+  title: "Argo Rollouts — Automated Canary with Prometheus SLO Analysis"
+  language: "yaml"
+  summary: "Progressive canary rollout shifting 10% -> 30% -> 60% -> 100% traffic while gating each step on p99 latency and 5xx error-rate queries."
+  code: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: Rollout
+    metadata:
+      name: payments-api
+    spec:
+      replicas: 10
+      strategy:
+        canary:
+          canaryService: payments-api-canary
+          stableService: payments-api-stable
+          steps:
+            - setWeight: 10
+            - pause: { duration: 2m }
+            - analysis:
+                templates:
+                  - templateName: slo-success-and-p99
+            - setWeight: 30
+            - pause: { duration: 5m }
+            - setWeight: 60
+            - pause: { duration: 5m }
+      template:
+        spec:
+          containers:
+            - name: api
+              image: ghcr.io/acme/payments-api@sha256:8f9c2d1a4e7b...
+    ---
+    apiVersion: argoproj.io/v1alpha1
+    kind: AnalysisTemplate
+    metadata:
+      name: slo-success-and-p99
+    spec:
+      metrics:
+        - name: error-rate
+          interval: 30s
+          failureLimit: 2
+          successCondition: result[0] < 0.01
+          provider:
+            prometheus:
+              address: http://prometheus.monitoring:9090
+              query: |
+                sum(rate(http_requests_total{service="payments-api-canary",status=~"5.."}[1m]))
+                / sum(rate(http_requests_total{service="payments-api-canary"}[1m]))
+quiz:
+  - id: "devops-q1"
+    question: "Why does GitOps prefer a pull-based controller inside the cluster (ArgoCD/Flux) over having GitHub Actions run kubectl apply directly?"
+    options:
+      - "Pull-based GitOps removes the need for container registries."
+      - "The cluster pulls desired state from Git without exposing cluster-admin credentials to external CI runners, and continuously detects and heals configuration drift."
+      - "GitHub Actions cannot execute YAML files."
+      - "Pull-based GitOps automatically compiles Java bytecode faster."
+    correctIndex: 1
+    explanation: "With pull-based GitOps, external CI only builds and pushes immutable artifacts plus a Git commit. The in-cluster agent holds deploy permissions locally and continuously reconciles live state against Git."
+  - id: "devops-q2"
+    question: "You need to rename column full_name to display_name in a high-traffic PostgreSQL table during a zero-downtime Canary rollout. Which migration sequence avoids 500 errors?"
+    options:
+      - "Run ALTER TABLE RENAME COLUMN inside an initContainer before the new pods start."
+      - "Use Expand-and-Contract: add display_name, dual-write both columns, backfill historical rows, switch reads to display_name, and drop full_name in a later release."
+      - "Pause the Canary at 50% and manually update rows via psql."
+      - "Use Blue-Green deployment so both databases share the same lock."
+    correctIndex: 1
+    explanation: "During Canary or Rolling updates, old and new application versions run concurrently. Expand-and-Contract keeps both schemas compatible across overlapping versions."
+  - id: "devops-q3"
+    question: "Which set of four metrics does the DORA framework use to measure software delivery performance?"
+    options:
+      - "Lines of Code, Story Points, Test Coverage, and CPU Utilization."
+      - "Deployment Frequency, Lead Time for Changes, Change Failure Rate, and Time to Restore Service (MTTR)."
+      - "Mean Time Between Failures, Disk IOPS, Cost per Pod, and PR Count."
+      - "Uptime SLA, Error Budget Burn, Sprint Velocity, and Cyclomatic Complexity."
+    correctIndex: 1
+    explanation: "DORA balances throughput (Deployment Frequency, Lead Time for Changes) with stability (Change Failure Rate, MTTR) so speed never comes at the expense of reliability."
+interviewQuestions:
+  - prompt: "Design a CI/CD and deployment pipeline for a critical payments service where a bad release must affect fewer than 5% of requests and roll back automatically in under 60 seconds."
+    strongAnswerHint: "Build once with immutable sha256 digest + unit/integration tests; update GitOps config repo; ArgoCD syncs an Argo Rollout Canary (5% weight) with an AnalysisTemplate querying Prometheus for 5xx rate and p99 latency every 15-30s; on threshold breach Argo Rollouts aborts and shifts 100% traffic back to stable pods while keeping Expand-and-Contract DB compatibility."
+  - prompt: "How do you prevent Terraform state corruption and drift when 30 engineers modify cloud infrastructure concurrently?"
+    strongAnswerHint: "Store state remotely (S3 + DynamoDB locking or Terraform Cloud), isolate blast radius into small per-service/per-env state workspaces, run terraform plan on PRs via CI (Atlantis/GitHub Actions), restrict console write access to break-glass roles, and schedule periodic drift detection."
+furtherReading:
+  - title: "Google Cloud — DORA State of DevOps"
+    url: "https://dora.dev/"
+    note: "Research-backed benchmarks and capabilities for Deployment Frequency, Lead Time, Change Failure Rate, and MTTR."
+  - title: "OpenGitOps Principles"
+    url: "https://opengitops.dev/"
+    note: "The four core principles: Declarative, Versioned and Immutable, Pulled Automatically, and Continuously Reconciled."
+---
+
+Modern DevOps replaces fragile manual runbooks and snowflake servers with immutable artifacts, declarative GitOps reconciliation, and metric-gated progressive delivery.

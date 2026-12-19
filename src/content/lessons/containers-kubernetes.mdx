@@ -1,0 +1,114 @@
+---
+slug: "containers-kubernetes"
+title: "Containers, Kubernetes & Autoscaling"
+subtitle: "Namespaces and cgroups, Pod scheduling, readiness vs liveness probes, HPA/VPA, and zero-downtime draining."
+moduleId: "devops-mlops"
+tradeoffs:
+  - approach: "Horizontal Pod Autoscaler (HPA) vs Vertical Pod Autoscaler (VPA)"
+    strengths: "HPA scales replica count horizontally without restarting existing pods, absorbing stateless traffic spikes cleanly; VPA right-sizes CPU/memory requests for stateful or batch workloads."
+    weaknesses: "HPA cannot fix a single pod hitting an OOMKill due to a too-small memory limit; VPA traditionally restarts pods to apply new resource limits and conflicts with HPA if both target CPU."
+    bestFor: "HPA (on CPU, RPS, or queue lag) for stateless APIs and workers; VPA in recommendation mode or for single-instance/batch workloads."
+  - approach: "Strict CPU Limits vs Unthrottled CPU (Requests-Only)"
+    strengths: "Setting CPU limits enforces strict noisy-neighbor isolation; omitting CPU limits (setting requests == guaranteed baseline, memory requests == limits) prevents CFS quota throttling spikes on bursty JVM/Node services."
+    weaknesses: "Too-low CPU limits trigger Linux CFS throttling even when the host node has idle cores, spiking p99 latency; unbounded CPU can starve co-located pods if requests are undersized."
+    bestFor: "Always set memory requests == limits (to avoid surprise OOMKills) and size CPU requests accurately while avoiding overly tight CPU limits on latency-sensitive services."
+  - approach: "Liveness Probe Checking Dependencies vs Process-Only Liveness"
+    strengths: "Process-only liveness detects true deadlocks without external coupling; readiness probes check downstream dependencies or warm-up state to remove unready pods from Service endpoints."
+    weaknesses: "Pointing liveness probes at PostgreSQL or Redis causes Kubernetes to restart every pod in the fleet simultaneously when the DB blips, turning a brief hiccup into a full outage."
+    bestFor: "Keep liveness probes strictly local to the process event loop/deadlock check, and use readiness probes + startup probes for traffic gating."
+failureModes:
+  - name: "Cascading Restarts from DB-Coupled Liveness Probes"
+    symptom: "PostgreSQL experiences a 10-second failover; livenessProbe fails across all 20 API pods, kubelet kills and restarts them all simultaneously, and the cold-start JVM storm prevents recovery."
+    mitigation: "Remove external DB checks from livenessProbe. Only fail readinessProbe (or rely on circuit breakers) so kube-proxy stops routing new requests without killing healthy processes."
+  - name: "502 Bad Gateway During Rolling Updates (SIGTERM Race)"
+    symptom: "During deploys, clients receive intermittent 502s even though readinessProbe is configured. Kubernetes sends SIGTERM to the pod and removes its IP from kube-proxy/iptables asynchronously in parallel."
+    mitigation: "Add a preStop hook (sleep 5-10s) so the pod keeps accepting in-flight connections while kube-proxy/Ingress endpoints finish propagating removal, then drain gracefully."
+  - name: "OOMKilled Pods Under Bursty Traffic"
+    symptom: "Pods abruptly exit with Exit Code 137 (SIGKILL) under peak load because container memory exceeded limits or JVM heap was not tuned to container cgroup limits."
+    mitigation: "Set memory requests == limits (Guaranteed QoS), configure JVM -XX:MaxRAMPercentage=75.0, and monitor container_memory_working_set_bytes."
+codeExample:
+  title: "Production Kubernetes Deployment + HPA + PDB"
+  language: "yaml"
+  summary: "Zero-downtime deployment spec with separated startup/readiness/liveness probes, preStop drain hook, Guaranteed memory QoS, and PodDisruptionBudget."
+  code: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: orders-api
+    spec:
+      replicas: 4
+      template:
+        spec:
+          terminationGracePeriodSeconds: 45
+          containers:
+            - name: orders-api
+              image: ghcr.io/acme/orders-api@sha256:4a1b9c...
+              resources:
+                requests: { cpu: "500m", memory: "1Gi" }
+                limits:   { memory: "1Gi" }
+              startupProbe:
+                httpGet: { path: /actuator/health/liveness, port: 8080 }
+                failureThreshold: 30
+                periodSeconds: 2
+              readinessProbe:
+                httpGet: { path: /actuator/health/readiness, port: 8080 }
+                periodSeconds: 5
+              livenessProbe:
+                httpGet: { path: /actuator/health/liveness, port: 8080 }
+                periodSeconds: 10
+              lifecycle:
+                preStop:
+                  exec:
+                    command: ["/bin/sh", "-c", "sleep 10"]
+    ---
+    apiVersion: policy/v1
+    kind: PodDisruptionBudget
+    metadata:
+      name: orders-api-pdb
+    spec:
+      minAvailable: "75%"
+      selector:
+        matchLabels: { app: orders-api }
+quiz:
+  - id: "k8s-q1"
+    question: "A Java microservice takes 45 seconds to warm up its Spring context. Without a startupProbe, what happens if livenessProbe has initialDelaySeconds: 10 and failureThreshold: 3?"
+    options:
+      - "Kubernetes waits patiently until the JVM opens port 8080."
+      - "Kubelet kills and restarts the pod at ~25-40 seconds in an endless CrashLoopBackOff before Spring ever finishes booting."
+      - "The HPA scales the deployment to 0 replicas."
+      - "The Pod is moved to another node automatically."
+    correctIndex: 1
+    explanation: "Without startupProbe, livenessProbe begins failing while Spring is still initializing, trapping the pod in CrashLoopBackOff. startupProbe disables liveness/readiness checks until the first success."
+  - id: "k8s-q2"
+    question: "Why do production Kubernetes deployments often include a lifecycle.preStop sleep (e.g., 5-10 seconds) alongside graceful shutdown?"
+    options:
+      - "To increase CPU usage before termination."
+      - "Because endpoint removal in kube-proxy/Ingress happens asynchronously in parallel with SIGTERM, so a brief sleep prevents 502s for packets still arriving during propagation."
+      - "To give Docker time to pull the next image."
+      - "Because Kubernetes ignores SIGTERM without preStop."
+    correctIndex: 1
+    explanation: "EndpointSlice propagation to all nodes and load balancers takes a few seconds. Sleeping briefly in preStop lets the app keep serving in-flight and late-routed requests before shutting down its HTTP server."
+  - id: "k8s-q3"
+    question: "Which Linux kernel primitives provide process isolation and resource caps for containers?"
+    options:
+      - "iptables and cron"
+      - "Namespaces (visibility/isolation: PID, NET, MNT) and cgroups (CPU, memory, I/O limits)"
+      - "Hypervisors and guest kernels"
+      - "SELinux and swap partitions"
+    correctIndex: 1
+    explanation: "Containers share the host Linux kernel: namespaces isolate what a process can see (network, filesystem, PIDs), while cgroups enforce how much CPU/memory it can consume."
+interviewQuestions:
+  - prompt: "During node drains or rolling deployments, clients see sporadic HTTP 502 errors. Walk through every step of Kubernetes Pod termination and how to achieve true zero-downtime draining."
+    strongAnswerHint: "Explain parallel execution: Pod enters Terminating -> EndpointSlice controller removes Pod IP -> kube-proxy updates iptables/IPVS asynchronously, while kubelet simultaneously runs preStop and then sends SIGTERM. Fix: add preStop sleep (5-10s), enable graceful shutdown in the app server (server.shutdown=graceful in Spring Boot), set terminationGracePeriodSeconds > preStop + max request duration, and protect availability with a PodDisruptionBudget."
+  - prompt: "How does the Kubernetes scheduler place a Pod onto a Node, and why might a Pod stay stuck in Pending?"
+    strongAnswerHint: "Two phases: Filtering (Predicates: node CPU/memory allocatable, nodeSelector, taints/tolerations, PV zone affinity) and Scoring (Priorities: spread, bin-packing). Pending happens when no node passes filtering — insufficient requested CPU/RAM, unmatched taints, or unbound PersistentVolumeClaims — which Cluster Autoscaler or Karpenter resolves by provisioning a matching node."
+furtherReading:
+  - title: "Kubernetes Docs — Configure Liveness, Readiness and Startup Probes"
+    url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+    note: "Official guide on separating startup, readiness, and liveness probes cleanly."
+  - title: "Kubernetes Docs — Pod Lifecycle & Termination"
+    url: "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination"
+    note: "Exact sequence of Terminating state, preStop hooks, SIGTERM, and endpoint propagation."
+---
+
+Containers package workloads with kernel-level isolation, while Kubernetes orchestrates scheduling, self-healing, and autoscaling — provided probes, resource bounds, and graceful draining are configured correctly.

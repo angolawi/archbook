@@ -420,5 +420,61 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
       'Organização em camadas no lakehouse que refina progressivamente a qualidade dos dados: Bronze (bruto), Silver (limpo) e Gold (curado).',
     details:
       'Bronze guarda registros brutos append-only para auditoria/replay; Silver deduplica, valida e conforma schemas; Gold entrega esquemas estrela, KPIs agregados e feature tables para ML.'
+  },
+  'gitops': {
+    term: 'GitOps',
+    summary:
+      'Modelo operacional onde o Git é a fonte única de verdade para infraestrutura e estado declarativo das aplicações, reconciliado continuamente por um agente no cluster.',
+    details:
+      'Em vez de o CI rodar kubectl apply com credenciais amplas no cluster, um controller pull-based (ArgoCD ou Flux) observa o Git, detecta desvios entre o estado desejado e o real e converge automaticamente com auditoria completa.'
+  },
+  'canary-vs-blue-green': {
+    term: 'Deploy Canary vs Blue-Green',
+    summary:
+      'Desvio progressivo de tráfego para uma pequena fração de usuários (Canary) versus manter dois ambientes idênticos e virar o roteador de uma vez (Blue-Green).',
+    details:
+      'Canary limita o raio de impacto (ex.: 5% -> 25% -> 100%) validando taxa de erro e latência p99 automaticamente. Blue-Green oferece virada e rollback instantâneos ao custo de dobrar temporariamente a capacidade computacional.'
+  },
+  'readiness-vs-liveness-probe': {
+    term: 'Readiness vs Liveness Probe',
+    summary:
+      'Checagens de saúde no Kubernetes que controlam o roteamento de tráfego do Service (readiness) versus o reinício do container (liveness).',
+    details:
+      'Falhar na readiness remove o IP do Pod dos Endpoints do Service para que nenhum tráfego chegue durante aquecimento ou sobrecarga. Falhar na liveness mata e reinicia o container — nunca aponte liveness para bancos externos.'
+  },
+  'sbom-slsa': {
+    term: 'SBOM & Proveniência SLSA',
+    summary:
+      'Inventário legível por máquina de todos os pacotes dentro de um artefato (SBOM) combinado com atestação criptográfica de build (SLSA).',
+    details:
+      'Software Bills of Materials (SPDX/CycloneDX) permitem localizar serviços afetados em minutos após um novo CVE. A proveniência SLSA assinada com Cosign prova que a imagem foi construída a partir de um commit específico em um runner confiável.'
+  },
+  'admission-controller': {
+    term: 'Admission Controller no Kubernetes (OPA / Kyverno)',
+    summary:
+      'Webhook na fronteira do cluster que intercepta requisições da API antes da persistência para impor políticas de segurança, assinatura e conformidade.',
+    details:
+      'Valida ou modifica specs de Pod antes de gravar no etcd, rejeitando imagens não assinadas, containers privilegiados ou ausência de limites de recursos mesmo se alguém contornar o CI.'
+  },
+  'feature-store': {
+    term: 'Feature Store',
+    summary:
+      'Camada dupla de armazenamento (warehouse offline + store online de baixa latência) que serve features consistentes para treino e inferência em tempo real.',
+    details:
+      'Elimina o training-serving skew ao calcular transformações uma única vez e materializar snapshots históricos point-in-time para treino junto a leituras chave-valor em <10 ms (Redis/DynamoDB) em produção.'
+  },
+  'model-registry': {
+    term: 'Model Registry',
+    summary:
+      'Catálogo centralizado que versiona binários de modelos de ML, datasets de treino, hiperparâmetros, métricas de avaliação e estágios de ciclo de vida.',
+    details:
+      'Garante linhagem das predições em produção até o commit exato de código, snapshot de features e métricas de validação, habilitando promoção segura (Staging -> Production) e rollback instantâneo.'
+  },
+  'data-vs-concept-drift': {
+    term: 'Data Drift vs Concept Drift',
+    summary:
+      'Mudanças na distribuição das features de entrada P(X) (data drift) versus alterações na relação real entre entrada e alvo P(y|X) (concept drift).',
+    details:
+      'Data drift pode ser detectado imediatamente nas entradas de inferência (via PSI ou KL-divergence) antes da chegada dos rótulos. Concept drift degrada a acurácia mesmo com entradas familiares e exige feedback de verdade-terrestre para acionar retreino.'
   }
 };

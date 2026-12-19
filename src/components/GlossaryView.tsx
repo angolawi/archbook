@@ -14,7 +14,8 @@ const CATEGORIES: Array<'All' | GlossaryTerm['category']> = [
   'Distributed Systems',
   'Messaging & Events',
   'Resilience',
-  'Security'
+  'Security',
+  'DevOps, DevSecOps & MLOps'
 ];
 
 export default function GlossaryView() {

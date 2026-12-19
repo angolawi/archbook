@@ -1,0 +1,114 @@
+---
+slug: "devsecops-supply-chain"
+title: "DevSecOps & Supply Chain Security"
+subtitle: "Shift-left SAST/SCA, SBOMs, cryptographic image signing (Cosign/SLSA), and admission control with OPA/Kyverno."
+moduleId: "devops-mlops"
+tradeoffs:
+  - approach: "CI-Only Security Gates vs CI Gates + Cluster Admission Control"
+    strengths: "CI gates (SAST, SCA, Trivy) catch vulnerabilities early when fixes are cheap; Admission Controllers (Kyverno/OPA Gatekeeper) enforce zero-trust at the cluster boundary even if someone bypasses CI."
+    weaknesses: "CI-only checks can be bypassed via manual kubectl apply or compromised registry credentials; Admission webhooks add latency to Pod creation and must fail-safe carefully."
+    bestFor: "Both together: fast shift-left feedback in PRs plus strict signature & policy verification at Kubernetes Admission."
+  - approach: "Block on Every CVE vs Reachability & Severity-Gated Policies"
+    strengths: "Blocking every Low/Medium CVE looks strict on paper, but causes alert fatigue and emergency bypasses; gating on Critical/High exploitable CVEs + KEV (Known Exploited Vulnerabilities) keeps pipelines fast and actionable."
+    weaknesses: "Ignoring CVEs completely leaves teams blind to zero-days like Log4Shell; overly strict blocking stalls urgent production hotfixes."
+    bestFor: "Fail builds on Critical/High CVEs with available fixes (plus leaked secrets), while tracking Medium/Low findings with SLA-bound tickets and SBOMs."
+  - approach: "Distroless / Minimal Base Images vs Full OS Base Images"
+    strengths: "Distroless/Chainguard images ship without shells (sh/bash), package managers (apt/apk), or curl, shrinking image size and eliminating 80%+ of OS-level CVEs and post-exploitation tools."
+    weaknesses: "Debugging inside a distroless container requires ephemeral debug containers (kubectl debug) rather than docker exec -it sh."
+    bestFor: "Distroless or Alpine/Chainguard minimal images in production, paired with kubectl debug ephemeral containers for incident investigation."
+failureModes:
+  - name: "Compromised Base Image or Dependency Confusion"
+    symptom: "A build pulls an unpinned transitive package or malicious typosquatted dependency, exfiltrating CI environment secrets (NPM_TOKEN, AWS keys) during docker build."
+    mitigation: "Pin lockfiles and base image digests, use private artifact proxies with namespace scoping, run builds in ephemeral OIDC-authenticated runners without long-lived static secrets, and generate SLSA provenance."
+  - name: "Unsigned Images Deployed Directly to Production"
+    symptom: "An attacker with registry push access overwrites an image tag or an engineer pushes a local debug build straight to prod, bypassing CI security scans."
+    mitigation: "Sign every CI-built image with Cosign (keyless Sigstore OIDC or KMS key) and enforce a Kyverno/OPA policy that rejects any Pod whose image lacks a valid signature."
+  - name: "Zero-Day CVE Discovery Without an SBOM"
+    symptom: "A critical vulnerability (like Log4Shell or XZ Utils) is announced; teams spend days grepping hundreds of repos and still miss transitive JARs or static binaries."
+    mitigation: "Generate and store a CycloneDX/SPDX SBOM alongside every container image at build time so security teams can query every affected service in seconds."
+codeExample:
+  title: "Kyverno Policy — Enforce Cosign Image Signature & Non-Root"
+  language: "yaml"
+  summary: "Cluster-level admission policy blocking any Pod that uses an unsigned container image or attempts to run as root."
+  code: |
+    apiVersion: kyverno.io/v1
+    kind: ClusterPolicy
+    metadata:
+      name: enforce-signed-nonroot-images
+    spec:
+      validationFailureAction: Enforce
+      background: false
+      rules:
+        - name: verify-cosign-signature
+          match:
+            any:
+              - resources:
+                  kinds: ["Pod"]
+                  namespaces: ["production"]
+          verifyImages:
+            - imageReferences: ["ghcr.io/acme/*"]
+              attestors:
+                - entries:
+                    - keyless:
+                        subject: "https://github.com/acme/*"
+                        issuer: "https://token.actions.githubusercontent.com"
+        - name: require-non-root
+          match:
+            any:
+              - resources:
+                  kinds: ["Pod"]
+                  namespaces: ["production"]
+          validate:
+            message: "Containers must set runAsNonRoot: true and drop ALL capabilities."
+            pattern:
+              spec:
+                securityContext:
+                  runAsNonRoot: true
+                containers:
+                  - securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                        drop: ["ALL"]
+quiz:
+  - id: "devsec-q1"
+    question: "What is the primary security purpose of generating an SBOM (Software Bill of Materials) during CI builds?"
+    options:
+      - "To encrypt HTTP traffic between microservices."
+      - "To maintain a machine-readable inventory of all direct and transitive dependencies so teams can instantly identify affected services when a new CVE drops."
+      - "To replace unit and integration tests."
+      - "To compress Docker layers for faster pulls."
+    correctIndex: 1
+    explanation: "An SBOM (SPDX or CycloneDX) catalogs every library, OS package, and version inside an artifact, turning multi-day zero-day impact assessments into a seconds-long query."
+  - id: "devsec-q2"
+    question: "How do Cosign image signing and a Kubernetes Admission Controller (Kyverno/OPA) work together?"
+    options:
+      - "Cosign scans source code for SQL injection and Kyverno fixes the code."
+      - "CI signs verified images with Cosign after passing tests/scans, and the Admission Controller blocks any Pod from starting in the cluster if its image signature is missing or invalid."
+      - "Kyverno compiles Go binaries inside etcd."
+      - "Cosign replaces TLS certificates on the Ingress controller."
+    correctIndex: 1
+    explanation: "Signing in CI + verification at Admission creates a cryptographic chain of custody from source build to runtime, preventing tampered or unverified images from running."
+  - id: "devsec-q3"
+    question: "Why should CI/CD runners authenticate to AWS/GCP using OIDC federation instead of static long-lived IAM access keys?"
+    options:
+      - "OIDC tokens are short-lived, scoped to a specific repo/branch/workflow, and eliminate static secrets that could leak from CI settings."
+      - "OIDC federation doubles network bandwidth."
+      - "AWS does not support IAM roles."
+      - "OIDC bypasses RBAC inside Kubernetes."
+    correctIndex: 0
+    explanation: "OIDC workload identity federation issues ephemeral credentials bound to cryptographic claims (repo, branch, environment), eliminating static key rotation headaches and leak blast radius."
+interviewQuestions:
+  - prompt: "Walk through how you would secure a software supply chain end-to-end — from a developer's Pull Request to a Pod running in production Kubernetes."
+    strongAnswerHint: "Cover: (1) PR shift-left: secret scanning (Gitleaks), SAST (Semgrep), SCA/lockfile checks; (2) Ephemeral CI runner using OIDC (no static cloud keys), distroless base image pinned by digest, Trivy container scan, CycloneDX SBOM generation, SLSA provenance + Cosign keyless signature; (3) GitOps promotion by sha256 digest; (4) Kubernetes Admission Controller (Kyverno/OPA) verifying Cosign signature, non-root, readOnlyRootFilesystem, and Vault/External-Secrets injection at runtime."
+  - prompt: "How do you balance strict DevSecOps vulnerability gates without blocking urgent production incident hotfixes?"
+    strongAnswerHint: "Separate blocking gates (leaked secrets, unsigned images, Critical CVEs with active exploits/KEV) from non-blocking findings tracked with SLA timers; use distroless images to slash false-positive OS CVEs; and support an audited, time-bound break-glass exception process in Policy-as-Code."
+furtherReading:
+  - title: "SLSA — Supply-chain Levels for Software Artifacts"
+    url: "https://slsa.dev/"
+    note: "Industry framework for build integrity, provenance attestation, and tamper-resistant CI/CD."
+  - title: "Sigstore / Cosign Documentation"
+    url: "https://docs.sigstore.dev/"
+    note: "Keyless OIDC signing and verification for container images, SBOMs, and build attestations."
+---
+
+DevSecOps embeds security into every stage of delivery — shifting vulnerability and secret detection left in CI while enforcing cryptographic image provenance and least privilege at the Kubernetes cluster boundary.

@@ -40,6 +40,10 @@ import { OAUTH2_OIDC_DIAGRAM } from '@/data/diagrams/oauth2-oidc';
 import { JWT_SECURITY_DIAGRAM } from '@/data/diagrams/jwt-security';
 import { TLS_MTLS_DIAGRAM } from '@/data/diagrams/tls-mtls';
 import { API_SECURITY_DIAGRAM } from '@/data/diagrams/api-security';
+import { DEVOPS_CICD_DIAGRAM } from '@/data/diagrams/devops-cicd';
+import { CONTAINERS_KUBERNETES_DIAGRAM } from '@/data/diagrams/containers-kubernetes';
+import { DEVSECOPS_SUPPLY_CHAIN_DIAGRAM } from '@/data/diagrams/devsecops-supply-chain';
+import { MLOPS_LIFECYCLE_DIAGRAM } from '@/data/diagrams/mlops-lifecycle';
 import { CASE_URL_SHORTENER_DIAGRAM } from '@/data/diagrams/case-url-shortener';
 import { CASE_CHAT_SYSTEM_DIAGRAM } from '@/data/diagrams/case-chat-system';
 import { CASE_NEWS_FEED_DIAGRAM } from '@/data/diagrams/case-news-feed';
@@ -88,6 +92,10 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'jwt-security': JWT_SECURITY_DIAGRAM,
   'tls-mtls': TLS_MTLS_DIAGRAM,
   'api-security': API_SECURITY_DIAGRAM,
+  'devops-cicd': DEVOPS_CICD_DIAGRAM,
+  'containers-kubernetes': CONTAINERS_KUBERNETES_DIAGRAM,
+  'devsecops-supply-chain': DEVSECOPS_SUPPLY_CHAIN_DIAGRAM,
+  'mlops-lifecycle': MLOPS_LIFECYCLE_DIAGRAM,
   'case-url-shortener': CASE_URL_SHORTENER_DIAGRAM,
   'case-chat-system': CASE_CHAT_SYSTEM_DIAGRAM,
   'case-news-feed': CASE_NEWS_FEED_DIAGRAM,

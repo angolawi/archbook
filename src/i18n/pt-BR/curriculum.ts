@@ -49,6 +49,12 @@ export const PT_BR_MODULES: Record<string, ModuleTranslation> = {
     description:
       'OAuth 2.0 & OIDC, ciclo de vida seguro de JWT, TLS/mTLS e endurecimento de APIs.'
   },
+  'devops-mlops': {
+    title: 'DevOps, DevSecOps & MLOps',
+    shortTitle: 'DevOps & MLOps',
+    description:
+      'CI/CD & GitOps, scheduling e autoscaling no Kubernetes, segurança da supply chain e ciclo de vida de modelos de ML.'
+  },
   'case-studies': {
     title: 'Estudos de Caso',
     shortTitle: 'Estudos de Caso',
@@ -455,7 +461,45 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     ]
   },
 
-  // 09. Estudos de Caso
+  // 09. DevOps, DevSecOps & MLOps
+  'devops-cicd': {
+    title: 'DevOps, CI/CD & GitOps',
+    subtitle:
+      'Artefatos imutáveis, reconciliação GitOps, IaC com Terraform, rollouts Canary vs Blue-Green e métricas DORA.',
+    objectives: [
+      'Promover artefatos imutáveis de build via reconciliação pull-based em GitOps',
+      'Comparar rollouts Rolling, Blue-Green e Canary com rollback automático'
+    ]
+  },
+  'containers-kubernetes': {
+    title: 'Containers, Kubernetes & Autoscaling',
+    subtitle:
+      'Namespaces e cgroups, scheduling de Pods, probes de readiness vs liveness, HPA/VPA e drenagem sem downtime.',
+    objectives: [
+      'Separar liveness, readiness e startup probes para evitar reinícios em cascata',
+      'Escalar cargas com segurança usando HPA, PDBs e graceful termination'
+    ]
+  },
+  'devsecops-supply-chain': {
+    title: 'DevSecOps & Segurança da Supply Chain',
+    subtitle:
+      'SAST/SCA shift-left, SBOMs, assinatura criptográfica de imagens (Cosign/SLSA) e controle de admissão com OPA/Kyverno.',
+    objectives: [
+      'Garantir proveniência com geração de SBOM e assinaturas Cosign',
+      'Bloquear imagens não assinadas ou vulneráveis na borda do cluster via Admission Controllers'
+    ]
+  },
+  'mlops-lifecycle': {
+    title: 'MLOps: Feature Stores, Serving & Drift',
+    subtitle:
+      'Pipelines reprodutíveis de treino, Model Registry, inferência online vs batch, rollouts Shadow/Canary e detecção de drift.',
+    objectives: [
+      'Evitar training-serving skew com uma Feature Store unificada',
+      'Monitorar data e concept drift para acionar deploys shadow e retreino seguro'
+    ]
+  },
+
+  // 10. Estudos de Caso
   'case-url-shortener': {
     title: 'Projetando um Encurtador de URL',
     subtitle:

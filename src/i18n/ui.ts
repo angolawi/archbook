@@ -340,7 +340,8 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
       'Distributed Systems': 'Distributed Systems',
       'Messaging & Events': 'Messaging & Events',
       Resilience: 'Resilience',
-      Security: 'Security'
+      Security: 'Security',
+      'DevOps, DevSecOps & MLOps': 'DevOps, DevSecOps & MLOps'
     }
   },
 
@@ -528,7 +529,8 @@ export const UI_STRINGS: Record<Locale, UiStrings> = {
       'Distributed Systems': 'Sistemas Distribuídos',
       'Messaging & Events': 'Mensageria & Eventos',
       Resilience: 'Resiliência',
-      Security: 'Segurança'
+      Security: 'Segurança',
+      'DevOps, DevSecOps & MLOps': 'DevOps, DevSecOps & MLOps'
     }
   }
 };

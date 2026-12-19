@@ -40,6 +40,10 @@ import { postDiagramPtBr as oauth2Oidc } from './oauth2-oidc';
 import { postDiagramPtBr as jwtSecurity } from './jwt-security';
 import { postDiagramPtBr as tlsMtls } from './tls-mtls';
 import { postDiagramPtBr as apiSecurity } from './api-security';
+import { postDiagramPtBr as devopsCicd } from './devops-cicd';
+import { postDiagramPtBr as containersKubernetes } from './containers-kubernetes';
+import { postDiagramPtBr as devsecopsSupplyChain } from './devsecops-supply-chain';
+import { postDiagramPtBr as mlopsLifecycle } from './mlops-lifecycle';
 import { postDiagramPtBr as caseUrlShortener } from './case-url-shortener';
 import { postDiagramPtBr as caseChatSystem } from './case-chat-system';
 import { postDiagramPtBr as caseNewsFeed } from './case-news-feed';
@@ -88,6 +92,10 @@ export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'jwt-security': jwtSecurity,
   'tls-mtls': tlsMtls,
   'api-security': apiSecurity,
+  'devops-cicd': devopsCicd,
+  'containers-kubernetes': containersKubernetes,
+  'devsecops-supply-chain': devsecopsSupplyChain,
+  'mlops-lifecycle': mlopsLifecycle,
   'case-url-shortener': caseUrlShortener,
   'case-chat-system': caseChatSystem,
   'case-news-feed': caseNewsFeed,

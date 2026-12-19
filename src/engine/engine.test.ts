@@ -18,6 +18,10 @@ import { SQL_ADVANCED_ANALYTICS_DIAGRAM } from '@/data/diagrams/sql-advanced-ana
 import { DIMENSIONAL_MODELING_DW_DIAGRAM } from '@/data/diagrams/dimensional-modeling-dw';
 import { DATA_LAKE_LAKEHOUSE_DIAGRAM } from '@/data/diagrams/data-lake-lakehouse';
 import { DATA_PIPELINES_ARCHITECTURES_DIAGRAM } from '@/data/diagrams/data-pipelines-architectures';
+import { DEVOPS_CICD_DIAGRAM } from '@/data/diagrams/devops-cicd';
+import { CONTAINERS_KUBERNETES_DIAGRAM } from '@/data/diagrams/containers-kubernetes';
+import { DEVSECOPS_SUPPLY_CHAIN_DIAGRAM } from '@/data/diagrams/devsecops-supply-chain';
+import { MLOPS_LIFECYCLE_DIAGRAM } from '@/data/diagrams/mlops-lifecycle';
 
 describe('isometric engine math', () => {
   it('projects origin and isometric axes symmetrically', () => {
@@ -359,5 +363,43 @@ describe('module 04 databases & data architectures integrity and sandboxes', () 
     expect(lambda.metrics.find((m) => m.id === 'codebases')?.value).toBe('2 (batch + stream)');
     expect(kappa.metrics.find((m) => m.id === 'codebases')?.value).toBe('1 (stream only)');
     expect(etlDrift.metrics.find((m) => m.id === 'drift-status')?.value).toBe('Pipeline broke!');
+  });
+});
+
+describe('devops, devsecops & mlops sandboxes', () => {
+  it('devops-cicd sandbox limits bad release blast radius in Canary vs Blue-Green', () => {
+    const sb = DEVOPS_CICD_DIAGRAM.sandbox!;
+    const base = DEVOPS_CICD_DIAGRAM.steps[8];
+    const canaryFail = sb.computeScene(base, { ...sb.initialState, strategy: 'canary', badRelease: true });
+    const bgFail = sb.computeScene(base, { ...sb.initialState, strategy: 'blue-green', badRelease: true });
+    expect(canaryFail.metrics.find((m) => m.id === 'blast')?.value).toBe('10% (<60s)');
+    expect(bgFail.metrics.find((m) => m.id === 'blast')?.value).toBe('100% users!');
+  });
+
+  it('containers-kubernetes sandbox shows restart storm when DB-coupled liveness meets DB blip', () => {
+    const sb = CONTAINERS_KUBERNETES_DIAGRAM.sandbox!;
+    const base = CONTAINERS_KUBERNETES_DIAGRAM.steps[8];
+    const safe = sb.computeScene(base, { ...sb.initialState, dbCoupledLiveness: false, dbBlip: true });
+    const storm = sb.computeScene(base, { ...sb.initialState, dbCoupledLiveness: true, dbBlip: true });
+    expect(safe.metrics.find((m) => m.id === 'availability')?.value).toBe('Degraded (No Restart)');
+    expect(storm.metrics.find((m) => m.id === 'availability')?.value).toBe('0% (Restart Storm)');
+  });
+
+  it('devsecops-supply-chain sandbox blocks rogue unsigned push when Admission Control is enabled', () => {
+    const sb = DEVSECOPS_SUPPLY_CHAIN_DIAGRAM.sandbox!;
+    const base = DEVSECOPS_SUPPLY_CHAIN_DIAGRAM.steps[8];
+    const blocked = sb.computeScene(base, { ...sb.initialState, admission: true, rogueImage: true });
+    const breached = sb.computeScene(base, { ...sb.initialState, admission: false, rogueImage: true });
+    expect(blocked.metrics.find((m) => m.id === 'gate')?.value).toBe('Blocked ✓');
+    expect(breached.metrics.find((m) => m.id === 'gate')?.value).toBe('BREACHED!');
+  });
+
+  it('mlops-lifecycle sandbox triggers CT retrain on drift and isolates skew with Feature Store', () => {
+    const sb = MLOPS_LIFECYCLE_DIAGRAM.sandbox!;
+    const base = MLOPS_LIFECYCLE_DIAGRAM.steps[8];
+    const drift = sb.computeScene(base, { ...sb.initialState, featureStore: true, driftDetected: true });
+    const noFs = sb.computeScene(base, { ...sb.initialState, featureStore: false });
+    expect(drift.metrics.find((m) => m.id === 'retrain')?.value).toBe('Auto-Retrain ✓');
+    expect(noFs.metrics.find((m) => m.id === 'skew')?.value).toBe('Skew Risk!');
   });
 });

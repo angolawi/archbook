@@ -9,7 +9,8 @@ export interface GlossaryTerm {
     | 'Distributed Systems'
     | 'Messaging & Events'
     | 'Resilience'
-    | 'Security';
+    | 'Security'
+    | 'DevOps, DevSecOps & MLOps';
   summary: string;
   details: string;
   lessonSlug?: string;
@@ -555,5 +556,77 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'Bronze keeps append-only raw records for audit/replay; Silver deduplicates, validates, and conforms schemas; Gold delivers business-ready star schemas, KPI aggregates, and ML feature tables.',
     lessonSlug: 'data-pipelines-architectures'
+  },
+  {
+    id: 'gitops',
+    term: 'GitOps',
+    category: 'DevOps, DevSecOps & MLOps',
+    summary: 'Operational model where Git is the single source of truth for declarative infrastructure and application state, reconciled continuously by an in-cluster agent.',
+    details:
+      'Instead of CI pushing kubectl apply with broad cluster credentials, a pull-based controller (ArgoCD or Flux) watches Git, detects drift between desired and live cluster state, and converges automatically with full auditability.',
+    lessonSlug: 'devops-cicd'
+  },
+  {
+    id: 'canary-vs-blue-green',
+    term: 'Canary vs Blue-Green Deployment',
+    category: 'DevOps, DevSecOps & MLOps',
+    summary: 'Progressive traffic shifting to a small subset of users (Canary) versus running two identical full environments and flipping the router (Blue-Green).',
+    details:
+      'Canary limits blast radius (e.g., 5% -> 25% -> 100%) while validating error rates and p99 latency automatically. Blue-Green provides instant cutover and rollback at the cost of temporarily doubling compute capacity.',
+    lessonSlug: 'devops-cicd'
+  },
+  {
+    id: 'readiness-vs-liveness-probe',
+    term: 'Readiness vs Liveness Probe',
+    category: 'DevOps, DevSecOps & MLOps',
+    summary: 'Kubernetes health checks that control Service traffic routing (readiness) versus container restarts (liveness).',
+    details:
+      'Failing a readiness probe removes the Pod IP from Service Endpoints so no new traffic arrives while it warms up or is overloaded. Failing a liveness probe kills and restarts the container — never point liveness at external databases.',
+    lessonSlug: 'containers-kubernetes'
+  },
+  {
+    id: 'sbom-slsa',
+    term: 'SBOM & SLSA Provenance',
+    category: 'DevOps, DevSecOps & MLOps',
+    summary: 'A machine-readable inventory of every package inside an artifact (SBOM) paired with cryptographic build attestation (SLSA).',
+    details:
+      'Software Bills of Materials (SPDX/CycloneDX) let security teams pinpoint affected services within minutes of a new CVE (like Log4Shell). SLSA provenance signed with Cosign proves the image was built from a specific Git commit on a trusted runner.',
+    lessonSlug: 'devsecops-supply-chain'
+  },
+  {
+    id: 'admission-controller',
+    term: 'Kubernetes Admission Controller (OPA / Kyverno)',
+    category: 'DevOps, DevSecOps & MLOps',
+    summary: 'Cluster-boundary webhook that intercepts API requests before persistence to enforce security, signature, and compliance policies.',
+    details:
+      'Validates or mutates Pod specs before etcd storage, rejecting unsigned container images, privileged containers, or missing resource limits even if someone bypasses CI.',
+    lessonSlug: 'devsecops-supply-chain'
+  },
+  {
+    id: 'feature-store',
+    term: 'Feature Store',
+    category: 'DevOps, DevSecOps & MLOps',
+    summary: 'Dual-storage layer (offline warehouse + low-latency online store) that serves consistent ML features for both training and real-time inference.',
+    details:
+      'Eliminates training-serving skew by computing transformations once and materializing point-in-time historical snapshots for training alongside <10 ms key-value lookups (Redis/DynamoDB) for live serving.',
+    lessonSlug: 'mlops-lifecycle'
+  },
+  {
+    id: 'model-registry',
+    term: 'Model Registry',
+    category: 'DevOps, DevSecOps & MLOps',
+    summary: 'Centralized catalog tracking versioned ML model binaries, training datasets, hyperparameters, evaluation metrics, and lifecycle stages.',
+    details:
+      'Provides lineage from production predictions back to the exact code commit, feature snapshot, and validation metrics, enabling safe promotion (Staging -> Production) and instant rollback.',
+    lessonSlug: 'mlops-lifecycle'
+  },
+  {
+    id: 'data-vs-concept-drift',
+    term: 'Data Drift vs Concept Drift',
+    category: 'DevOps, DevSecOps & MLOps',
+    summary: 'Shifts in incoming input feature distributions P(X) (data drift) versus changes in the underlying relationship P(y|X) (concept drift).',
+    details:
+      'Data drift can be detected immediately on live inference inputs (via PSI or KL-divergence) before labels arrive. Concept drift degrades accuracy even when inputs look familiar and requires ground-truth feedback loops to trigger retraining.',
+    lessonSlug: 'mlops-lifecycle'
   }
 ];

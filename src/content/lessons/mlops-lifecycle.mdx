@@ -1,0 +1,96 @@
+---
+slug: "mlops-lifecycle"
+title: "MLOps: Feature Stores, Serving & Drift"
+subtitle: "Reproducible training pipelines, Model Registry, online vs batch inference, shadow/canary rollouts, and drift detection."
+moduleId: "devops-mlops"
+tradeoffs:
+  - approach: "Online Real-Time Inference vs Batch Pre-Computed Inference"
+    strengths: "Online inference (REST/gRPC) computes predictions in <50 ms using live request context (e.g., fraud scoring); Batch inference pre-computes millions of predictions nightly at low cost and serves them from a cache/DB."
+    weaknesses: "Online serving requires GPU/CPU autoscaling, feature store low-latency lookups, and strict SLOs; Batch inference cannot react to real-time user actions or sudden session shifts."
+    bestFor: "Online inference for fraud, dynamic pricing, and real-time ranking; Batch inference for churn scores, email recommendations, and next-day demand forecasts."
+  - approach: "Shadow Deployment vs Canary Deployment for New Models"
+    strengths: "Shadow mode mirrors live production traffic to the candidate model without returning its predictions to users, letting teams validate latency, memory, and prediction distributions with zero user risk."
+    weaknesses: "Shadow mode doubles inference compute cost during evaluation and cannot measure user-interaction metrics (CTR/conversion) directly — which requires Canary/A-B traffic splitting."
+    bestFor: "Run Shadow mode first to verify stability and distribution parity, then promote to a 5-10% Canary/A-B test to measure business KPIs."
+  - approach: "Unified Feature Store vs Ad-Hoc SQL/Python Feature Scripts"
+    strengths: "A Feature Store computes definitions once and serves point-in-time historical snapshots for training alongside <10 ms online lookups (Redis/DynamoDB), eliminating training-serving skew."
+    weaknesses: "Ad-hoc scripts are faster for one-off notebooks, but duplicating feature logic between offline Spark/SQL and online Java/Python services almost always introduces silent bugs and data leakage."
+    bestFor: "Feature Store for production models needing real-time aggregated features (e.g., 'tx_count_last_1h'); simple stateless transforms can live directly in the model pipeline."
+failureModes:
+  - name: "Training-Serving Skew & Point-in-Time Data Leakage"
+    symptom: "A fraud model achieves 0.98 AUC in offline validation but fails badly in production because training SQL accidentally joined future features or computed rolling averages differently from the online service."
+    mitigation: "Use a Feature Store with point-in-time correct joins (ASOF joins) for training datasets and share identical transformation definitions between offline materialization and online serving."
+  - name: "Silent Model Degradation from Data or Concept Drift"
+    symptom: "The serving endpoint returns HTTP 200 in 15 ms, so standard DevOps alerts stay green — yet approval rates or fraud catch rates drop 20% over weeks as user behavior shifts."
+    mitigation: "Monitor ML-specific signals alongside RED metrics: input feature PSI/KL-divergence (data drift), prediction score histograms, and delayed ground-truth accuracy (concept drift) to trigger automated retraining."
+  - name: "Unreproducible 'Works on My Notebook' Model Artifacts"
+    symptom: "A model file (model.pkl) deployed to production cannot be rebuilt or audited because nobody recorded the exact dataset snapshot, preprocessing code, or random seed."
+    mitigation: "Automate training in versioned pipelines (Kubeflow/Airflow/Metaflow) and log code SHA, dataset hash, hyperparameters, and metrics into a centralized Model Registry."
+codeExample:
+  title: "Python — Feature Drift Check (PSI) & Automated Retrain Trigger"
+  language: "python"
+  summary: "Computes Population Stability Index (PSI) between training baseline and live inference batches, emitting a retraining event when drift exceeds threshold."
+  code: |
+    import numpy as np
+
+    def calculate_psi(expected: np.ndarray, actual: np.ndarray, bins: int = 10) -> float:
+        quantiles = np.linspace(0, 100, bins + 1)
+        edges = np.unique(np.percentile(expected, quantiles))
+        exp_counts, _ = np.histogram(expected, bins=edges)
+        act_counts, _ = np.histogram(actual, bins=edges)
+
+        exp_pct = np.clip(exp_counts / len(expected), 1e-6, None)
+        act_pct = np.clip(act_counts / len(actual), 1e-6, None)
+        return float(np.sum((act_pct - exp_pct) * np.log(act_pct / exp_pct)))
+
+    def evaluate_drift(baseline_tx_amount: np.ndarray, live_tx_amount: np.ndarray) -> str:
+        psi = calculate_psi(baseline_tx_amount, live_tx_amount)
+        if psi >= 0.25:
+            # Publish event to Kafka/Airflow to trigger automated retraining + shadow eval
+            return f"CRITICAL_DRIFT (PSI={psi:.3f}) -> trigger_retrain"
+        if psi >= 0.10:
+            return f"MODERATE_DRIFT (PSI={psi:.3f}) -> alert_ml_oncall"
+        return f"HEALTHY (PSI={psi:.3f})"
+quiz:
+  - id: "mlops-q1"
+    question: "Why can a production ML service have 99.99% HTTP uptime and 12 ms p99 latency while still causing major business losses?"
+    options:
+      - "Because Kubernetes restarts pods every 5 minutes."
+      - "Because traditional DevOps metrics only measure infrastructure health, not data drift or concept drift where predictions silently lose accuracy."
+      - "Because Redis caches HTTP status codes."
+      - "Because Model Registries slow down TLS handshakes."
+    correctIndex: 1
+    explanation: "ML systems fail silently: a model can serve fast HTTP 200 responses with terrible predictions when live input distributions or real-world relationships shift."
+  - id: "mlops-q2"
+    question: "What problem does a Feature Store's dual offline/online architecture primarily solve?"
+    options:
+      - "Replacing Git for Python source code."
+      - "Eliminating training-serving skew and point-in-time data leakage by serving consistent feature definitions to both batch training and low-latency inference."
+      - "Compressing GPU weights for browser execution."
+      - "Encrypting Kafka topics."
+    correctIndex: 1
+    explanation: "By materializing historical point-in-time features for training and low-latency key-value features for serving from one definition, Feature Stores prevent skew and leakage."
+  - id: "mlops-q3"
+    question: "When rolling out a brand-new fraud detection model, why do teams often run a Shadow deployment before a Canary A/B test?"
+    options:
+      - "Shadow mode mirrors live requests to the new model without affecting user-facing decisions, validating latency, errors, and score distributions with zero risk."
+      - "Shadow mode eliminates the need for a Model Registry."
+      - "Shadow mode trains the model directly on production HTTP headers."
+      - "Shadow mode uses half as much CPU as serving a single model."
+    correctIndex: 0
+    explanation: "Shadow deployments test the candidate model under real production traffic and concurrency without risking bad user decisions before moving to a Canary/A-B rollout."
+interviewQuestions:
+  - prompt: "Design an end-to-end MLOps platform for a real-time credit-card fraud model that scores transactions in under 30 ms and retrains safely when fraud patterns shift."
+    strongAnswerHint: "Cover: (1) Streaming feature pipeline (Kafka -> Flink) writing real-time aggregates to an Online Feature Store (Redis) and historical logs to Lakehouse/Offline Store; (2) Reproducible training pipeline + MLflow/Model Registry logging code, data hash, and metrics; (3) KServe/Triton serving with <10 ms feature lookup; (4) Shadow deployment -> Canary rollout gated on latency + precision/recall; (5) Drift monitor (PSI + delayed chargeback labels) triggering automated retraining + human/automated promotion gates."
+  - prompt: "Explain the difference between Data Drift and Concept Drift, and how you monitor each in production."
+    strongAnswerHint: "Data drift is a shift in input feature distribution P(X) (e.g., average transaction amount spikes during holidays), measurable immediately via PSI or KS tests on inference logs. Concept drift is a shift in P(y|X) (e.g., fraudsters change tactics so the same features now mean fraud), requiring delayed ground-truth labels (chargebacks, user feedback) to measure real accuracy/F1."
+furtherReading:
+  - title: "Google Cloud — MLOps: Continuous Delivery and Automation Pipelines in ML"
+    url: "https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+    note: "Foundational taxonomy of MLOps maturity levels (Level 0 manual -> Level 2 automated CI/CD/CT)."
+  - title: "Chip Huyen — Designing Machine Learning Systems"
+    url: "https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/"
+    note: "Practical guide to feature stores, data leakage, continual learning, and monitoring drift in production."
+---
+
+MLOps extends DevOps and DevSecOps to machine learning — versioning data and models alongside code, preventing training-serving skew, and closing the loop from drift detection back to safe automated retraining.

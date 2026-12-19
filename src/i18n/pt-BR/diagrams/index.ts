@@ -40,6 +40,10 @@ import { overlay as oauth2Oidc } from './oauth2-oidc';
 import { overlay as jwtSecurity } from './jwt-security';
 import { overlay as tlsMtls } from './tls-mtls';
 import { overlay as apiSecurity } from './api-security';
+import { overlay as devopsCicd } from './devops-cicd';
+import { overlay as containersKubernetes } from './containers-kubernetes';
+import { overlay as devsecopsSupplyChain } from './devsecops-supply-chain';
+import { overlay as mlopsLifecycle } from './mlops-lifecycle';
 import { overlay as caseUrlShortener } from './case-url-shortener';
 import { overlay as caseChatSystem } from './case-chat-system';
 import { overlay as caseNewsFeed } from './case-news-feed';
@@ -88,6 +92,10 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'jwt-security': jwtSecurity,
   'tls-mtls': tlsMtls,
   'api-security': apiSecurity,
+  'devops-cicd': devopsCicd,
+  'containers-kubernetes': containersKubernetes,
+  'devsecops-supply-chain': devsecopsSupplyChain,
+  'mlops-lifecycle': mlopsLifecycle,
   'case-url-shortener': caseUrlShortener,
   'case-chat-system': caseChatSystem,
   'case-news-feed': caseNewsFeed,

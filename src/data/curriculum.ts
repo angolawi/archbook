@@ -90,8 +90,16 @@ export const MODULES: ModuleMeta[] = [
     description: 'OAuth 2.0 & OIDC, JWT lifecycle security, TLS/mTLS, and API security hardening.'
   },
   {
-    id: 'case-studies',
+    id: 'devops-mlops',
     number: '09',
+    title: 'DevOps, DevSecOps & MLOps',
+    shortTitle: 'DevOps & MLOps',
+    color: '#0ea5e9',
+    description: 'CI/CD & GitOps, Kubernetes scheduling & autoscaling, supply-chain security, and end-to-end ML model lifecycle.'
+  },
+  {
+    id: 'case-studies',
+    number: '10',
     title: 'Case Studies',
     shortTitle: 'Case Studies',
     color: '#637187',
@@ -691,7 +699,61 @@ export const LESSONS: LessonMeta[] = [
     tags: ['api-security', 'owasp', 'hmac']
   },
 
-  // 09. Case Studies
+  // 09. DevOps, DevSecOps & MLOps
+  {
+    slug: 'devops-cicd',
+    moduleId: 'devops-mlops',
+    order: 1,
+    title: 'DevOps, CI/CD & GitOps',
+    subtitle: 'Immutable artifacts, GitOps reconciliation, Terraform IaC, Canary vs Blue-Green rollouts, and DORA metrics.',
+    duration: '13 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Promote immutable build artifacts through GitOps pull-based reconciliation', 'Compare Rolling, Blue-Green, and Canary rollouts with automated rollback'],
+    tags: ['devops', 'cicd', 'gitops', 'canary', 'terraform']
+  },
+  {
+    slug: 'containers-kubernetes',
+    moduleId: 'devops-mlops',
+    order: 2,
+    title: 'Containers, Kubernetes & Autoscaling',
+    subtitle: 'Namespaces and cgroups, Pod scheduling, readiness vs liveness probes, HPA/VPA, and zero-downtime draining.',
+    duration: '14 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Separate liveness, readiness, and startup probes to avoid cascading restarts', 'Scale workloads safely with HPA, PDBs, and graceful termination'],
+    tags: ['kubernetes', 'containers', 'docker', 'hpa', 'probes']
+  },
+  {
+    slug: 'devsecops-supply-chain',
+    moduleId: 'devops-mlops',
+    order: 3,
+    title: 'DevSecOps & Supply Chain Security',
+    subtitle: 'Shift-left SAST/SCA, SBOMs, cryptographic image signing (Cosign/SLSA), and admission control with OPA/Kyverno.',
+    duration: '13 min',
+    difficulty: 'Advanced',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Enforce provenance with SBOM generation and Cosign signatures', 'Block unsigned or vulnerable images at the cluster boundary via Admission Controllers'],
+    tags: ['devsecops', 'sbom', 'slsa', 'cosign', 'opa']
+  },
+  {
+    slug: 'mlops-lifecycle',
+    moduleId: 'devops-mlops',
+    order: 4,
+    title: 'MLOps: Feature Stores, Serving & Drift',
+    subtitle: 'Reproducible training pipelines, Model Registry, online vs batch inference, shadow/canary rollouts, and drift detection.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 9,
+    status: 'published',
+    objectives: ['Prevent training-serving skew with a unified Feature Store', 'Monitor data and concept drift to trigger safe shadow deployments and retraining'],
+    tags: ['mlops', 'feature-store', 'model-registry', 'drift', 'inference']
+  },
+
+  // 10. Case Studies
   {
     slug: 'case-url-shortener',
     moduleId: 'case-studies',
