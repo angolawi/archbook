@@ -1,0 +1,84 @@
+---
+slug: "application-transfer-protocols"
+title: "Protocolos de Aplicação, Transferência e E-mail"
+subtitle: "DNS, HTTP/HTTPS, SSL vs TLS, SSH, FTP vs SFTP e a pilha de correio eletrônico SMTP, IMAP e POP3."
+moduleId: "networking"
+tradeoffs:
+  - approach: "IMAP vs POP3 para Acesso à Caixa Postal"
+    strengths: "IMAP sincroniza pastas, lidos/não lidos e rascunhos entre múltiplos dispositivos no servidor; POP3 permite leitura offline simples economizando espaço no servidor."
+    weaknesses: "IMAP exige maior armazenamento no servidor; POP3 tradicional apaga mensagens do servidor após baixar, dificultando uso em mais de um aparelho."
+    bestFor: "IMAP (com TLS na porta 993) para praticamente todo uso moderno; POP3 apenas quando se deseja arquivamento estritamente local."
+  - approach: "FTP vs SFTP"
+    strengths: "SFTP criptografa autenticação e dados dentro de uma única conexão SSH (porta 22), atravessando NAT/firewalls facilmente."
+    weaknesses: "FTP clássico expõe senhas em texto claro e exige canal separado de dados (portas 20/dinâmicas)."
+    bestFor: "Usar SFTP (ou FTPS/HTTPS) sempre; evitar FTP em texto claro em qualquer rede."
+  - approach: "TLS 1.3 vs SSL / TLS Legado"
+    strengths: "TLS 1.3 remove algoritmos fracos, reduz o handshake para 1-RTT e impõe Forward Secrecy (ECDHE)."
+    weaknesses: "Sistemas embarcados muito antigos podem não suportar TLS 1.3."
+    bestFor: "Habilitar TLS 1.3 e TLS 1.2 (com cifras AEAD); desabilitar SSL 2.0/3.0 e TLS 1.0/1.1."
+failureModes:
+  - name: "Uso de FTP em Texto Claro Expondo Credenciais Administrativas"
+    symptom: "Automação noturna envia arquivos via FTP porta 21; sniffer na rede captura usuário e senha sem qualquer esforço."
+    mitigation: "Migrar integrações para SFTP (SSH porta 22) com autenticação por chave pública."
+  - name: "Servidor SMTP Aberto (Open Relay) Usado para Disparo de Spam"
+    symptom: "MTA mal configurado aceita encaminhar e-mails de qualquer IP externo para terceiros; o IP da empresa entra em blocklists globais."
+    mitigation: "Exigir autenticação SMTP (porta 587/465) para submissão e restringir relay apenas a domínios/IPs autorizados."
+  - name: "Porta 22 (SSH) Exposta à Internet com Autenticação por Senha Fraca"
+    symptom: "Bots automatizados realizam força bruta contínua no SSH e comprometem o servidor."
+    mitigation: "Desabilitar `PasswordAuthentication`, usar chaves Ed25519, restringir acesso via VPN/Bastion e aplicar fail2ban."
+codeExample:
+  title: "Referência Prática: SFTP com Chave Ed25519 & Hardening SSH"
+  language: "bash"
+  summary: "Geração de chave segura Ed25519, transferência via SFTP na porta 22 e diretivas essenciais do sshd_config."
+  code: |
+    # 1) Gerar par de chaves moderno Ed25519
+    ssh-keygen -t ed25519 -C "deploy@empresa.com.br"
+
+    # 2) Transferência segura de arquivo via SFTP (substituindo FTP)
+    sftp -i ~/.ssh/id_ed25519 deploy@servidor.empresa.com.br:/var/www/releases
+
+    # 3) /etc/ssh/sshd_config — Hardening mínimo recomendado
+    # PermitRootLogin no
+    # PasswordAuthentication no
+    # PubkeyAuthentication yes
+quiz:
+  - id: "app-smtp-imap-pop3"
+    question: "Em um sistema completo de correio eletrônico, qual é o papel de cada protocolo?"
+    options:
+      - "POP3 envia e-mails, SMTP sincroniza pastas e IMAP resolve nomes"
+      - "SMTP realiza o envio e encaminhamento entre servidores; IMAP mantém a caixa sincronizada no servidor; POP3 baixa as mensagens para o cliente local"
+      - "IMAP e SMTP servem apenas para transferência de arquivos binários"
+      - "SMTP opera na camada 2 e POP3 na camada 3"
+    correctIndex: 1
+    explanation: "SMTP é o protocolo de envio/relay (push); IMAP (sincronizado no servidor) e POP3 (download local) são protocolos de acesso/leitura pelo usuário."
+  - id: "app-ftp-sftp"
+    question: "Por que o SFTP é preferido em relação ao FTP tradicional?"
+    options:
+      - "Porque o SFTP usa o protocolo UDP para ser mais rápido sem garantia de entrega"
+      - "Porque o SFTP opera sobre um túnel SSH criptografado usando apenas a porta 22, protegendo credenciais e dados"
+      - "Porque o FTP exige certificados X.509 pagos e o SFTP não usa criptografia"
+      - "Porque o SFTP roda dentro do protocolo DNS"
+    correctIndex: 1
+    explanation: "O SFTP é um subsistema do SSH (porta 22), criptografando comandos, autenticação e arquivos em uma única conexão amigável a firewalls."
+  - id: "app-ssl-tls"
+    question: "Qual afirmação descreve corretamente a relação entre SSL, TLS e HTTPS?"
+    options:
+      - "SSL é a versão mais moderna que substituiu o TLS 1.3"
+      - "TLS é a evolução segura que substituiu o obsoleto SSL, e HTTPS é o protocolo HTTP trafegando dentro de um túnel TLS"
+      - "HTTPS usa SSH na porta 22 em vez de TLS"
+      - "TLS e HTTP são sinônimos exatos"
+    correctIndex: 1
+    explanation: "O SSL (1.0–3.0) foi substituído pelo TLS (1.2/1.3). O HTTPS consiste em HTTP encapsulado sobre TLS (porta padrão 443)."
+interviewQuestions:
+  - prompt: "Explique a diferença prática entre IMAP e POP3 e cite as portas seguras padrão de cada um junto ao SMTP."
+    strongAnswerHint: "IMAP (993 IMAPS) mantém estado e pastas sincronizadas no servidor para vários dispositivos; POP3 (995 POP3S) baixa localmente. SMTP envia nas portas 587 (STARTTLS) ou 465 (SMTPS) e 25 entre MTAs."
+  - prompt: "O que acontece quando um usuário digita https://app.empresa.com no navegador em termos de DNS, TCP, TLS e HTTP?"
+    strongAnswerHint: "1) DNS resolve o domínio para IP; 2) TCP abre conexão (SYN/SYN-ACK/ACK) na porta 443; 3) TLS 1.3 negocia chaves e valida certificado em 1-RTT; 4) HTTP/2 ou HTTP/1.1 trafega criptografado dentro do túnel."
+furtherReading:
+  - title: "RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3"
+    url: "https://datatracker.ietf.org/doc/html/rfc8446"
+    note: "Especificação oficial do TLS 1.3 que sucedeu SSL e TLS anteriores."
+  - title: "RFC 5321 — Simple Mail Transfer Protocol (SMTP)"
+    url: "https://datatracker.ietf.org/doc/html/rfc5321"
+    note: "Especificação base do protocolo SMTP para envio e relay de e-mails."
+---

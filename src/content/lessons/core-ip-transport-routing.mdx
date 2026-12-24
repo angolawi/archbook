@@ -1,0 +1,91 @@
+---
+slug: "core-ip-transport-routing"
+title: "Protocolos de Rede, Roteamento e Transporte"
+subtitle: "IP, ARP, ICMP, DHCP, roteamento OSPF e BGP, e protocolos de transporte TCP, UDP e SCTP."
+moduleId: "networking"
+tradeoffs:
+  - approach: "TCP vs UDP vs SCTP"
+    strengths: "TCP garante entrega ordenada com ampla compatibilidade; UDP oferece latência mínima sem handshake; SCTP oferece confiabilidade com multi-streaming e multi-homing nativos."
+    weaknesses: "TCP sofre de Head-of-Line blocking no stream único; UDP não garante entrega nem ordem; SCTP enfrenta bloqueio em alguns NATs/firewalls domésticos."
+    bestFor: "TCP para web/APIs/bancos; UDP para DNS, VoIP, jogos e QUIC; SCTP para sinalização de telecom (5G/SS7) e links redundantes."
+  - approach: "OSPF (IGP) vs BGP (EGP)"
+    strengths: "OSPF converge rapidamente dentro de um AS usando estado de enlace (Dijkstra); BGP escala globalmente entre milhares de Sistemas Autônomos guiado por políticas."
+    weaknesses: "OSPF não escala para toda a tabela da Internet; BGP tem convergência mais lenta e requer cuidado contra vazamento/sequestro de rotas."
+    bestFor: "OSPF dentro da rede corporativa/datacenter e BGP na borda conectando operadoras e provedores."
+failureModes:
+  - name: "BGP Route Hijacking ou Leak Causando Desvio Global de Tráfego"
+    symptom: "Um AS anuncia por erro (ou malícia) um prefixo IP que não lhe pertence; tráfego da Internet é desviado ou entra em blackhole."
+    mitigation: "Publicar registros ROA e validar anúncios BGP com RPKI (Resource Public Key Infrastructure) e filtros de prefixo."
+  - name: "Exaustão de Pool DHCP Impedindo Novos Dispositivos na Rede"
+    symptom: "Clientes recebem endereços APIPA (169.254.x.x) porque todos os IPs do escopo DHCP foram alugados com lease time muito longo."
+    mitigation: "Dimensionar sub-rede adequadamente, ajustar lease time (ex.: 1–4h em Wi-Fi de visitantes) e monitorar ocupação do pool."
+  - name: "Bloqueio Total de ICMP Quebrando Path MTU Discovery"
+    symptom: "Firewall bloqueia todo tipo de ICMP; conexões TCP abrem o handshake mas travam ao transferir payloads maiores."
+    mitigation: "Permitir ao menos mensagens ICMP essenciais como `Fragmentation Needed` (Type 3 Code 4) e `Packet Too Big` no IPv6."
+codeExample:
+  title: "Diagnóstico de Rede na Prática: ARP, DHCP, ICMP, BGP e Sockets TCP/UDP"
+  language: "bash"
+  summary: "Comandos essenciais no Linux para inspecionar resolução ARP, rotas, pacotes ICMP e conexões TCP/UDP/SCTP."
+  code: |
+    # 1) Ver tabela ARP / Neighbor (IP -> MAC na LAN)
+    ip neigh show
+
+    # 2) Ver tabela de roteamento L3 e gateway padrão (obtido via DHCP ou estático)
+    ip route show
+
+    # 3) Testar conectividade (ICMP Echo) e caminho salto a salto (ICMP Time Exceeded)
+    ping -c 4 8.8.8.8
+    traceroute -n 8.8.8.8
+
+    # 4) Inspecionar sockets ativos TCP, UDP e SCTP
+    ss -tunap
+quiz:
+  - id: "net-arp-dhcp"
+    question: "Qual é a função exata do protocolo ARP em uma rede IPv4?"
+    options:
+      - "Atribuir automaticamente endereço IP, máscara e gateway ao host"
+      - "Traduzir um endereço IP conhecido na rede local no endereço físico MAC correspondente"
+      - "Rotear pacotes entre Sistemas Autônomos na Internet"
+      - "Criptografar datagramas UDP"
+    correctIndex: 1
+    explanation: "O DHCP atribui configurações IP (DORA); o ARP resolve um endereço IP da LAN para seu endereço MAC na camada de enlace."
+  - id: "net-ospf-bgp"
+    question: "Qual par compara corretamente OSPF e BGP?"
+    options:
+      - "OSPF é um protocolo de roteamento externo (EGP) e BGP é interno (IGP)"
+      - "OSPF é um protocolo link-state intra-AS (IGP), enquanto BGP é um protocolo path-vector inter-AS (EGP) usado entre operadoras na Internet"
+      - "Ambos operam na camada 2 usando endereços MAC"
+      - "BGP usa Dijkstra e OSPF usa TCP porta 179"
+    correctIndex: 1
+    explanation: "OSPF calcula rotas internas dentro de um AS (link-state/Dijkstra); BGP troca prefixos entre Sistemas Autônomos distintos sobre TCP 179."
+  - id: "net-sctp"
+    question: "Quais recursos diferenciam o SCTP do TCP tradicional?"
+    options:
+      - "O SCTP não possui controle de congestionamento nem confirmações"
+      - "O SCTP oferece multi-streaming (evitando head-of-line blocking entre fluxos) e multi-homing nativo para failover entre IPs"
+      - "O SCTP funciona apenas sobre Wi-Fi WEP"
+      - "O SCTP substitui o DNS"
+    correctIndex: 1
+    explanation: "O SCTP é orientado a mensagens e suporta múltiplos fluxos independentes na mesma associação (multi-streaming) além de múltiplos IPs para redundância (multi-homing)."
+  - id: "net-icmp"
+    question: "Quais ferramentas clássicas dependem diretamente do protocolo ICMP?"
+    options:
+      - "SSH e SFTP"
+      - "ping (Echo Request/Reply) e traceroute (Time Exceeded)"
+      - "SMTP e IMAP"
+      - "DKIM e DMARC"
+    correctIndex: 1
+    explanation: "O ping usa ICMP Echo Request/Reply e o traceroute explora respostas ICMP Time Exceeded geradas quando o TTL expira em cada roteador."
+interviewQuestions:
+  - prompt: "Descreva o passo a passo desde o momento em que um notebook entra no Wi-Fi até abrir o primeiro pacote para um servidor externo."
+    strongAnswerHint: "1) DHCP (DORA) obtém IP, máscara, gateway e DNS; 2) ARP descobre o MAC do gateway; 3) DNS resolve o domínio para IP; 4) TCP faz 3-way handshake com o servidor via roteamento IP/OSPF/BGP."
+  - prompt: "Por que o SCTP evita o Head-of-Line Blocking que ocorre no TCP quando multiplexamos fluxos?"
+    strongAnswerHint: "No TCP há um único stream de bytes ordenado; a perda de 1 pacote trava toda a fila. O SCTP separa a associação em múltiplos streams independentes, então a perda em um stream não bloqueia a entrega nos demais."
+furtherReading:
+  - title: "RFC 9293 — Transmission Control Protocol (TCP)"
+    url: "https://datatracker.ietf.org/doc/html/rfc9293"
+    note: "Especificação consolidada do TCP (3-way handshake, janela, congestionamento)."
+  - title: "RFC 9260 — Stream Control Transmission Protocol (SCTP)"
+    url: "https://datatracker.ietf.org/doc/html/rfc9260"
+    note: "Especificação atualizada do SCTP com multi-streaming e multi-homing."
+---

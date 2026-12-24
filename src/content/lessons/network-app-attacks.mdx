@@ -1,0 +1,101 @@
+---
+slug: "network-app-attacks"
+title: "Ataques a Redes e Aplicações"
+subtitle: "DoS/DDoS, botnets, Ping da Morte, UDP/MAC flood, IP/ARP spoofing, DNS poisoning, buffer overflow, SQLi, XSS, phishing e zero-day."
+moduleId: "security"
+tradeoffs:
+  - approach: "WAF na Borda vs Correção Segura no Código (SQLi / XSS)"
+    strengths: "WAF oferece proteção virtual imediata (virtual patching) para aplicações legadas enquanto o código não é corrigido."
+    weaknesses: "Regras de WAF podem ser contornadas com encoding criativo e não substituem consultas parametrizadas nem escape contextual."
+    bestFor: "Usar WAF como camada adicional de defesa, nunca como desculpa para concatenar SQL ou renderizar HTML sem sanitização."
+  - approach: "Rate Limiting por IP vs Scrubbing DDoS + Anycast"
+    strengths: "Rate limiting local é barato para abusos de poucos IPs; Anycast + scrubbing absorve centenas de Gbps de botnets antes do link da empresa saturar."
+    weaknesses: "Rate limiting no servidor de origem não resolve se o link de entrada já estiver entupido por UDP Flood."
+    bestFor: "Rate limit na aplicação para abuso L7 e CDN/Scrubbing upstream para DDoS volumétrico."
+  - approach: "Linguagens Memory-Safe vs Hardening de Binários (Buffer Overflow)"
+    strengths: "Linguagens como Java, Go e Rust eliminam classes inteiras de buffer overflow por verificação de limites/gestão de memória; ASLR/DEP mitigam exploração em C/C++."
+    weaknesses: "Hardening (ASLR/Canaries) dificulta o exploit mas não elimina o bug de memória subjacente."
+    bestFor: "Preferir linguagens memory-safe em novos serviços e compilar C/C++ com `-fstack-protector-strong`, ASLR e DEP."
+failureModes:
+  - name: "ARP Spoofing Transformando Switch em Ponto de Interceptação MitM"
+    symptom: "Atacante na mesma VLAN envia respostas ARP falsas; todo o tráfego da sub-rede passa pela máquina dele antes do roteador."
+    mitigation: "Ativar Dynamic ARP Inspection (DAI) com DHCP Snooping nos switches L2 e usar criptografia ponta a ponta (TLS/HTTPS)."
+  - name: "SQL Injection em Endpoint de Busca Extraindo Tabela de Usuários"
+    symptom: "Parâmetro concatenado em query SQL permite `UNION SELECT` expondo hashes de senha e tokens."
+    mitigation: "Usar exclusivamente Prepared Statements / ORM parametrizado e conta de banco com menor privilégio."
+  - name: "Roubo de Credencial por Phishing Superando MFA Baseado em SMS/TOTP"
+    symptom: "Usuário digita senha e código TOTP em proxy reverso de phishing (AiTM), que captura o cookie de sessão válido."
+    mitigation: "Adotar chaves FIDO2/WebAuthn (Passkeys), vinculadas criptograficamente ao domínio real."
+codeExample:
+  title: "Prevenção Prática de SQL Injection (PreparedStatement) e XSS (Escape + CSP) em Java"
+  language: "java"
+  summary: "Compara o padrão vulnerável por concatenação com o uso seguro de PreparedStatement e Content-Security-Policy."
+  code: |
+    // 1) SQL Injection — NUNCA concatenar entrada do usuário:
+    // String sql = "SELECT * FROM users WHERE email = '" + email + "'"; // VULNERÁVEL!
+
+    // Forma segura: PreparedStatement trata a entrada estritamente como dado
+    String sql = "SELECT id, name, role FROM users WHERE email = ?";
+    try (PreparedStatement ps = connection.prepareStatement(sql)) {
+      ps.setString(1, email);
+      try (ResultSet rs = ps.executeQuery()) {
+        // processar resultado com segurança
+      }
+    }
+
+    // 2) XSS — Escape contextual no template + HttpOnly + CSP restritiva
+    response.setHeader("Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'");
+    Cookie sessionCookie = new Cookie("SID", token);
+    sessionCookie.setHttpOnly(true);
+    sessionCookie.setSecure(true);
+quiz:
+  - id: "atk-l2-lan"
+    question: "Qual ataque na camada de enlace (L2) envia milhares de endereços MAC falsos para lotar a tabela CAM de um switch e fazê-lo replicar tráfego para todas as portas?"
+    options:
+      - "SQL Injection"
+      - "MAC Flooding"
+      - "DNS Poisoning"
+      - "Ping da Morte"
+    correctIndex: 1
+    explanation: "O MAC Flooding esgota a tabela CAM do switch, fazendo com que ele passe a inundar (flood) quadros para todas as portas como um hub."
+  - id: "atk-arp-spoof"
+    question: "Qual é o objetivo do ataque de ARP Spoofing em uma rede local?"
+    options:
+      - "Associar o endereço MAC do atacante ao IP de outro host (geralmente o gateway) para interceptar ou alterar pacotes (MitM)"
+      - "Corromper a stack de memória de um servidor C++"
+      - "Saturar portas UDP aleatórias pela Internet"
+      - "Injetar tags <script> no navegador"
+    correctIndex: 0
+    explanation: "O ARP Spoofing envia respostas ARP falsas na LAN para envenenar o cache ARP das vítimas e redirecionar o tráfego pelo atacante."
+  - id: "atk-sqli-xss"
+    question: "Qual par ataque → mitigação estrutural está corretamente associado?"
+    options:
+      - "SQL Injection → Prepared Statements (queries parametrizadas)"
+      - "XSS → Desabilitar HTTPS"
+      - "Buffer Overflow → Aumentar o TTL do DNS"
+      - "DDoS → Usar cookies HttpOnly"
+    correctIndex: 0
+    explanation: "Queries parametrizadas (Prepared Statements) separam código SQL de dados do usuário, neutralizando SQL Injection."
+  - id: "atk-botnet-zeroday"
+    question: "Como se relacionam Botnets e DDoS, e o que define um exploit Zero-Day?"
+    options:
+      - "Botnet é um conjunto de dispositivos comprometidos usados para amplificar DDoS; Zero-Day explora uma vulnerabilidade ainda desconhecida ou sem correção oficial"
+      - "Botnet é um firewall L7; Zero-Day é um ataque de Ping da Morte"
+      - "Botnet atua apenas em Wi-Fi WEP; Zero-Day é sinônimo de phishing"
+      - "Ambos ocorrem exclusivamente por ARP Spoofing"
+    correctIndex: 0
+    explanation: "Botnets reúnem hosts zumbis controlados remotamente para gerar tráfego massivo de DDoS; Zero-Day explora falhas antes da existência ou aplicação de patch."
+interviewQuestions:
+  - prompt: "Diferencie IP Spoofing, ARP Spoofing e DNS Poisoning quanto à camada e ao mecanismo."
+    strongAnswerHint: "ARP Spoofing atua em L2 na LAN associando IP a MAC falso; IP Spoofing atua em L3 falsificando o IP de origem do pacote; DNS Poisoning atua na resolução de nomes (L7/UDP 53) inserindo registros falsos no cache."
+  - prompt: "Como explicar a diferença entre SQL Injection e XSS para um desenvolvedor júnior?"
+    strongAnswerHint: "SQLi ataca o servidor/banco manipulando consultas SQL por falta de parametrização; XSS ataca o navegador do usuário executando scripts maliciosos por falta de escape/sanitização."
+furtherReading:
+  - title: "OWASP Top 10 Web Application Security Risks"
+    url: "https://owasp.org/www-project-top-ten/"
+    note: "Catálogo referência de vulnerabilidades de aplicação incluindo Injection (SQLi) e XSS."
+  - title: "OWASP Cheat Sheet Series — SQL Injection & XSS Prevention"
+    url: "https://cheatsheetseries.owasp.org/"
+    note: "Guias práticos de prevenção segura no código."
+---

@@ -60,6 +60,12 @@ export const PT_BR_MODULES: Record<string, ModuleTranslation> = {
     shortTitle: 'Estudos de Caso',
     description:
       'Arquiteturas completas de entrevista: encurtador de URL, chat, news feed, pagamentos instantâneos (Pix) e agendamento médico.'
+  },
+  networking: {
+    title: 'Redes & Protocolos',
+    shortTitle: 'Redes',
+    description:
+      'Modelos OSI e TCP/IP, arquiteturas cliente-servidor e P2P, protocolos de transporte, roteamento e aplicação.'
   }
 };
 
@@ -460,6 +466,42 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
       'Verificar webhooks recebidos com HMAC em tempo constante'
     ]
   },
+  'network-defense-soc': {
+    title: 'Mecanismos e Soluções de Defesa (SOC)',
+    subtitle:
+      'Firewall, IDS e IPS, antivírus, EDR, XDR, SIEM, SOAR, NAT, proxy e VPN em defesa em profundidade.',
+    objectives: [
+      'Diferenciar perímetro e rede (Firewall, IDS/IPS, NAT, Proxy, VPN) de proteção de endpoint (AV, EDR, XDR)',
+      'Correlacionar eventos e automatizar resposta a incidentes com SIEM e SOAR'
+    ]
+  },
+  'network-email-security-protocols': {
+    title: 'Protocolos de Segurança em Redes e E-mail',
+    subtitle:
+      'IPsec (AH, ESP, IKE), DNSSEC para integridade de zonas e tríade anti-spoofing SPF, DKIM e DMARC.',
+    objectives: [
+      'Comparar modos Transporte e Túnel no IPsec e validar cadeias de confiança no DNSSEC',
+      'Combinar SPF, DKIM e DMARC para bloquear phishing e spoofing de domínio'
+    ]
+  },
+  'wireless-security': {
+    title: 'Segurança de Redes Sem Fio (Wi-Fi & 802.1X)',
+    subtitle:
+      'Evolução WEP, WPA, WPA2 e WPA3 (SAE), controle de acesso 802.1X/EAP e autenticação baseada em contexto.',
+    objectives: [
+      'Entender por que WEP e WPA/TKIP falharam e como WPA2-AES e WPA3-SAE protegem o enlace',
+      'Arquitetar autenticação corporativa com 802.1X, EAP/RADIUS e sinais de contexto'
+    ]
+  },
+  'network-app-attacks': {
+    title: 'Ataques a Redes e Aplicações',
+    subtitle:
+      'DoS/DDoS, botnets, Ping da Morte, UDP/MAC flood, IP/ARP spoofing, DNS poisoning, buffer overflow, SQLi, XSS, phishing e zero-day.',
+    objectives: [
+      'Classificar ataques por camada: volumétricos/L2-L4 (DDoS, spoofing, flooding) vs aplicação/memória (SQLi, XSS, buffer overflow)',
+      'Mapear controles de mitigação para phishing, DNS poisoning e exploits zero-day'
+    ]
+  },
 
   // 09. DevOps, DevSecOps & MLOps
   'devops-cicd': {
@@ -543,6 +585,35 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     objectives: [
       'Garantir zero agendamento duplo com exclusion constraints e reservas de slot',
       'Orquestrar lembretes, cancelamentos e trilhas de auditoria'
+    ]
+  },
+
+  // 11. Redes & Protocolos
+  'osi-tcpip-architectures': {
+    title: 'Arquiteturas e Modelos de Referência',
+    subtitle:
+      'Modelo OSI (7 camadas), arquitetura TCP/IP, encapsulamento de PDUs, modelo cliente-servidor e redes peer-to-peer (P2P).',
+    objectives: [
+      'Mapear as 7 camadas do modelo OSI para as 4 camadas da arquitetura TCP/IP e seus PDUs',
+      'Contrastar arquiteturas cliente-servidor centralizadas com redes P2P puras e híbridas'
+    ]
+  },
+  'core-ip-transport-routing': {
+    title: 'Protocolos de Rede, Roteamento e Transporte',
+    subtitle:
+      'IP, ARP, ICMP, DHCP, roteamento OSPF e BGP, e protocolos de transporte TCP, UDP e SCTP.',
+    objectives: [
+      'Tracejar resolução de endereços e controle (ARP, DHCP, ICMP, IP) junto ao roteamento OSPF e BGP',
+      'Escolher entre TCP, UDP e SCTP considerando confiabilidade, ordenação e multi-homing'
+    ]
+  },
+  'application-transfer-protocols': {
+    title: 'Protocolos de Aplicação, Transferência e E-mail',
+    subtitle:
+      'DNS, HTTP/HTTPS, SSL vs TLS, SSH, FTP vs SFTP e a pilha de correio eletrônico SMTP, IMAP e POP3.',
+    objectives: [
+      'Diferenciar transferência segura (HTTPS/TLS, SSH, SFTP) de protocolos legados em texto claro (HTTP, FTP)',
+      'Explicar o fluxo completo de envio e leitura de e-mails com SMTP, IMAP e POP3'
     ]
   }
 };

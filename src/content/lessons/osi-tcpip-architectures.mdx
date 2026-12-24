@@ -1,0 +1,83 @@
+---
+slug: "osi-tcpip-architectures"
+title: "Arquiteturas e Modelos de Referência"
+subtitle: "Modelo OSI (7 camadas), arquitetura TCP/IP, encapsulamento de PDUs, modelo cliente-servidor e redes peer-to-peer (P2P)."
+moduleId: "networking"
+tradeoffs:
+  - approach: "Modelo OSI (7 Camadas) vs Arquitetura TCP/IP (4 Camadas)"
+    strengths: "O OSI oferece granularidade didática separando Sessão e Apresentação; o TCP/IP reflete diretamente os protocolos reais da Internet."
+    weaknesses: "O OSI nunca foi implementado literalmente na Internet; o TCP/IP agrupa muitas responsabilidades na camada de Aplicação."
+    bestFor: "Usar o OSI para diagnóstico e comunicação técnica ('problema L2 vs L3 vs L7') e TCP/IP para implementação."
+  - approach: "Arquitetura Cliente-Servidor vs Redes Peer-to-Peer (P2P)"
+    strengths: "Cliente-servidor facilita consistência, segurança e governança; P2P escala banda e armazenamento organicamente conforme novos nós entram."
+    weaknesses: "Cliente-servidor cria ponto central de custo e possível SPOF; P2P sofre com NAT traversal, consistência distribuída e confiança entre pares."
+    bestFor: "Cliente-servidor para bancos, APIs, SaaS e sistemas transacionais; P2P para distribuição massiva de arquivos (BitTorrent), WebRTC e DHTs."
+  - approach: "P2P Puro (DHT) vs P2P Híbrido (Tracker / Supernós)"
+    strengths: "P2P puro não possui nenhum servidor central derrubável; P2P híbrido oferece descoberta instantânea e menor latência inicial."
+    weaknesses: "P2P puro tem descoberta O(log N) mais lenta; P2P híbrido depende da disponibilidade do tracker para novos pareamentos."
+    bestFor: "P2P híbrido quando há coordenação/matchmaking (WebRTC, jogos) e P2P puro para máxima resistência a falhas."
+failureModes:
+  - name: "Fragmentação IP por Estouro de MTU no Encapsulamento"
+    symptom: "Cada camada ou túnel (IPsec/VXLAN) adiciona cabeçalhos; pacotes acima de 1500 bytes são fragmentados ou descartados silenciosamente quando DF=1 e ICMP está bloqueado."
+    mitigation: "Ajustar MSS clamping na borda e não bloquear pacotes ICMP Fragmentation Needed (necessários para Path MTU Discovery)."
+  - name: "Ponto Único de Falha (SPOF) em Topologia Cliente-Servidor Ingênua"
+    symptom: "Um único servidor de aplicação ou banco cai por manutenção ou pico e derruba todos os clientes simultaneamente."
+    mitigation: "Adicionar balanceadores redundantes, múltiplas réplicas stateless e failover automático de banco."
+  - name: "Falha de Conexão Direta P2P Atrás de NAT Simétrico"
+    symptom: "Dois peers atrás de roteadores domésticos/corporativos não conseguem abrir conexão direta entre si."
+    mitigation: "Utilizar servidores STUN para descoberta de IP/porta pública e fallback via TURN relay quando necessário."
+codeExample:
+  title: "Mapeamento OSI ↔ TCP/IP & Encapsulamento de PDUs (Referência Rápida)"
+  language: "text"
+  summary: "Tabela de equivalência entre as 7 camadas do modelo OSI, as 4 camadas da arquitetura TCP/IP, PDUs e protocolos."
+  code: |
+    Camada OSI          | Camada TCP/IP   | PDU       | Exemplos de Protocolos / Equipamentos
+    --------------------+-----------------+-----------+--------------------------------------
+    7. Aplicação        |                 | Dados     | HTTP, DNS, SMTP, SSH, FTP
+    6. Apresentação     | Aplicação       | Dados     | TLS/SSL, JPEG, UTF-8, JSON
+    5. Sessão           |                 | Dados     | NetBIOS, RPC, controle de diálogo
+    4. Transporte       | Transporte      | Segmento  | TCP, UDP, SCTP (portas)
+    3. Rede             | Internet        | Pacote    | IP (v4/v6), ICMP, OSPF, BGP (roteador)
+    2. Enlace           | Acesso à Rede   | Quadro    | Ethernet, Wi-Fi 802.11, ARP (switch)
+    1. Física           | Acesso à Rede   | Bits      | Cabo UTP, fibra óptica, rádio RF
+quiz:
+  - id: "arch-osi-pdu"
+    question: "Qual é a sequência correta de PDUs (Unidades de Dados de Protocolo) durante o encapsulamento da camada de Aplicação até a Física?"
+    options:
+      - "Bits → Quadro → Pacote → Segmento → Dados"
+      - "Dados → Segmento → Pacote → Quadro → Bits"
+      - "Pacote → Segmento → Dados → Quadro → Bits"
+      - "Quadro → Pacote → Dados → Segmento → Bits"
+    correctIndex: 1
+    explanation: "Na descida da pilha: Dados (L7) recebem cabeçalho TCP/UDP virando Segmento (L4), recebem IP virando Pacote (L3), recebem MAC/FCS virando Quadro (L2) e viram Bits (L1)."
+  - id: "arch-osi-layers"
+    question: "Quais camadas do modelo OSI são consolidadas na única camada de Aplicação da arquitetura TCP/IP?"
+    options:
+      - "Física, Enlace e Rede"
+      - "Transporte, Rede e Enlace"
+      - "Sessão, Apresentação e Aplicação"
+      - "Enlace, Sessão e Transporte"
+    correctIndex: 2
+    explanation: "A arquitetura TCP/IP agrupa as camadas 5 (Sessão), 6 (Apresentação) e 7 (Aplicação) do modelo OSI em sua camada de Aplicação."
+  - id: "arch-p2p-vs-cs"
+    question: "Qual é uma vantagem típica de redes Peer-to-Peer (P2P) sobre a arquitetura Cliente-Servidor tradicional na distribuição de arquivos grandes?"
+    options:
+      - "Controle centralizado e rígido de todas as transações ACID"
+      - "A capacidade agregada de banda e armazenamento cresce conforme mais peers participam da rede"
+      - "Dispensa qualquer protocolo de transporte como TCP ou UDP"
+      - "Garante latência zero em qualquer enlace"
+    correctIndex: 1
+    explanation: "No P2P, cada participante que baixa também compartilha partes do arquivo com outros peers, evitando que um único servidor vire gargalo de banda."
+interviewQuestions:
+  - prompt: "Em qual camada do modelo OSI operam respectivamente: Switch L2, Roteador, ARP e Proxy Reverso HTTP?"
+    strongAnswerHint: "Switch L2 na camada 2 (Enlace/MAC); Roteador na camada 3 (Rede/IP); ARP faz a ponte entre L3 e L2 (comumente classificado em L2/Enlace); Proxy Reverso HTTP na camada 7 (Aplicação)."
+  - prompt: "Quando você escolheria uma arquitetura P2P híbrida em vez de P2P pura?"
+    strongAnswerHint: "Quando a descoberta de pares e sinalização precisam ser rápidas e confiáveis (ex.: WebRTC matchmaking ou jogos), mantendo a transferência pesada de mídia/dados diretamente entre os peers."
+furtherReading:
+  - title: "RFC 1122 — Requirements for Internet Hosts (TCP/IP Architecture)"
+    url: "https://datatracker.ietf.org/doc/html/rfc1122"
+    note: "Documento fundamental da IETF definindo a arquitetura em 4 camadas da pilha TCP/IP."
+  - title: "MDN — An Overview of HTTP & Networking Layers"
+    url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview"
+    note: "Explicação prática de cliente-servidor e camadas de rede na web."
+---

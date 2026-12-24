@@ -1,0 +1,108 @@
+---
+slug: "wireless-security"
+title: "Segurança de Redes Sem Fio (Wi-Fi & 802.1X)"
+subtitle: "Evolução WEP, WPA, WPA2 e WPA3 (SAE), controle de acesso 802.1X/EAP e autenticação baseada em contexto."
+moduleId: "security"
+tradeoffs:
+  - approach: "WPA2-PSK / WPA3-SAE (Pessoal) vs Enterprise (802.1X)"
+    strengths: "Modo pessoal (PSK/SAE) é simples de configurar sem servidor RADIUS; Enterprise dá credencial única por usuário/dispositivo e revogação imediata."
+    weaknesses: "No PSK, se um colaborador sai da empresa, é preciso trocar a senha de todos os dispositivos; WPA2-PSK ainda sofre ataque de dicionário offline."
+    bestFor: "WPA3-SAE para redes domésticas e pequenas; WPA2/WPA3-Enterprise (802.1X + EAP-TLS) para ambientes corporativos."
+  - approach: "EAP-TLS vs PEAP / EAP-TTLS"
+    strengths: "EAP-TLS autentica cliente e servidor com certificados X.509 sem trafegar senhas; PEAP/TTLS exigem certificado apenas no servidor RADIUS."
+    weaknesses: "EAP-TLS requer infraestrutura PKI/MDM para emitir e distribuir certificados nos dispositivos; PEAP com senha fraca pode ser atacado se o cliente não validar o certificado do RADIUS."
+    bestFor: "EAP-TLS para dispositivos gerenciados (MDM); PEAP/TTLS em transição ou BYOD com validação estrita do servidor."
+  - approach: "Autenticação Estática vs Baseada em Contexto"
+    strengths: "Autenticação contextual avalia postura do dispositivo, localização, horário e risco em tempo real, aplicando VLAN dinâmica ou quarentena."
+    weaknesses: "Exige integração entre AP/NAC, MDM e EDR; políticas rígidas mal calibradas podem bloquear usuários legítimos em viagem."
+    bestFor: "Ambientes Zero Trust com BYOD ou acesso a dados sensíveis."
+failureModes:
+  - name: "Cliente PEAP Sem Validação do Certificado do Servidor RADIUS (Evil Twin)"
+    symptom: "Atacante sobe um AP falso com mesmo SSID; o celular aceita o certificado falso do RADIUS por estar sem pinning de CA e envia o desafio MSCHAPv2."
+    mitigation: "Configurar perfil Wi-Fi via MDM fixando a CA raiz confiável e o FQDN do servidor RADIUS, ou migrar para EAP-TLS."
+  - name: "Ataque de Deautenticação em WPA2 Sem PMF"
+    symptom: "Atacante envia quadros de deauth forjados (sem proteção) para desconectar clientes e capturar o 4-way handshake visando crack offline ou Evil Twin."
+    mitigation: "Habilitar 802.11w (Protected Management Frames — PMF), que já é obrigatório no WPA3."
+  - name: "Senha Compartilhada (PSK) Nunca Rotacionada Após Desligamento"
+    symptom: "Ex-funcionário ou visitante continua acessando a rede interna porque o SSID corporativo usa WPA2-PSK único."
+    mitigation: "Adotar 802.1X com RADIUS ligado ao diretório/IdP para revogação individual automática."
+codeExample:
+  title: "FreeRADIUS + 802.1X (EAP-TLS) com Atribuição Dinâmica de VLAN por Contexto"
+  language: "ini"
+  summary: "Trecho conceitual de configuração RADIUS aplicando EAP-TLS e retornando VLAN corporativa ou de quarentena conforme postura do dispositivo."
+  code: |
+    # /etc/freeradius/mods-enabled/eap (trecho)
+    eap {
+      default_eap_type = tls
+      tls-config tls-common {
+        private_key_file = /etc/certs/radius.key
+        certificate_file = /etc/certs/radius.crt
+        ca_file          = /etc/certs/corp-ca.crt
+        require_client_cert = yes
+      }
+    }
+
+    # Política contextual (postura MDM -> VLAN dinâmica via RFC 3580)
+    if (&MDM-Device-Compliant == "true" && &Location-Allowed == "true") {
+      update reply {
+        Tunnel-Type := VLAN
+        Tunnel-Medium-Type := IEEE-802
+        Tunnel-Private-Group-Id := "100"   # VLAN Corporativa
+      }
+    } else {
+      update reply {
+        Tunnel-Type := VLAN
+        Tunnel-Medium-Type := IEEE-802
+        Tunnel-Private-Group-Id := "999"   # VLAN Quarentena / Remediação
+      }
+    }
+quiz:
+  - id: "wifi-wep-wpa3"
+    question: "Qual avanço fundamental o WPA3 trouxe sobre o WPA2-PSK para redes com senha compartilhada?"
+    options:
+      - "Voltou a usar RC4 com IV de 24 bits para compatibilidade"
+      - "Substituiu o PSK clássico pelo handshake SAE (Dragonfly), impedindo ataques de dicionário offline e garantindo Forward Secrecy"
+      - "Eliminou a necessidade de criptografia no enlace de rádio"
+      - "Substituiu o protocolo IP pelo protocolo ARP"
+    correctIndex: 1
+    explanation: "O WPA3-Personal usa SAE (Simultaneous Authentication of Equals), que resiste a ataques de dicionário offline sobre capturas passivas e oferece Forward Secrecy."
+  - id: "wifi-8021x-roles"
+    question: "Na arquitetura IEEE 802.1X, quais são os três componentes principais?"
+    options:
+      - "Browser, DNS e Firewall"
+      - "Suplicante (cliente), Autenticador (AP/Switch) e Servidor de Autenticação (RADIUS)"
+      - "Gateway, Proxy e NAT"
+      - "Roteador OSPF, BGP e DHCP"
+    correctIndex: 1
+    explanation: "No 802.1X, o Suplicante solicita acesso ao Autenticador (AP ou switch), que encaminha as mensagens EAP para validação no Servidor RADIUS."
+  - id: "wifi-eap-tls"
+    question: "Por que o método EAP-TLS é considerado o padrão ouro em redes Wi-Fi corporativas?"
+    options:
+      - "Porque transmite a senha em texto claro para facilitar o debug"
+      - "Porque realiza autenticação mútua baseada em certificados X.509 sem depender de senhas compartilhadas"
+      - "Porque dispensa o uso de 802.1X e RADIUS"
+      - "Porque funciona apenas com WEP"
+    correctIndex: 1
+    explanation: "O EAP-TLS utiliza certificados digitais tanto no servidor quanto no cliente (mTLS dentro do EAP), eliminando roubo de senha e ataques de dicionário."
+  - id: "wifi-context"
+    question: "O que caracteriza a autenticação baseada em contexto em redes sem fio?"
+    options:
+      - "Liberar acesso apenas pelo endereço MAC estático"
+      - "Avaliar atributos dinâmicos como conformidade do dispositivo (MDM/antivírus), localização, horário e risco antes de definir a VLAN/acesso"
+      - "Usar a mesma senha para todos os visitantes"
+      - "Desabilitar o PMF para acelerar o roaming"
+    correctIndex: 1
+    explanation: "A autenticação contextual combina identidade com postura e ambiente (dispositivo íntegro, horário, local) para autorizar ou isolar o acesso."
+interviewQuestions:
+  - prompt: "Explique a evolução de segurança entre WEP, WPA, WPA2 e WPA3."
+    strongAnswerHint: "WEP usava RC4 com IV de 24 bits quebrável em minutos; WPA usou TKIP ainda sobre RC4 como ponte; WPA2 adotou AES-CCMP forte, mas o modo PSK permitia dicionário offline; WPA3 trouxe SAE (Dragonfly), Forward Secrecy e PMF obrigatório."
+  - prompt: "Como o 802.1X impede que um dispositivo não autorizado trafegue na rede mesmo conectado ao switch ou AP?"
+    strongAnswerHint: "A porta do Autenticador mantém o estado controlado bloqueado para tráfego IP, permitindo apenas quadros EAPoL até que o RADIUS aprove a autenticação e libere a porta (ou atribua uma VLAN)."
+furtherReading:
+  - title: "Wi-Fi Alliance — WPA3 Security"
+    url: "https://www.wi-fi.org/discover-wi-fi/security"
+    note: "Visão oficial dos recursos de WPA3-Personal (SAE), WPA3-Enterprise e PMF."
+  - title: "RFC 3748 — Extensible Authentication Protocol (EAP)"
+    url: "https://datatracker.ietf.org/doc/html/rfc3748"
+    note: "Especificação base do framework EAP usado sobre 802.1X."
+---

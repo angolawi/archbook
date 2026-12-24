@@ -40,6 +40,13 @@ import { OAUTH2_OIDC_DIAGRAM } from '@/data/diagrams/oauth2-oidc';
 import { JWT_SECURITY_DIAGRAM } from '@/data/diagrams/jwt-security';
 import { TLS_MTLS_DIAGRAM } from '@/data/diagrams/tls-mtls';
 import { API_SECURITY_DIAGRAM } from '@/data/diagrams/api-security';
+import { NETWORK_DEFENSE_SOC_DIAGRAM } from '@/data/diagrams/network-defense-soc';
+import { NETWORK_EMAIL_SECURITY_PROTOCOLS_DIAGRAM } from '@/data/diagrams/network-email-security-protocols';
+import { WIRELESS_SECURITY_DIAGRAM } from '@/data/diagrams/wireless-security';
+import { NETWORK_APP_ATTACKS_DIAGRAM } from '@/data/diagrams/network-app-attacks';
+import { OSI_TCPIP_ARCHITECTURES_DIAGRAM } from '@/data/diagrams/osi-tcpip-architectures';
+import { CORE_IP_TRANSPORT_ROUTING_DIAGRAM } from '@/data/diagrams/core-ip-transport-routing';
+import { APPLICATION_TRANSFER_PROTOCOLS_DIAGRAM } from '@/data/diagrams/application-transfer-protocols';
 import { DEVOPS_CICD_DIAGRAM } from '@/data/diagrams/devops-cicd';
 import { CONTAINERS_KUBERNETES_DIAGRAM } from '@/data/diagrams/containers-kubernetes';
 import { DEVSECOPS_SUPPLY_CHAIN_DIAGRAM } from '@/data/diagrams/devsecops-supply-chain';
@@ -92,6 +99,13 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'jwt-security': JWT_SECURITY_DIAGRAM,
   'tls-mtls': TLS_MTLS_DIAGRAM,
   'api-security': API_SECURITY_DIAGRAM,
+  'network-defense-soc': NETWORK_DEFENSE_SOC_DIAGRAM,
+  'network-email-security-protocols': NETWORK_EMAIL_SECURITY_PROTOCOLS_DIAGRAM,
+  'wireless-security': WIRELESS_SECURITY_DIAGRAM,
+  'network-app-attacks': NETWORK_APP_ATTACKS_DIAGRAM,
+  'osi-tcpip-architectures': OSI_TCPIP_ARCHITECTURES_DIAGRAM,
+  'core-ip-transport-routing': CORE_IP_TRANSPORT_ROUTING_DIAGRAM,
+  'application-transfer-protocols': APPLICATION_TRANSFER_PROTOCOLS_DIAGRAM,
   'devops-cicd': DEVOPS_CICD_DIAGRAM,
   'containers-kubernetes': CONTAINERS_KUBERNETES_DIAGRAM,
   'devsecops-supply-chain': DEVSECOPS_SUPPLY_CHAIN_DIAGRAM,

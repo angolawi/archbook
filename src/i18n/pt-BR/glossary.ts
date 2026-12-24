@@ -476,5 +476,83 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
       'Mudanças na distribuição das features de entrada P(X) (data drift) versus alterações na relação real entre entrada e alvo P(y|X) (concept drift).',
     details:
       'Data drift pode ser detectado imediatamente nas entradas de inferência (via PSI ou KL-divergence) antes da chegada dos rótulos. Concept drift degrada a acurácia mesmo com entradas familiares e exige feedback de verdade-terrestre para acionar retreino.'
+  },
+  'ids-vs-ips': {
+    term: 'IDS vs IPS',
+    summary: 'Detecção passiva de intrusões (IDS) em cópia de tráfego versus bloqueio ativo inline em tempo real (IPS).',
+    details:
+      'O IDS opera fora da linha principal (SPAN/TAP) gerando alertas sem introduzir latência ou risco de bloqueio falso. O IPS fica inline no caminho do pacote, descartando conexões maliciosas imediatamente mediante assinaturas e anomalias.'
+  },
+  'edr-vs-xdr': {
+    term: 'EDR vs XDR',
+    summary: 'Telemetria e resposta comportamental em endpoints (EDR) versus correlação estendida entre endpoint, rede, nuvem e e-mail (XDR).',
+    details:
+      'Enquanto o antivírus tradicional depende de assinaturas de arquivos, o EDR monitora processos, árvore de execução e memória para isolar hosts comprometidos. O XDR unifica sinais de EDR, firewall, identidade e SaaS em uma única linha do tempo de ataque.'
+  },
+  'siem-vs-soar': {
+    term: 'SIEM vs SOAR',
+    summary: 'Centralização e correlação de logs/alertas (SIEM) combinada com orquestração automatizada de playbooks de resposta (SOAR).',
+    details:
+      'O SIEM ingere eventos de toda a infraestrutura e aplica regras de detecção para gerar incidentes priorizados. O SOAR executa playbooks automáticos (enriquecer IP, revogar sessão, bloquear regra no firewall) reduzindo o MTTR do SOC.'
+  },
+  'ipsec-ah-esp': {
+    term: 'IPsec (AH & ESP)',
+    summary: 'Suíte de segurança na camada de rede (L3) que autentica e criptografa pacotes IP em modo Transporte ou Túnel.',
+    details:
+      'O cabeçalho AH garante integridade e autenticação sem criptografia; o ESP oferece confidencialidade, integridade e proteção contra replay. O modo Túnel encapsula o pacote IP inteiro entre gateways VPN site-to-site.'
+  },
+  'spf-dkim-dmarc': {
+    term: 'SPF, DKIM & DMARC',
+    summary: 'Tríade de autenticação de e-mail via DNS que valida IPs autorizados (SPF), assinatura criptográfica (DKIM) e política de alinhamento (DMARC).',
+    details:
+      'O SPF lista servidores autorizados a enviar pelo domínio no registro TXT; o DKIM assina cabeçalhos e corpo com chave privada; o DMARC exige alinhamento do domínio From e instrui o receptor a monitorar, colocar em quarentena ou rejeitar.'
+  },
+  dnssec: {
+    term: 'DNSSEC',
+    summary: 'Extensões de segurança do DNS que assinam registros de zona criptograficamente para impedir falsificação e cache poisoning.',
+    details:
+      'Registros RRSIG são verificados por chaves públicas DNSKEY e encadeados até a zona raiz por registros DS. O DNSSEC garante autenticidade e integridade da resposta, embora não criptografe a consulta (papel do DoH/DoT).'
+  },
+  '802-1x-eap': {
+    term: '802.1X & EAP',
+    summary: 'Controle de acesso à rede baseado em porta (802.1X) usando o framework EAP para autenticar dispositivos antes de liberar tráfego IP.',
+    details:
+      'Envolve Suplicante (cliente), Autenticador (AP/switch) e Servidor de Autenticação (RADIUS). Métodos como EAP-TLS usam certificados mútuos, eliminando senhas compartilhadas vulneráveis a ataques offline.'
+  },
+  'wpa3-sae': {
+    term: 'WPA3 (SAE / Dragonfly)',
+    summary: 'Padrão moderno de segurança Wi-Fi que substitui o PSK de 4 vias do WPA2 por Simultaneous Authentication of Equals (SAE).',
+    details:
+      'O handshake Dragonfly impede ataques de dicionário offline a partir de capturas passivas e garante Forward Secrecy por sessão, além de tornar obrigatório o Protected Management Frames (PMF).'
+  },
+  'arp-dns-spoofing': {
+    term: 'ARP Spoofing & DNS Poisoning',
+    summary: 'Ataques de falsificação que redirecionam tráfego na LAN (ARP) ou na resolução de nomes (DNS) para interceptação MitM.',
+    details:
+      'No ARP spoofing, respostas gratuitas associam o IP do gateway ao MAC do atacante na rede local. No DNS poisoning, registros forjados contaminam o cache do resolvedor; mitigações incluem DAI, portas confiáveis e DNSSEC.'
+  },
+  'osi-vs-tcpip': {
+    term: 'Modelo OSI vs Arquitetura TCP/IP',
+    summary: 'Modelo conceitual de 7 camadas (OSI) comparado à pilha prática de 4 camadas da Internet (TCP/IP).',
+    details:
+      'O OSI separa Sessão, Apresentação e Aplicação, úteis para diagnóstico didático de protocolos e equipamentos (L2 switch, L3 roteador, L7 proxy). A arquitetura TCP/IP consolida essas camadas superiores em Aplicação e foca na interoperabilidade fim a fim.'
+  },
+  'ospf-vs-bgp': {
+    term: 'OSPF vs BGP',
+    summary: 'Protocolo de roteamento interno link-state (OSPF) versus protocolo de roteamento externo path-vector entre Sistemas Autônomos (BGP).',
+    details:
+      'O OSPF calcula caminhos mais curtos (Dijkstra) dentro de um mesmo AS com convergência rápida baseada em custo de enlace. O BGP troca prefixos entre operadoras e provedores na Internet guiado por políticas de AS-PATH.'
+  },
+  'sctp-protocol': {
+    term: 'SCTP (Stream Control Transmission Protocol)',
+    summary: 'Protocolo de transporte orientado a mensagens que combina confiabilidade do TCP com multi-streaming e multi-homing nativos.',
+    details:
+      'Diferente do TCP, evita head-of-line blocking entre fluxos independentes dentro da mesma associação e permite failover automático entre múltiplos endereços IP do mesmo host, sendo comum em sinalização de telecom.'
+  },
+  'smtp-imap-pop3': {
+    term: 'SMTP, IMAP & POP3',
+    summary: 'Protocolos clássicos de correio eletrônico: envio/encaminhamento (SMTP) e acesso à caixa postal com sincronização (IMAP) ou download local (POP3).',
+    details:
+      'O SMTP opera no transporte de mensagens entre clientes e servidores MTA (portas 25/465/587). O IMAP mantém pastas e status sincronizados no servidor para múltiplos dispositivos, enquanto o POP3 baixa e tradicionalmente remove mensagens.'
   }
 };

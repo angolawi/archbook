@@ -104,6 +104,14 @@ export const MODULES: ModuleMeta[] = [
     shortTitle: 'Case Studies',
     color: '#637187',
     description: 'End-to-end interview architectures: URL shortener, chat, news feed, instant payments, and medical scheduling.'
+  },
+  {
+    id: 'networking',
+    number: '11',
+    title: 'Redes & Protocolos',
+    shortTitle: 'Redes',
+    color: '#0d9488',
+    description: 'Modelos OSI e TCP/IP, arquiteturas cliente-servidor e P2P, protocolos de transporte, roteamento e aplicação.'
   }
 ];
 
@@ -698,6 +706,70 @@ export const LESSONS: LessonMeta[] = [
     objectives: ['Enforce object-level authorization inside domain services', 'Verify inbound webhooks with constant-time HMAC'],
     tags: ['api-security', 'owasp', 'hmac']
   },
+  {
+    slug: 'network-defense-soc',
+    moduleId: 'security',
+    order: 5,
+    title: 'Mecanismos e Soluções de Defesa (SOC)',
+    subtitle: 'Firewall, IDS e IPS, antivírus, EDR, XDR, SIEM, SOAR, NAT, proxy e VPN em defesa em profundidade.',
+    duration: '14 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: [
+      'Diferenciar perímetro e rede (Firewall, IDS/IPS, NAT, Proxy, VPN) de proteção de endpoint (AV, EDR, XDR)',
+      'Correlacionar eventos e automatizar resposta a incidentes com SIEM e SOAR'
+    ],
+    tags: ['firewall', 'ids-ips', 'edr', 'xdr', 'siem', 'soar', 'nat', 'proxy', 'vpn']
+  },
+  {
+    slug: 'network-email-security-protocols',
+    moduleId: 'security',
+    order: 6,
+    title: 'Protocolos de Segurança em Redes e E-mail',
+    subtitle: 'IPsec (AH, ESP, IKE), DNSSEC para integridade de zonas e tríade anti-spoofing SPF, DKIM e DMARC.',
+    duration: '13 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: [
+      'Comparar modos Transporte e Túnel no IPsec e validar cadeias de confiança no DNSSEC',
+      'Combinar SPF, DKIM e DMARC para bloquear phishing e spoofing de domínio'
+    ],
+    tags: ['ipsec', 'dnssec', 'spf', 'dkim', 'dmarc']
+  },
+  {
+    slug: 'wireless-security',
+    moduleId: 'security',
+    order: 7,
+    title: 'Segurança de Redes Sem Fio (Wi-Fi & 802.1X)',
+    subtitle: 'Evolução WEP, WPA, WPA2 e WPA3 (SAE), controle de acesso 802.1X/EAP e autenticação baseada em contexto.',
+    duration: '13 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: [
+      'Entender por que WEP e WPA/TKIP falharam e como WPA2-AES e WPA3-SAE protegem o enlace',
+      'Arquitetar autenticação corporativa com 802.1X, EAP/RADIUS e sinais de contexto'
+    ],
+    tags: ['wifi', 'wpa3', 'wpa2', 'wep', '802.1x', 'eap', 'radius']
+  },
+  {
+    slug: 'network-app-attacks',
+    moduleId: 'security',
+    order: 8,
+    title: 'Ataques a Redes e Aplicações',
+    subtitle: 'DoS/DDoS, botnets, Ping da Morte, UDP/MAC flood, IP/ARP spoofing, DNS poisoning, buffer overflow, SQLi, XSS, phishing e zero-day.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 11,
+    status: 'published',
+    objectives: [
+      'Classificar ataques por camada: volumétricos/L2-L4 (DDoS, spoofing, flooding) vs aplicação/memória (SQLi, XSS, buffer overflow)',
+      'Mapear controles de mitigação para phishing, DNS poisoning e exploits zero-day'
+    ],
+    tags: ['ddos', 'botnet', 'spoofing', 'sqli', 'xss', 'buffer-overflow', 'phishing', 'zero-day']
+  },
 
   // 09. DevOps, DevSecOps & MLOps
   {
@@ -818,6 +890,56 @@ export const LESSONS: LessonMeta[] = [
     status: 'published',
     objectives: ['Enforce zero double-booking with exclusion constraints and slot reservations', 'Orchestrate reminders, cancellations, and audit trails'],
     tags: ['case-study', 'scheduling', 'postgres', 'locking']
+  },
+
+  // 11. Redes & Protocolos
+  {
+    slug: 'osi-tcpip-architectures',
+    moduleId: 'networking',
+    order: 1,
+    title: 'Arquiteturas e Modelos de Referência',
+    subtitle: 'Modelo OSI (7 camadas), arquitetura TCP/IP, encapsulamento de PDUs, modelo cliente-servidor e redes peer-to-peer (P2P).',
+    duration: '12 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: [
+      'Mapear as 7 camadas do modelo OSI para as 4 camadas da arquitetura TCP/IP e seus PDUs',
+      'Contrastar arquiteturas cliente-servidor centralizadas com redes P2P puras e híbridas'
+    ],
+    tags: ['osi', 'tcp-ip', 'client-server', 'p2p', 'encapsulation']
+  },
+  {
+    slug: 'core-ip-transport-routing',
+    moduleId: 'networking',
+    order: 2,
+    title: 'Protocolos de Rede, Roteamento e Transporte',
+    subtitle: 'IP, ARP, ICMP, DHCP, roteamento OSPF e BGP, e protocolos de transporte TCP, UDP e SCTP.',
+    duration: '15 min',
+    difficulty: 'Intermediate',
+    stepCount: 10,
+    status: 'published',
+    objectives: [
+      'Tracejar resolução de endereços e controle (ARP, DHCP, ICMP, IP) junto ao roteamento OSPF e BGP',
+      'Escolher entre TCP, UDP e SCTP considerando confiabilidade, ordenação e multi-homing'
+    ],
+    tags: ['ip', 'tcp', 'udp', 'sctp', 'arp', 'icmp', 'dhcp', 'ospf', 'bgp']
+  },
+  {
+    slug: 'application-transfer-protocols',
+    moduleId: 'networking',
+    order: 3,
+    title: 'Protocolos de Aplicação, Transferência e E-mail',
+    subtitle: 'DNS, HTTP/HTTPS, SSL vs TLS, SSH, FTP vs SFTP e a pilha de correio eletrônico SMTP, IMAP e POP3.',
+    duration: '14 min',
+    difficulty: 'Intermediate',
+    stepCount: 9,
+    status: 'published',
+    objectives: [
+      'Diferenciar transferência segura (HTTPS/TLS, SSH, SFTP) de protocolos legados em texto claro (HTTP, FTP)',
+      'Explicar o fluxo completo de envio e leitura de e-mails com SMTP, IMAP e POP3'
+    ],
+    tags: ['dns', 'http', 'https', 'ssl', 'tls', 'ssh', 'ftp', 'sftp', 'smtp', 'imap', 'pop3']
   }
 ];
 

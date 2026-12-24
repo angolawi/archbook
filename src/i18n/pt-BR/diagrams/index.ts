@@ -40,6 +40,13 @@ import { overlay as oauth2Oidc } from './oauth2-oidc';
 import { overlay as jwtSecurity } from './jwt-security';
 import { overlay as tlsMtls } from './tls-mtls';
 import { overlay as apiSecurity } from './api-security';
+import { overlay as networkDefenseSoc } from './network-defense-soc';
+import { overlay as networkEmailSecurityProtocols } from './network-email-security-protocols';
+import { overlay as wirelessSecurity } from './wireless-security';
+import { overlay as networkAppAttacks } from './network-app-attacks';
+import { overlay as osiTcpipArchitectures } from './osi-tcpip-architectures';
+import { overlay as coreIpTransportRouting } from './core-ip-transport-routing';
+import { overlay as applicationTransferProtocols } from './application-transfer-protocols';
 import { overlay as devopsCicd } from './devops-cicd';
 import { overlay as containersKubernetes } from './containers-kubernetes';
 import { overlay as devsecopsSupplyChain } from './devsecops-supply-chain';
@@ -92,6 +99,13 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'jwt-security': jwtSecurity,
   'tls-mtls': tlsMtls,
   'api-security': apiSecurity,
+  'network-defense-soc': networkDefenseSoc,
+  'network-email-security-protocols': networkEmailSecurityProtocols,
+  'wireless-security': wirelessSecurity,
+  'network-app-attacks': networkAppAttacks,
+  'osi-tcpip-architectures': osiTcpipArchitectures,
+  'core-ip-transport-routing': coreIpTransportRouting,
+  'application-transfer-protocols': applicationTransferProtocols,
   'devops-cicd': devopsCicd,
   'containers-kubernetes': containersKubernetes,
   'devsecops-supply-chain': devsecopsSupplyChain,

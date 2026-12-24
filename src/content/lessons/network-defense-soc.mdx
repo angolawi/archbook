@@ -1,0 +1,115 @@
+---
+slug: "network-defense-soc"
+title: "Mecanismos e Soluções de Defesa (SOC)"
+subtitle: "Firewall, IDS e IPS, antivírus, EDR, XDR, SIEM, SOAR, NAT, proxy e VPN em defesa em profundidade."
+moduleId: "security"
+tradeoffs:
+  - approach: "IDS (Fora de Banda) vs IPS (Inline)"
+    strengths: "O IDS analisa cópia de tráfego (SPAN/TAP) sem adicionar latência nem risco de derrubar tráfego legítimo; o IPS bloqueia ataques em tempo real."
+    weaknesses: "O IDS apenas alerta após o pacote passar; um IPS mal calibrado pode gerar falsos positivos e causar indisponibilidade."
+    bestFor: "IDS em redes sensíveis a latência ou fase de tuning; IPS na borda contra assinaturas de alta confiança."
+  - approach: "Antivírus Tradicional vs EDR vs XDR"
+    strengths: "AV por assinatura consome poucos recursos para malware conhecido; EDR traz visibilidade comportamental de processos e isolamento; XDR correlaciona endpoint, rede, nuvem e e-mail."
+    weaknesses: "AV falha contra ataques fileless/zero-day; EDR isolado não enxerga identidade ou e-mail; XDR exige maior integração de ecossistema."
+    bestFor: "EDR em toda frota corporativa e XDR quando há múltiplos vetores (SaaS, nuvem, identidade e endpoints)."
+  - approach: "SIEM vs SOAR"
+    strengths: "SIEM centraliza logs para auditoria e correlação; SOAR automatiza enriquecimento e contenção via playbooks, reduzindo drasticamente o MTTR."
+    weaknesses: "SIEM sem triagem gera fadiga de alertas; playbooks SOAR sem guardrails podem isolar servidores críticos por engano."
+    bestFor: "SIEM como base de visibilidade e conformidade, acoplado a playbooks SOAR com aprovação humana para ações destrutivas."
+  - approach: "VPN Corporativa vs Proxy / Zero Trust"
+    strengths: "VPN cria túnel cifrado L3 confiável para redes internas; Proxy L7 aplica cache, filtro de URL e autenticação granular por aplicação."
+    weaknesses: "VPN tradicional dá acesso amplo à sub-rede após autenticar (risco de movimento lateral); proxy só media protocolos suportados (HTTP/SOCKS)."
+    bestFor: "VPN site-to-site entre datacenters e acesso remoto segmentado; proxy reverso/ZTNA para publicar aplicações web/API."
+failureModes:
+  - name: "Falso Positivo em IPS Bloqueando Tráfego Crítico de Produção"
+    symptom: "Após atualização automática de assinaturas, o IPS classifica payloads JSON legítimos como SQL Injection e derruba o checkout."
+    mitigation: "Promover novas assinaturas em modo IDS (detecção apenas) por 24–48h antes de ativar bloqueio inline e manter bypass emergencial auditado."
+  - name: "SIEM Cego por Falha Silenciosa de Coleta de Logs"
+    symptom: "Um agente de log trava ou o disco de syslog enche; o SOC acha que tudo está calmo enquanto um incidente ocorre sem registro."
+    mitigation: "Monitorar heartbeat de ingestão por fonte de log no SIEM e disparar alerta automático se o volume cair abruptamente."
+  - name: "Dependência Exclusiva de Antivírus em Ataques Fileless"
+    symptom: "Atacante executa PowerShell codificado em memória sem gravar binário em disco; o AV não dispara enquanto credenciais são extraídas."
+    mitigation: "Substituir ou complementar AV legado por EDR com monitoramento de linha de comando, AMSI e memória."
+codeExample:
+  title: "Playbook SOAR (YAML) & Regra de Correlação SIEM — Contenção Automatizada"
+  language: "yaml"
+  summary: "Exemplo declarativo de regra SIEM correlacionando força bruta + execução suspeita no EDR, acionando playbook SOAR com isolamento do host e bloqueio no firewall."
+  code: |
+    # 1) Regra de Correlação SIEM (ex.: Sigma-style)
+    title: Movimento Lateral Pós-Brute-Force
+    detection:
+      auth_failures:
+        event_type: "idp_login_failed"
+        count_gte: 10
+        timeframe: "5m"
+      suspicious_exec:
+        event_type: "edr_process_create"
+        parent_image: "*powershell.exe"
+        command_line_contains: "-EncodedCommand"
+      condition: "auth_failures followed_by suspicious_exec on same host within 15m"
+    severity: high
+
+    # 2) Playbook SOAR
+    playbook: contain_compromised_endpoint
+    steps:
+      - action: threat_intel_enrich
+        input: "{{ incident.src_ip }}"
+      - action: edr_isolate_host
+        target: "{{ incident.hostname }}"
+      - action: idp_revoke_sessions
+        user: "{{ incident.username }}"
+      - action: firewall_block_ip
+        ip: "{{ incident.src_ip }}"
+        ttl: "24h"
+      - action: notify_soc
+        channel: "#soc-incidents"
+quiz:
+  - id: "soc-ids-ips"
+    question: "Qual é a principal diferença operacional entre um IDS e um IPS?"
+    options:
+      - "O IDS opera apenas na camada 7 e o IPS apenas na camada 2"
+      - "O IDS analisa uma cópia do tráfego de forma passiva gerando alertas, enquanto o IPS atua inline podendo bloquear pacotes em tempo real"
+      - "O IDS substitui o firewall e o IPS substitui o antivírus"
+      - "O IPS não utiliza assinaturas nem análise de anomalias"
+    correctIndex: 1
+    explanation: "O IDS fica fora da linha principal (via SPAN/TAP) e apenas detecta/alerta; o IPS fica inline no caminho do tráfego e descarta pacotes maliciosos em tempo real."
+  - id: "soc-siem-soar"
+    question: "Em um SOC moderno, qual papel o SOAR desempenha em complemento ao SIEM?"
+    options:
+      - "Substitui o servidor DNS para evitar cache poisoning"
+      - "Executa playbooks automatizados de enriquecimento e resposta a incidentes reduzindo o MTTR"
+      - "Realiza tradução de endereços privados para públicos (NAT)"
+      - "Criptografa quadros Wi-Fi no padrão WPA3"
+    correctIndex: 1
+    explanation: "O SIEM coleta e correlaciona logs para gerar alertas; o SOAR orquestra e automatiza a resposta (enriquecer IoCs, isolar host no EDR, bloquear IP)."
+  - id: "soc-edr-xdr"
+    question: "Por que o XDR amplia a capacidade de detecção em relação ao EDR tradicional?"
+    options:
+      - "Porque desativa o firewall para reduzir latência"
+      - "Porque correlaciona telemetria de endpoints com sinais de rede, identidade, nuvem e e-mail em uma única linha do tempo"
+      - "Porque funciona apenas por comparação de hashes MD5 em disco"
+      - "Porque dispensa qualquer registro de logs"
+    correctIndex: 1
+    explanation: "O EDR foca no endpoint; o XDR integra e correlaciona telemetria de múltiplas camadas (endpoint, rede, e-mail, cloud, identidade)."
+  - id: "soc-nat-proxy"
+    question: "Qual controle atua tipicamente como intermediário em camada de aplicação (L7) para filtrar URLs, cachear ou autenticar requisições HTTP?"
+    options:
+      - "NAT estático"
+      - "Proxy"
+      - "Repeater físico"
+      - "ARP"
+    correctIndex: 1
+    explanation: "O NAT traduz IPs/portas nas camadas 3/4; o Proxy encerra a conexão e inspeciona/filtra o protocolo na camada de aplicação (L7)."
+interviewQuestions:
+  - prompt: "Explique como Firewall, IPS, EDR, SIEM e SOAR trabalham juntos durante uma tentativa de invasão por phishing."
+    strongAnswerHint: "O proxy/gateway filtra a URL maliciosa; se o payload chega ao endpoint, o EDR detecta a execução anômala do processo; o evento sobe ao SIEM que correlaciona com o login suspeito e dispara o playbook no SOAR para isolar o host e revogar tokens."
+  - prompt: "Qual a diferença prática entre usar NAT e usar uma VPN?"
+    strongAnswerHint: "NAT traduz endereços IP privados em públicos (sem criptografia); VPN cria um túnel criptografado (IPsec/WireGuard/TLS) garantindo confidencialidade e integridade em redes públicas."
+furtherReading:
+  - title: "NIST SP 800-94 — Guide to Intrusion Detection and Prevention Systems"
+    url: "https://csrc.nist.gov/pubs/sp/800/94/final"
+    note: "Referência clássica do NIST sobre posicionamento e operação de IDS e IPS."
+  - title: "NIST Cybersecurity Framework (CSF 2.0)"
+    url: "https://www.nist.gov/cyberframework"
+    note: "Estrutura de funções Govern, Identify, Protect, Detect, Respond e Recover aplicada a SOCs."
+---

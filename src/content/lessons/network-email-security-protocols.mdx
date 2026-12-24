@@ -1,0 +1,94 @@
+---
+slug: "network-email-security-protocols"
+title: "Protocolos de Segurança em Redes e E-mail"
+subtitle: "IPsec (AH, ESP, IKE), DNSSEC para integridade de zonas e tríade anti-spoofing SPF, DKIM e DMARC."
+moduleId: "security"
+tradeoffs:
+  - approach: "IPsec AH vs ESP"
+    strengths: "AH autentica inclusive parte do cabeçalho IP externo; ESP oferece confidencialidade (criptografia) além de integridade e proteção contra replay."
+    weaknesses: "AH não criptografa dados e quebra facilmente através de NAT (pois altera o IP de origem); ESP exige encapsulamento UDP (NAT-T) quando há NAT no caminho."
+    bestFor: "ESP (em modo Túnel) é o padrão de mercado para VPNs site-to-site; AH é raro e restrito a cenários sem NAT e sem necessidade de sigilo."
+  - approach: "IPsec Modo Transporte vs Modo Túnel"
+    strengths: "Modo Transporte adiciona menor overhead de cabeçalho; Modo Túnel oculta os IPs privados internos encapsulando o pacote IP completo."
+    weaknesses: "Transporte expõe os endereços IP de origem e destino finais na rede pública; Túnel aumenta o tamanho do pacote (atenção a MTU/fragmentação)."
+    bestFor: "Transporte para comunicação direta host-to-host; Túnel para interligar redes via gateways VPN."
+  - approach: "Política DMARC p=none vs p=quarantine vs p=reject"
+    strengths: "p=none permite coletar relatórios RUA sem risco de perder e-mails legítimos; p=reject bloqueia spoofing diretamente na recepção."
+    weaknesses: "Pular direto para p=reject sem mapear todos os remetentes legítimos (CRM, ERP, marketing) causa bloqueio de e-mails reais."
+    bestFor: "Implantação gradual: começar com p=none → auditar relatórios → p=quarantine → p=reject."
+failureModes:
+  - name: "Exceder o Limite de 10 Lookups DNS no Registro SPF"
+    symptom: "A empresa adiciona vários provedores SaaS com `include:` no SPF; o receptor atinge >10 consultas DNS, retorna PermError e e-mails legítimos falham no DMARC."
+    mitigation: "Consolidar subdomínios dedicados por serviço (ex.: mail.mkt.empresa.com) e auditar a contagem de lookups do SPF."
+  - name: "DNSSEC Quebrado por Expiração de Assinatura RRSIG ou DS Desatualizado"
+    symptom: "Ao trocar o provedor DNS ou rotacionar a ZSK/KSK sem atualizar o registro DS na zona pai, resolvedores validadores passam a retornar SERVFAIL para todo o domínio."
+    mitigation: "Automatizar rotação de chaves DNSSEC com sobreposição (pre-publish) e monitorar validação de cadeia antes de publicar alterações."
+  - name: "Acreditar que DNSSEC Criptografa Consultas DNS"
+    symptom: "Equipe ativa DNSSEC achando que provedores de rede não enxergam os domínios acessados pelos usuários."
+    mitigation: "Lembrar que DNSSEC garante autenticidade/integridade (assinatura); para privacidade em trânsito usar DoT (DNS over TLS) ou DoH (DNS over HTTPS)."
+codeExample:
+  title: "Registros DNS de Segurança: SPF, DKIM, DMARC e DNSSEC (BIND/Zone)"
+  language: "dns"
+  summary: "Configuração completa de registros TXT para proteção de correio eletrônico e registro DS para delegação segura DNSSEC."
+  code: |
+    ; 1) SPF — Autoriza apenas o servidor de saída e o provedor corporativo
+    empresa.com.br.   IN TXT "v=spf1 ip4:198.51.100.10 include:_spf.provedor.com -all"
+
+    ; 2) DKIM — Chave pública publicada no seletor "s2026"
+    s2026._domainkey.empresa.com.br. IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A..."
+
+    ; 3) DMARC — Alinhamento estrito e política de rejeição com relatórios RUA
+    _dmarc.empresa.com.br. IN TXT "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s; rua=mailto:dmarc@empresa.com.br"
+
+    ; 4) DNSSEC — Registro DS publicado na zona pai apontando para a KSK
+    empresa.com.br.   IN DS  12345 13 2 49FD46E6C4B45C55D4AC69CBD3CD34AC1AFE51DE...
+quiz:
+  - id: "secproto-ipsec"
+    question: "Qual componente do IPsec fornece confidencialidade (criptografia do payload), integridade e proteção contra replay?"
+    options:
+      - "AH (Authentication Header)"
+      - "ESP (Encapsulating Security Payload)"
+      - "SPF (Sender Policy Framework)"
+      - "ICMP"
+    correctIndex: 1
+    explanation: "O AH garante apenas integridade e autenticação sem criptografia; o ESP fornece criptografia (confidencialidade), integridade e proteção contra replay."
+  - id: "secproto-dnssec"
+    question: "Qual é a função principal do DNSSEC?"
+    options:
+      - "Criptografar o conteúdo dos e-mails enviados por SMTP"
+      - "Assinar criptograficamente registros DNS (RRSIG) para garantir autenticidade e integridade contra cache poisoning"
+      - "Substituir o protocolo BGP no roteamento entre operadoras"
+      - "Ocultar os domínios consultados usando túnel HTTPS"
+    correctIndex: 1
+    explanation: "O DNSSEC usa assinaturas digitais (RRSIG/DNSKEY/DS) para provar que a resposta DNS é autêntica e íntegra, impedindo cache poisoning."
+  - id: "secproto-dmarc"
+    question: "O que o DMARC adiciona em relação ao uso isolado de SPF e DKIM?"
+    options:
+      - "Substitui o protocolo IMAP no cliente de e-mail"
+      - "Exige alinhamento entre o domínio do cabeçalho From: e o domínio validado por SPF/DKIM, além de definir política (none/quarantine/reject)"
+      - "Criptografa anexos PDF automaticamente"
+      - "Dispensa registros DNS para entrega de mensagens"
+    correctIndex: 1
+    explanation: "Sem DMARC, um atacante pode passar no SPF usando um Return-Path próprio enquanto exibe outro domínio no cabeçalho From:. O DMARC impõe alinhamento e política de ação."
+  - id: "secproto-tunnel"
+    question: "Por que VPNs Site-to-Site em IPsec utilizam o Modo Túnel em vez do Modo Transporte?"
+    options:
+      - "Porque o Modo Túnel encapsula o pacote IP original inteiro, ocultando os endereços IP internos na rede pública"
+      - "Porque o Modo Transporte não suporta criptografia AES"
+      - "Porque o Modo Túnel elimina a necessidade de IKE"
+      - "Porque o Modo Túnel funciona apenas na camada 2"
+    correctIndex: 0
+    explanation: "No Modo Túnel, todo o pacote IP original é cifrado e recebe um novo cabeçalho IP externo entre os gateways VPN."
+interviewQuestions:
+  - prompt: "Por que o SPF sozinho não impede que um atacante falsifique o endereço que aparece no campo 'De:' (From) do cliente de e-mail?"
+    strongAnswerHint: "O SPF valida apenas o domínio do envelope (MAIL FROM / Return-Path), que fica oculto ao usuário; o DMARC é quem exige que esse domínio (ou o domínio da assinatura DKIM) esteja alinhado ao cabeçalho From: visível."
+  - prompt: "Qual a diferença entre DNSSEC, DoT e DoH?"
+    strongAnswerHint: "DNSSEC assina respostas para garantir integridade e autenticidade; DoT (porta 853) e DoH (HTTPS/443) criptografam o canal de transporte entre cliente e resolvedor para garantir privacidade."
+furtherReading:
+  - title: "RFC 7489 — Domain-based Message Authentication, Reporting, and Conformance (DMARC)"
+    url: "https://datatracker.ietf.org/doc/html/rfc7489"
+    note: "Especificação oficial do DMARC, alinhamento SPF/DKIM e relatórios RUA/RUF."
+  - title: "Cloudflare — How DNSSEC Works"
+    url: "https://www.cloudflare.com/dns/dnssec/how-dnssec-works/"
+    note: "Guia visual sobre RRSIG, DNSKEY, DS e cadeia de confiança até a raiz."
+---

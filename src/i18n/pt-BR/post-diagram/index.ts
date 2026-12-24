@@ -40,6 +40,13 @@ import { postDiagramPtBr as oauth2Oidc } from './oauth2-oidc';
 import { postDiagramPtBr as jwtSecurity } from './jwt-security';
 import { postDiagramPtBr as tlsMtls } from './tls-mtls';
 import { postDiagramPtBr as apiSecurity } from './api-security';
+import { postDiagramPtBr as networkDefenseSoc } from './network-defense-soc';
+import { postDiagramPtBr as networkEmailSecurityProtocols } from './network-email-security-protocols';
+import { postDiagramPtBr as wirelessSecurity } from './wireless-security';
+import { postDiagramPtBr as networkAppAttacks } from './network-app-attacks';
+import { postDiagramPtBr as osiTcpipArchitectures } from './osi-tcpip-architectures';
+import { postDiagramPtBr as coreIpTransportRouting } from './core-ip-transport-routing';
+import { postDiagramPtBr as applicationTransferProtocols } from './application-transfer-protocols';
 import { postDiagramPtBr as devopsCicd } from './devops-cicd';
 import { postDiagramPtBr as containersKubernetes } from './containers-kubernetes';
 import { postDiagramPtBr as devsecopsSupplyChain } from './devsecops-supply-chain';
@@ -92,6 +99,13 @@ export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'jwt-security': jwtSecurity,
   'tls-mtls': tlsMtls,
   'api-security': apiSecurity,
+  'network-defense-soc': networkDefenseSoc,
+  'network-email-security-protocols': networkEmailSecurityProtocols,
+  'wireless-security': wirelessSecurity,
+  'network-app-attacks': networkAppAttacks,
+  'osi-tcpip-architectures': osiTcpipArchitectures,
+  'core-ip-transport-routing': coreIpTransportRouting,
+  'application-transfer-protocols': applicationTransferProtocols,
   'devops-cicd': devopsCicd,
   'containers-kubernetes': containersKubernetes,
   'devsecops-supply-chain': devsecopsSupplyChain,
