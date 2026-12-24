@@ -1,0 +1,96 @@
+---
+slug: "cebraspe-sdn-mpls-forensics"
+title: "SDN, MPLS, NAT/CGNAT & Perícia em Redes (Teoria CEBRASPE)"
+subtitle: "Rótulos MPLS (L2.5), SDN/OpenFlow, NFV, NAT/PAT/CGNAT e investigação forense com PCAP e NetFlow."
+moduleId: "networking"
+theory:
+  - title: "1. MPLS ('Camada 2.5'), SDN (Control vs Data Plane) e NFV"
+    summary: "O MPLS encaminha pacotes usando rótulos curtos de 32 bits (20b Label, 3b TC, 1b S, 8b TTL) inseridos entre L2 e L3. Já a SDN desacopla o plano de controle (decisão lógica centralizada no controlador) do plano de dados (encaminhamento rápido nos switches)."
+    keyPoints:
+      - "MPLS: LER (Label Edge Router) na borda faz Push/Pop; LSR (Label Switch Router) no núcleo faz Swap. FEC define a classe de pacotes que segue um caminho unidirecional LSP."
+      - "SDN: Controlador centraliza o Control Plane; switches executam Data Plane (Flow Tables). Interface Southbound = OpenFlow/NETCONF; Interface Northbound = REST/gRPC para apps."
+      - "NFV (Network Functions Virtualization) virtualiza funções de rede (firewall, roteador, LB) em VMs/containers sobre hardware x86 padrão (VNFs), complementando a SDN."
+    cebraspeTraps:
+      - "PEGADINHA: 'Na arquitetura SDN, o controlador processa todos os pacotes de dados dos usuários em tempo real' -> ERRADO! O controlador gerencia o Control Plane (instala regras); os pacotes de dados trafegam diretamente pelo Data Plane dos switches."
+      - "PEGADINHA: 'SDN e NFV são sinônimos para o mesmo protocolo OpenFlow' -> ERRADO! SDN separa plano de controle e dados; NFV virtualiza funções de rede em hardware genérico (x86)."
+  - title: "2. NAT/PAT/CGNAT e Perícia em Redes (Correlação Forense, PCAP vs NetFlow)"
+    summary: "Com a exaustão do IPv4, operadoras usam CGNAT (NAT444, bloco 100.64.0.0/10) compartilhando um mesmo IPv4 público entre dezenas ou centenas de assinantes simultaneamente."
+    keyPoints:
+      - "Correlação Forense em CGNAT: IP público + data/hora NÃO bastam. É obrigatório registrar e requisitar a PORTA LÓGICA DE ORIGEM + timestamp exato com fuso (UTC via NTP) para individualizar o assinante."
+      - "PCAP (Full Packet Capture): grava cabeçalhos e payload completos (tcpdump/Wireshark); alto volume de disco, indispensável para prova material completa."
+      - "NetFlow / IPFIX: registra apenas metadados de fluxos (IPs, portas, protocolo, bytes, timestamps), sem payload — ideal para retenção longa e detecção de anomalias."
+      - "Cadeia de Custódia: preservação com hash criptográfico (SHA-256) na coleta e análise exclusiva sobre cópias espelhadas."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo NetFlow armazena o payload completo dos pacotes HTTP para perícia de conteúdo' -> ERRADO! NetFlow/IPFIX armazena apenas metadados do fluxo, nunca o payload."
+      - "PEGADINHA: 'Em ambiente CGNAT, o IP público e a data/hora são suficientes para identificar univocamente o assinante' -> ERRADO! É indispensável a porta lógica de origem (source port) + timestamp UTC."
+tradeoffs:
+  - approach: "Full Packet Capture (PCAP) vs NetFlow / IPFIX"
+    strengths: "PCAP preserva 100% dos bytes (payload + cabeçalhos); NetFlow consome ~1% do espaço e retém histórico de meses."
+    weaknesses: "PCAP exige storage massivo e sofre com criptografia TLS; NetFlow não mostra conteúdo da aplicação."
+    bestFor: "NetFlow contínuo em toda a borda + PCAP seletivo/temporário em incidentes e perícia."
+  - approach: "Roteamento IP Tradicional vs MPLS"
+    strengths: "MPLS oferece Engenharia de Tráfego (MPLS-TE), VPNs L2/L3 (VRF) e comutação rápida por rótulo fixo."
+    weaknesses: "MPLS adiciona complexidade de sinalização (LDP/RSVP-TE) frente a redes IP simples."
+    bestFor: "Backbones de operadoras, VPNs corporativas MPLS e interconexão multi-serviço."
+failureModes:
+  - name: "Logs de CGNAT sem Sincronismo NTP ou sem Porta Lógica"
+    symptom: "Investigação judicial aponta múltiplos suspeitos inocentes que compartilhavam o mesmo IP público."
+    mitigation: "Configurar logging determinístico ou por sessão com IP interno, IP público, porta lógica de origem e timestamp UTC sincronizado via NTP."
+  - name: "Quebra de Cadeia de Custódia em Captura PCAP"
+    symptom: "Evidência digital contestada por ausência de hash ou alteração do arquivo original."
+    mitigation: "Gerar hash SHA-256 imediatamente após a captura, documentar no termo de apreensão/coleta e trabalhar apenas em cópias."
+codeExample:
+  title: "Tupla Forense de CGNAT & Comandos Essenciais de Captura (tcpdump)"
+  language: "bash"
+  summary: "Campos mínimos de log CGNAT para perícia e exemplo de captura PCAP com geração de hash de custódia."
+  code: |
+    # Registro mínimo forense de CGNAT (RFC 6598 / Marco Civil):
+    # [Timestamp UTC] [IP Privado/CGNAT:Porta] -> [IP Público:Porta Lógica Origem] -> [IP Destino:Porta]
+    2026-12-24T12:00:05.123Z 100.64.0.22:51420 -> 200.1.2.3:41020 -> 198.51.100.10:443
+
+    # Captura forense preservando pacote completo (-s 0) sem resolução DNS (-nn):
+    tcpdump -i eth0 -nn -s 0 -w evidencia_20261224.pcap "host 198.51.100.10"
+
+    # Hash de integridade para cadeia de custódia:
+    sha256sum evidencia_20261224.pcap > evidencia_20261224.pcap.sha256
+quiz:
+  - id: "ceb-sdn-plane"
+    question: "Na arquitetura SDN (Software-Defined Networking), qual é o papel da interface Southbound (como OpenFlow)?"
+    options:
+      - "Conectar aplicações de negócios ao controlador SDN via REST"
+      - "Permitir que o controlador SDN programe regras de encaminhamento nas Flow Tables dos switches (Data Plane)"
+      - "Substituir o cabeçalho IPv6 nos roteadores de borda"
+      - "Criptografar pacotes de e-mail entre servidores SMTP"
+    correctIndex: 1
+    explanation: "A interface Southbound conecta o Controlador SDN (Control Plane) aos dispositivos de encaminhamento (Data Plane), instalando regras via OpenFlow/NETCONF."
+  - id: "ceb-forensics-cgnat"
+    question: "Para identificar univocamente um assinante atrás de CGNAT a partir de um acesso externo, qual conjunto mínimo de dados é indispensável?"
+    options:
+      - "Apenas o endereço MAC do servidor de destino"
+      - "IP público, porta lógica de origem e timestamp preciso (UTC)"
+      - "Somente o IP público e o nome do provedor"
+      - "Apenas o endereço IP privado 192.168.0.1"
+    correctIndex: 1
+    explanation: "Como vários clientes compartilham o mesmo IP público no CGNAT, somente a combinação IP público + porta lógica de origem + data/hora UTC permite individualizar a sessão."
+  - id: "ceb-forensics-netflow"
+    question: "Qual é a principal diferença entre uma captura PCAP e registros NetFlow/IPFIX em perícia de redes?"
+    options:
+      - "NetFlow captura o payload completo e PCAP só registra metadados"
+      - "PCAP armazena pacotes completos (cabeçalho e payload); NetFlow armazena apenas metadados de fluxos"
+      - "Ambos armazenam exclusivamente senhas em texto claro"
+      - "PCAP só funciona em redes Wi-Fi e NetFlow apenas em MPLS"
+    correctIndex: 1
+    explanation: "PCAP (tcpdump/Wireshark) grava todo o conteúdo do pacote, enquanto NetFlow/IPFIX registra apenas estatísticas e metadados dos fluxos."
+interviewQuestions:
+  - prompt: "Qual a diferença entre LER e LSR em uma rede MPLS?"
+    strongAnswerHint: "LER (Label Edge Router) opera na borda da nuvem MPLS inserindo (Push) ou removendo (Pop) rótulos; LSR (Label Switch Router) opera no núcleo apenas trocando rótulos (Swap)."
+  - prompt: "Por que a perícia moderna enfrenta dificuldades com CGNAT e como o IPv6 mitiga esse problema?"
+    strongAnswerHint: "O CGNAT compartilha um IPv4 público entre muitos usuários exigindo logs de porta lógica + UTC; o IPv6 entrega prefixos únicos por assinante (/56 ou /64) eliminando o compartilhamento de IP por NAT."
+furtherReading:
+  - title: "RFC 3031 — Multiprotocol Label Switching Architecture (MPLS)"
+    url: "https://datatracker.ietf.org/doc/html/rfc3031"
+    note: "Arquitetura oficial MPLS (LER, LSR, FEC e LSP)."
+  - title: "RFC 7011 — Specification of the IP Flow Information Export (IPFIX)"
+    url: "https://datatracker.ietf.org/doc/html/rfc7011"
+    note: "Padrão IETF baseado no NetFlow v9 para exportação de metadados de fluxo."
+---

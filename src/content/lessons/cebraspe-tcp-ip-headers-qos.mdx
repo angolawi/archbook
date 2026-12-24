@@ -1,0 +1,101 @@
+---
+slug: "cebraspe-tcp-ip-headers-qos"
+title: "Cabeçalhos IPv4/IPv6, Mecanismos TCP & QoS (Teoria CEBRASPE)"
+subtitle: "Campos IPv4 vs IPv6, fragmentação DF/MF, flags TCP, TIME_WAIT, RWND/CWND, Slow Start, IntServ vs DiffServ."
+moduleId: "networking"
+theory:
+  - title: "1. Cabeçalhos IPv4 vs IPv6 e Fragmentação"
+    summary: "O cabeçalho IPv4 tem 20 a 60 bytes (variável com Options) e 13 campos; o IPv6 simplificou para 40 bytes FIXOS e 8 campos, movendo opcionais para Extension Headers."
+    keyPoints:
+      - "IPv4 possui Header Checksum (recalculado a cada salto pois TTL muda). IPv6 REMOVEU o checksum da camada 3 (confia no FCS L2 e checksum L4) e renomeou TTL para Hop Limit."
+      - "Fragmentação IPv4: feita pela origem ou por roteadores intermediários quando pacote > MTU e DF=0. Fragmentos intermediários levam MF=1; o último leva MF=0. Fragment Offset é medido em blocos de 8 bytes."
+      - "Fragmentação IPv6: roteadores NUNCA fragmentam pacotes em trânsito; apenas o host de origem fragmenta usando Path MTU Discovery (ICMPv6 Packet Too Big)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Roteadores IPv6 fragmentam pacotes quando o MTU do próximo enlace é menor' -> ERRADO! Apenas o nó de origem fragmenta no IPv6."
+      - "PEGADINHA: 'O cabeçalho IPv6 possui campo de checksum para validar integridade do cabeçalho em cada salto' -> ERRADO! IPv6 não tem Header Checksum."
+  - title: "2. Flags TCP, Estados de Encerramento, Fluxo/Congestionamento e QoS"
+    summary: "O TCP garante entrega confiável e ordenada via números de sequência, ACKs cumulativos/SACK, controle de fluxo (RWND) e controle de congestionamento (CWND)."
+    keyPoints:
+      - "Flags TCP: SYN (inicia), ACK (confirma), FIN (encerra graciosamente, 4-way), RST (aborta abruptamente), PSH (entrega imediata à aplicação), URG (dados urgentes)."
+      - "TIME_WAIT (2×MSL): quem envia o primeiro FIN (Active Close) aguarda 2×MSL antes de liberar a porta para garantir chegada do último ACK e evitar pacotes atrasados (wandering duplicates)."
+      - "RWND (Receive Window) = controle de FLUXO (protege buffer do receptor). CWND (Congestion Window) = controle de CONGESTIONAMENTO (protege a rede). Limite em voo: min(RWND, CWND)."
+      - "Slow Start cresce CWND EXPONENCIALMENTE (dobra por RTT) até ssthresh; depois segue AIMD (linear). 3 ACKs duplicados -> Fast Retransmit (CWND/2); RTO Timeout -> CWND volta a 1 MSS."
+      - "QoS: IntServ (RSVP, reserva por fluxo, não escala) vs DiffServ (DSCP 6 bits no cabeçalho IP, por classe/PHB). Shaping (enfileira/suaviza rajadas) vs Policing (descarta/remarca excesso)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Na fase Slow Start do TCP, a janela de congestionamento cresce de forma lenta e linear' -> ERRADO! Apesar do nome 'Slow', o crescimento no Slow Start é EXPONENCIAL (2× por RTT); o linear é o Congestion Avoidance (AIMD)."
+      - "PEGADINHA: 'Traffic Policing armazena pacotes excedentes em buffer para enviá-los depois' -> ERRADO! Quem armazena em buffer é Traffic Shaping; Policing descarta ou remarca imediatamente."
+tradeoffs:
+  - approach: "IntServ (RSVP) vs DiffServ (DSCP)"
+    strengths: "IntServ garante reserva estrita por fluxo; DiffServ escala em toda a Internet sem manter estado por fluxo nos roteadores."
+    weaknesses: "IntServ não escala em backbones; DiffServ oferece priorização estatística (melhor esforço relativo), não garantia absoluta."
+    bestFor: "DiffServ em backbones IP/MPLS e redes corporativas."
+  - approach: "Traffic Shaping vs Traffic Policing"
+    strengths: "Shaping evita descartes suavizando rajadas; Policing é simples, não consome memória de fila e não adiciona jitter de buffer."
+    weaknesses: "Shaping adiciona latência/jitter na fila; Policing causa perda imediata e retransmissões TCP."
+    bestFor: "Shaping na saída (egress) do cliente; Policing na entrada (ingress) da operadora."
+failureModes:
+  - name: "Exaustão de Portas Efêmeras por Acúmulo de TIME_WAIT"
+    symptom: "Proxy ou cliente de alta taxa não consegue abrir novas conexões TCP (erro EADDRNOTAVAIL)."
+    mitigation: "Usar keep-alive / pooling de conexões (HTTP/1.1, HTTP/2, gRPC) para evitar abrir/fechar TCP a cada requisição."
+  - name: "Sincronização Global TCP por Tail Drop em Filas"
+    symptom: "Vários fluxos TCP sofrem timeout simultâneo quando a fila do roteador enche, gerando ciclos de queda de vazão."
+    mitigation: "Aplicar AQM (Active Queue Management) como RED/FQ-CoDel e marcar ECN."
+codeExample:
+  title: "Resumo Comparativo: Cabeçalho IPv4 vs IPv6 & Fases da CWND"
+  language: "text"
+  summary: "Tabela direta de diferenças entre IPv4 e IPv6 e transição de estados do controle de congestionamento TCP."
+  code: |
+    Atributo              | IPv4                        | IPv6
+    ----------------------+-----------------------------+-----------------------------
+    Tamanho do Cabeçalho  | 20 a 60 bytes (variável)    | 40 bytes FIXOS
+    Header Checksum L3    | Sim (recalculado por salto) | NÃO existe
+    Fragmentação          | Origem e Roteadores (DF/MF) | SOMENTE Origem (Ext. Header)
+    Controle de Loop      | TTL                         | Hop Limit
+    Próximo Protocolo     | Protocol (8 bits)           | Next Header (8 bits)
+
+    CWND TCP:
+    Slow Start (CWND < ssthresh) -> Exponencial (+1 MSS por ACK = 2x/RTT)
+    AIMD (CWND >= ssthresh)      -> Linear (+1 MSS por RTT)
+    3 ACKs Duplicados            -> Fast Retransmit / Fast Recovery (CWND = CWND/2)
+    Timeout (RTO)                -> Perda grave (ssthresh = CWND/2; CWND = 1 MSS)
+quiz:
+  - id: "ceb-tcp-slowstart"
+    question: "Sobre o controle de congestionamento TCP, como evolui a janela CWND durante a fase chamada Slow Start?"
+    options:
+      - "Linearmente (+1 MSS por RTT) até atingir o limite físico do enlace"
+      - "Exponencialmente (dobrando a cada RTT) até atingir o limiar ssthresh"
+      - "Permanece fixa em 1 MSS até o encerramento da conexão"
+      - "Diminui pela metade a cada ACK recebido"
+    correctIndex: 1
+    explanation: "No Slow Start, cada ACK recebido aumenta a CWND em 1 MSS, o que faz a janela dobrar a cada RTT (crescimento exponencial) até atingir ssthresh."
+  - id: "ceb-ipv6-header"
+    question: "Qual característica pertence corretamente ao cabeçalho base do IPv6 em comparação ao IPv4?"
+    options:
+      - "Possui tamanho variável entre 20 e 60 bytes"
+      - "Inclui um campo Header Checksum recalculado a cada roteador"
+      - "Tem tamanho fixo de 40 bytes e não permite fragmentação por roteadores intermediários"
+      - "Mantém os campos DF, MF e Fragment Offset no cabeçalho principal"
+    correctIndex: 2
+    explanation: "O cabeçalho base IPv6 tem 40 bytes fixos, removeu o checksum L3 e não permite que roteadores fragmentem pacotes em trânsito."
+  - id: "ceb-qos-policing"
+    question: "Qual mecanismo de QoS descarta (ou remarca) imediatamente pacotes que excedem a taxa configurada, sem enfileirá-los em buffer?"
+    options:
+      - "Traffic Shaping"
+      - "Traffic Policing"
+      - "DiffServ PHB AF"
+      - "IntServ RSVP"
+    correctIndex: 1
+    explanation: "Traffic Policing aplica descarte ou remarcação imediata ao exceder a taxa (CIR), enquanto Traffic Shaping usa buffers para atrasar e suavizar rajadas."
+interviewQuestions:
+  - prompt: "Qual a diferença entre Controle de Fluxo (RWND) e Controle de Congestionamento (CWND) no TCP?"
+    strongAnswerHint: "RWND é anunciado pelo receptor para evitar estourar seu buffer local; CWND é calculada pelo emissor para evitar saturar os roteadores da rede. O envio respeita min(RWND, CWND)."
+  - prompt: "Por que o estado TIME_WAIT dura 2×MSL e em qual lado da conexão ele ocorre?"
+    strongAnswerHint: "Ocorre no lado que iniciou o fechamento (enviou o 1º FIN) e dura 2×MSL para garantir a entrega do ACK final e evitar que segmentos tardios da conexão antiga sejam aceitos em uma nova conexão com a mesma tupla."
+furtherReading:
+  - title: "RFC 5681 — TCP Congestion Control"
+    url: "https://datatracker.ietf.org/doc/html/rfc5681"
+    note: "Define Slow Start, Congestion Avoidance, Fast Retransmit e Fast Recovery."
+  - title: "RFC 8200 — Internet Protocol, Version 6 (IPv6) Specification"
+    url: "https://datatracker.ietf.org/doc/html/rfc8200"
+    note: "Especificação oficial do cabeçalho IPv6 de 40 bytes e Extension Headers."
+---

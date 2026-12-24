@@ -29,6 +29,7 @@ interface Props {
     quiz: Array<{ id: string; question: string; options: string[]; correctIndex: number; explanation: string }>;
     interviewQuestions: Array<{ prompt: string; strongAnswerHint: string }>;
     furtherReading: Array<{ title: string; url: string; note: string }>;
+    theory?: Array<{ title: string; summary: string; keyPoints: string[]; cebraspeTraps?: string[] }>;
   } | null;
 }
 

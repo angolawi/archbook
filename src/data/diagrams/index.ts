@@ -47,6 +47,10 @@ import { NETWORK_APP_ATTACKS_DIAGRAM } from '@/data/diagrams/network-app-attacks
 import { OSI_TCPIP_ARCHITECTURES_DIAGRAM } from '@/data/diagrams/osi-tcpip-architectures';
 import { CORE_IP_TRANSPORT_ROUTING_DIAGRAM } from '@/data/diagrams/core-ip-transport-routing';
 import { APPLICATION_TRANSFER_PROTOCOLS_DIAGRAM } from '@/data/diagrams/application-transfer-protocols';
+import { CEBRASPE_IPV4_IPV6_SUBNETTING_DIAGRAM } from '@/data/diagrams/cebraspe-ipv4-ipv6-subnetting';
+import { CEBRASPE_L1_L2_SWITCHING_VLANS_DIAGRAM } from '@/data/diagrams/cebraspe-l1-l2-switching-vlans';
+import { CEBRASPE_TCP_IP_HEADERS_QOS_DIAGRAM } from '@/data/diagrams/cebraspe-tcp-ip-headers-qos';
+import { CEBRASPE_SDN_MPLS_FORENSICS_DIAGRAM } from '@/data/diagrams/cebraspe-sdn-mpls-forensics';
 import { DEVOPS_CICD_DIAGRAM } from '@/data/diagrams/devops-cicd';
 import { CONTAINERS_KUBERNETES_DIAGRAM } from '@/data/diagrams/containers-kubernetes';
 import { DEVSECOPS_SUPPLY_CHAIN_DIAGRAM } from '@/data/diagrams/devsecops-supply-chain';
@@ -106,6 +110,10 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'osi-tcpip-architectures': OSI_TCPIP_ARCHITECTURES_DIAGRAM,
   'core-ip-transport-routing': CORE_IP_TRANSPORT_ROUTING_DIAGRAM,
   'application-transfer-protocols': APPLICATION_TRANSFER_PROTOCOLS_DIAGRAM,
+  'cebraspe-ipv4-ipv6-subnetting': CEBRASPE_IPV4_IPV6_SUBNETTING_DIAGRAM,
+  'cebraspe-l1-l2-switching-vlans': CEBRASPE_L1_L2_SWITCHING_VLANS_DIAGRAM,
+  'cebraspe-tcp-ip-headers-qos': CEBRASPE_TCP_IP_HEADERS_QOS_DIAGRAM,
+  'cebraspe-sdn-mpls-forensics': CEBRASPE_SDN_MPLS_FORENSICS_DIAGRAM,
   'devops-cicd': DEVOPS_CICD_DIAGRAM,
   'containers-kubernetes': CONTAINERS_KUBERNETES_DIAGRAM,
   'devsecops-supply-chain': DEVSECOPS_SUPPLY_CHAIN_DIAGRAM,

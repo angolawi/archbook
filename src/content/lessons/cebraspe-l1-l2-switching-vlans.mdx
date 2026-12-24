@@ -1,0 +1,95 @@
+---
+slug: "cebraspe-l1-l2-switching-vlans"
+title: "Camada Física, Enlace, Ethernet, VLANs & STP (Teoria CEBRASPE)"
+subtitle: "Meios físicos, domínios de colisão/broadcast, Ethernet 802.3, CSMA/CD vs CA, VLAN 802.1Q, STP e LACP."
+moduleId: "networking"
+theory:
+  - title: "1. Camada Física (L1), Meios de Transmissão e Enlace Ethernet (802.3)"
+    summary: "A Camada 1 transmite bits brutos pelo meio (elétrico, óptico ou rádio). Cabos UTP (pares trançados) atingem até 100 metros no Ethernet; fibras ópticas dividem-se em Monomodo (SMF, ~9 µm, laser, dezenas de km) e Multimodo (MMF, 50/62,5 µm, LED/VCSEL, curtas distâncias)."
+    keyPoints:
+      - "Endereço MAC (48 bits / 6 bytes): 24 bits iniciais = OUI (fabricante) + 24 bits finais = NIC. Broadcast L2 = FF:FF:FF:FF:FF:FF."
+      - "Quadro Ethernet 802.3: Preâmbulo (7B) + SFD (1B), MAC Destino (6B), MAC Origem (6B), EtherType (2B: 0x0800 IPv4, 0x86DD IPv6, 0x0806 ARP), Dados (46–1500B) e FCS (4B, CRC-32)."
+      - "CSMA/CD (Ethernet Half-Duplex) detecta colisões e aplica Binary Exponential Backoff; em switches Full-Duplex não há colisões. CSMA/CA (Wi-Fi 802.11) evita colisões com RTS/CTS e ACK."
+    cebraspeTraps:
+      - "PEGADINHA: 'A fibra multimodo possui núcleo mais fino e alcança distâncias maiores que a monomodo' -> ERRADO! Monomodo (SMF) tem núcleo fino (~9 µm), menor dispersão modal e maior alcance."
+      - "PEGADINHA: 'O campo FCS (CRC-32) no Ethernet corrige erros de transmissão automaticamente' -> ERRADO! O FCS apenas DETECTA erros e descarta o quadro corrompido (sem retransmissão na L2 Ethernet)."
+  - title: "2. Domínios de Colisão vs Broadcast, VLANs (802.1Q), STP e LACP"
+    summary: "Hub (L1) tem 1 domínio de colisão e 1 de broadcast. Switch (L2) separa domínios de colisão (1 por porta), mas compartilha 1 domínio de broadcast por VLAN. Roteador (L3) separa tanto colisão quanto broadcast."
+    keyPoints:
+      - "Switch L2 aprende MACs pela ORIGEM na tabela CAM e encaminha pelo DESTINO (Unicast se conhecido; Flooding se desconhecido ou broadcast)."
+      - "VLAN 802.1Q: porta Access pertence a 1 VLAN (sem tag para o host); porta Trunk transporta várias VLANs inserindo tag de 4 bytes (TPID 0x8100 + VID de 12 bits = 4094 VLANs úteis)."
+      - "STP (802.1D) / RSTP (802.1w): evita tempestades de broadcast em loops L2 (quadros L2 não têm TTL!), elegendo Root Bridge (menor Bridge ID = Prioridade + MAC) via BPDUs e bloqueando portas redundantes."
+      - "LACP (802.3ad / 802.1AX): agrega múltiplos enlaces físicos em 1 canal lógico (Port-Channel), somando banda e mantendo redundância sem bloqueio do STP."
+    cebraspeTraps:
+      - "PEGADINHA: 'Um switch L2 sem VLANs divide a rede em múltiplos domínios de broadcast' -> ERRADO! Switch plano divide apenas domínios de COLISÃO; broadcast só é segmentado por VLAN (com roteador/SVI entre elas) ou por Roteador L3."
+      - "PEGADINHA: 'O STP elege como Root Bridge o switch com maior endereço MAC' -> ERRADO! Vence o MENOR Bridge ID (Prioridade + MAC)."
+tradeoffs:
+  - approach: "STP Clássico (802.1D) vs RSTP (802.1w) vs LACP (802.3ad)"
+    strengths: "RSTP converge em ~1–2s (contra 30–50s do 802.1D); LACP usa todos os enlaces ativos simultaneamente."
+    weaknesses: "STP bloqueia links pagos deixando banda ociosa; LACP exige suporte coordenado nos dois switches."
+    bestFor: "LACP entre switches/servidores para somar banda e RSTP como proteção contra loops na topologia."
+  - approach: "Fibra Monomodo (SMF) vs Multimodo (MMF)"
+    strengths: "SMF alcança quilômetros sem dispersão modal; MMF usa transceptores ópticos mais baratos em racks próximos."
+    weaknesses: "Transceptores SMF custam mais; MMF limita distância a poucas centenas de metros em 10G/40G."
+    bestFor: "MMF dentro de salas/racks de data center; SMF entre prédios, campus e operadoras."
+failureModes:
+  - name: "Tempestade de Broadcast por Loop L2 com STP Desativado"
+    symptom: "CPU dos switches vai a 100%, tabela CAM oscila (MAC flapping) e toda a LAN cai em segundos."
+    mitigation: "Manter RSTP ativo com BPDU Guard nas portas de acesso (Edge/PortFast)."
+  - name: "VLAN Hopping / Native VLAN Mismatch em Portas Trunk"
+    symptom: "Tráfego vaza entre VLANs distintas ou logs alertam divergência de VLAN nativa."
+    mitigation: "Configurar VLAN nativa dedicada não utilizada, desativar DTP e filtrar VLANs permitidas no Trunk."
+codeExample:
+  title: "Comparativo L1/L2/L3 & Estrutura da Tag IEEE 802.1Q"
+  language: "text"
+  summary: "Resumo de domínios de colisão/broadcast por equipamento e composição da tag Ethernet 802.1Q."
+  code: |
+    Equipamento    | Camada | Domínios de Colisão | Domínios de Broadcast
+    ---------------+--------+---------------------+----------------------
+    Hub / Repetidor| L1     | 1 (compartilhado)   | 1
+    Switch L2 plano| L2     | 1 por porta         | 1 (ou 1 por VLAN)
+    Roteador       | L3     | 1 por interface     | 1 por interface
+
+    Tag IEEE 802.1Q (4 bytes inseridos após MAC Origem):
+    [ TPID: 0x8100 (16b) ] [ PCP/QoS (3b) | DEI (1b) | VID: 1..4094 (12b) ]
+quiz:
+  - id: "ceb-l2-domains"
+    question: "Em uma rede com 1 roteador conectado a 2 switches L2 (sem VLANs), cada switch com 10 PCs, quantos domínios de broadcast existem?"
+    options:
+      - "20 domínios de broadcast"
+      - "2 domínios de broadcast"
+      - "1 domínio de broadcast"
+      - "22 domínios de broadcast"
+    correctIndex: 1
+    explanation: "Cada interface do roteador define 1 domínio de broadcast (2 no total). Os switches L2 criam 1 domínio de colisão por porta, mas não separam broadcast sem VLANs."
+  - id: "ceb-l2-stp"
+    question: "Qual protocolo evita loops na camada de enlace elegendo um Root Bridge pelo menor Bridge ID?"
+    options:
+      - "OSPF"
+      - "STP / RSTP (IEEE 802.1D / 802.1w)"
+      - "LACP (IEEE 802.3ad)"
+      - "ARP"
+    correctIndex: 1
+    explanation: "O Spanning Tree Protocol (STP/RSTP) troca BPDUs, elege o Root Bridge pelo menor Bridge ID (Prioridade + MAC) e bloqueia portas redundantes."
+  - id: "ceb-l2-8021q"
+    question: "Quantos bytes possui a tag IEEE 802.1Q inserida em quadros Ethernet em enlaces Trunk e qual seu TPID?"
+    options:
+      - "4 bytes, TPID 0x8100"
+      - "8 bytes, TPID 0x0800"
+      - "2 bytes, TPID 0x86DD"
+      - "12 bytes, TPID 0x88CC"
+    correctIndex: 0
+    explanation: "A tag 802.1Q tem 4 bytes: 2 bytes de TPID (0x8100) e 2 bytes de TCI (3 bits PCP, 1 bit DEI, 12 bits VLAN ID)."
+interviewQuestions:
+  - prompt: "Por que um loop em switches L2 é muito mais catastrófico que um loop em roteadores L3?"
+    strongAnswerHint: "Pacotes IP (L3) possuem TTL que é decrementado a cada salto até expirar; quadros Ethernet (L2) não possuem TTL e circulam infinitamente amplificando broadcasts."
+  - prompt: "Qual a diferença prática entre porta Access e porta Trunk em um switch 802.1Q?"
+    strongAnswerHint: "Access entrega quadros sem tag para o host final em uma única VLAN; Trunk transporta múltiplas VLANs entre switches/roteadores adicionando a tag 802.1Q de 4 bytes."
+furtherReading:
+  - title: "IEEE 802.1Q — Bridges and Bridged Networks (VLANs)"
+    url: "https://standards.ieee.org/ieee/802.1Q/6844/"
+    note: "Padrão oficial de VLANs e tagueamento 802.1Q."
+  - title: "IEEE 802.1D / 802.1w — Spanning Tree & Rapid Spanning Tree"
+    url: "https://standards.ieee.org/ieee/802.1D/3367/"
+    note: "Especificação do protocolo STP/RSTP para prevenção de loops em camada 2."
+---

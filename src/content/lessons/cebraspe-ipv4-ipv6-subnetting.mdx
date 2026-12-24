@@ -1,0 +1,95 @@
+---
+slug: "cebraspe-ipv4-ipv6-subnetting"
+title: "Endereçamento IPv4, IPv6, CIDR & Sub-redes (Teoria CEBRASPE)"
+subtitle: "VLSM, CIDR, cálculo de rede/broadcast/hosts, faixas reservadas, CGNAT, escopos IPv6, SLAAC e NDP."
+moduleId: "networking"
+theory:
+  - title: "1. Endereçamento IPv4, Classes Legadas, CIDR e VLSM"
+    summary: "O IPv4 possui 32 bits (4 octetos). No modelo classful original, o prefixo era fixo: Classe A (/8, 0–127), Classe B (/16, 128–191), Classe C (/24, 192–223), Classe D (Multicast, 224–239) e Classe E (Experimental, 240–255). O CIDR (RFC 4632) substituiu classes por prefixos variáveis (/n) e roteamento por Longest Prefix Match."
+    keyPoints:
+      - "Fórmula de hosts válidos por sub-rede: 2^h - 2, onde h = 32 - prefixo (subtrai-se endereço de rede e broadcast). Exceção: /31 (RFC 3021, 2 hosts em enlaces ponto-a-ponto) e /32 (rota de host único)."
+      - "VLSM (Variable Length Subnet Mask) permite dividir blocos em sub-redes de tamanhos diferentes sem desperdiçar IPs; Supernetting (Route Summarization) agrega blocos contíguos em um prefixo menor."
+      - "Faixas reservadas obrigatórias: RFC 1918 Privados (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), Loopback (127.0.0.0/8), APIPA/Link-Local (169.254.0.0/16) e CGNAT (100.64.0.0/10, RFC 6598)."
+    cebraspeTraps:
+      - "PEGADINHA: 'A faixa privada da Classe B vai de 172.16.0.0 a 172.32.0.0' -> ERRADO! É 172.16.0.0/12, que vai de 172.16.0.0 até 172.31.255.255."
+      - "PEGADINHA: 'O endereço 100.64.0.1 pertence à RFC 1918' -> ERRADO! Pertence à RFC 6598 (Shared Address Space para CGNAT)."
+  - title: "2. IPv6: Estrutura, Compressão, Escopos e Transição"
+    summary: "O IPv6 possui 128 bits representados em 8 grupos de 4 dígitos hexadecimais separados por ':'. Não há broadcast nem máscara decimal: usa-se exclusivamente notação de prefixo (/n, padrão /64 para LANs), Multicast e Anycast."
+    keyPoints:
+      - "Compressão: zeros à esquerda de cada grupo são omitidos; '::' substitui uma única sequência contígua de grupos nulos (nunca pode aparecer duas vezes no mesmo endereço)."
+      - "Escopos principais: Global Unicast (2000::/3), Link-Local (fe80::/10, obrigatório e não roteável), ULA (fc00::/7 / fd00::/8, privado local), Multicast (ff00::/8) e Loopback (::1/128)."
+      - "NDP (Neighbor Discovery Protocol, sobre ICMPv6) substitui ARP, ICMP Router Discovery e faz DAD (Duplicate Address Detection). SLAAC usa RS/RA para autoconfiguração stateless."
+    cebraspeTraps:
+      - "PEGADINHA: 'O endereço 2001::db8::1 é válido em IPv6' -> ERRADO! O marcador '::' só pode aparecer uma única vez."
+      - "PEGADINHA: 'No IPv6 o protocolo ARP resolve MAC a partir do IP' -> ERRADO! IPv6 não usa ARP nem broadcast; usa NDP (mensagens NS/NA sobre ICMPv6)."
+tradeoffs:
+  - approach: "Sub-redes /30 vs /31 (RFC 3021) em Enlaces Ponto-a-Ponto"
+    strengths: "/30 é universalmente suportado por sistemas legados; /31 dobra a eficiência eliminando desperdício de rede/broadcast."
+    weaknesses: "/30 desperdiça 50% dos IPs (2 de 4); /31 pode falhar em equipamentos muito antigos."
+    bestFor: "/31 em backbones de roteadores modernos; /30 em ambientes legados."
+  - approach: "Dual-Stack vs Tunelamento vs NAT64/DNS64"
+    strengths: "Dual-Stack oferece compatibilidade nativa máxima; NAT64 permite clientes IPv6-only falarem com servidores IPv4."
+    weaknesses: "Dual-Stack mantém complexidade operacional das duas pilhas; tunelamento adiciona overhead de MTU."
+    bestFor: "Dual-Stack como padrão de transição; NAT64/DNS64 em redes móveis e operadoras."
+failureModes:
+  - name: "Conflito de Rota por Máscara Incorreta ou Sobreposição"
+    symptom: "Hosts da mesma sub-rede não se alcançam ou enviam tráfego ao gateway sem necessidade."
+    mitigation: "Validar cálculo de bloco (256 - octeto da máscara) e garantir que gateway e hosts compartilhem exatamente o mesmo prefixo."
+  - name: "Bloqueio de ICMPv6 quebrando NDP e Path MTU Discovery"
+    symptom: "Firewall bloqueia todo ICMPv6 e conexões IPv6 travam na resolução de vizinhos ou em pacotes grandes."
+    mitigation: "Permitir mensagens essenciais de ICMPv6 (NS, NA, RS, RA e Packet Too Big)."
+codeExample:
+  title: "Tabela Rápida de Máscaras CIDR /24 a /30 & Prefixos IPv6"
+  language: "text"
+  summary: "Referência imediata para cálculos de sub-rede IPv4 em provas e prefixos reservados IPv4/IPv6."
+  code: |
+    CIDR | Máscara         | Salto | Total IPs | Hosts Válidos (2^h - 2)
+    -----+-----------------+-------+-----------+------------------------
+    /24  | 255.255.255.0   | 256   | 256       | 254
+    /25  | 255.255.255.128 | 128   | 128       | 126
+    /26  | 255.255.255.192 | 64    | 64        | 62
+    /27  | 255.255.255.224 | 32    | 32        | 30
+    /28  | 255.255.255.240 | 16    | 16        | 14
+    /29  | 255.255.255.248 | 8     | 8         | 6
+    /30  | 255.255.255.252 | 4     | 4         | 2
+quiz:
+  - id: "ceb-cidr-hosts"
+    question: "Em uma rede 192.168.10.0/26, qual é o endereço de broadcast e quantos hosts válidos existem?"
+    options:
+      - "Broadcast 192.168.10.63 e 62 hosts válidos"
+      - "Broadcast 192.168.10.64 e 64 hosts válidos"
+      - "Broadcast 192.168.10.127 e 126 hosts válidos"
+      - "Broadcast 192.168.10.31 e 30 hosts válidos"
+    correctIndex: 0
+    explanation: "/26 deixa 6 bits de host (2^6 = 64 IPs, faixa .0 a .63). .0 é rede, .63 é broadcast, restando 62 hosts válidos (.1 a .62)."
+  - id: "ceb-ipv4-reserved"
+    question: "Qual bloco IPv4 é reservado pela RFC 6598 exclusivamente para Carrier-Grade NAT (CGNAT) em provedores?"
+    options:
+      - "172.16.0.0/12"
+      - "169.254.0.0/16"
+      - "100.64.0.0/10"
+      - "192.0.2.0/24"
+    correctIndex: 2
+    explanation: "100.64.0.0/10 (100.64.0.0 a 100.127.255.255) é o bloco CGNAT (RFC 6598). 169.254/16 é APIPA e 172.16/12 é RFC 1918."
+  - id: "ceb-ipv6-ndp"
+    question: "No IPv6, qual protocolo substitui o ARP na resolução de endereços de enlace e utiliza mensagens NS/NA?"
+    options:
+      - "DHCPv6"
+      - "NDP sobre ICMPv6"
+      - "IGMPv3"
+      - "RARP"
+    correctIndex: 1
+    explanation: "O Neighbor Discovery Protocol (NDP) opera sobre ICMPv6 utilizando Neighbor Solicitation (NS) e Neighbor Advertisement (NA), sem broadcast."
+interviewQuestions:
+  - prompt: "Um roteador recebe pacote para 10.1.2.15 e tem rotas 10.1.0.0/16, 10.1.2.0/24 e 10.1.2.0/28. Qual rota vence e por quê?"
+    strongAnswerHint: "Vence 10.1.2.0/28 pelo critério de Longest Prefix Match (maior prefixo correspondente ao destino)."
+  - prompt: "Por que o bloco fe80::/10 é obrigatório em interfaces IPv6 mesmo quando há endereço Global Unicast?"
+    strongAnswerHint: "O endereço Link-Local (fe80::/10) é usado pelo NDP, SLAAC, gateway padrão e protocolos de roteamento no enlace local."
+furtherReading:
+  - title: "RFC 4632 — Classless Inter-domain Routing (CIDR)"
+    url: "https://datatracker.ietf.org/doc/html/rfc4632"
+    note: "Especificação oficial do endereçamento CIDR e agregação de rotas."
+  - title: "RFC 4861 — Neighbor Discovery for IP version 6 (IPv6)"
+    url: "https://datatracker.ietf.org/doc/html/rfc4861"
+    note: "Define NDP (RS, RA, NS, NA, Redirect) sobre ICMPv6."
+---

@@ -47,6 +47,10 @@ import { postDiagramPtBr as networkAppAttacks } from './network-app-attacks';
 import { postDiagramPtBr as osiTcpipArchitectures } from './osi-tcpip-architectures';
 import { postDiagramPtBr as coreIpTransportRouting } from './core-ip-transport-routing';
 import { postDiagramPtBr as applicationTransferProtocols } from './application-transfer-protocols';
+import { postDiagramPtBr as cebraspeIpv4Ipv6Subnetting } from './cebraspe-ipv4-ipv6-subnetting';
+import { postDiagramPtBr as cebraspeL1L2SwitchingVlans } from './cebraspe-l1-l2-switching-vlans';
+import { postDiagramPtBr as cebraspeTcpIpHeadersQos } from './cebraspe-tcp-ip-headers-qos';
+import { postDiagramPtBr as cebraspeSdnMplsForensics } from './cebraspe-sdn-mpls-forensics';
 import { postDiagramPtBr as devopsCicd } from './devops-cicd';
 import { postDiagramPtBr as containersKubernetes } from './containers-kubernetes';
 import { postDiagramPtBr as devsecopsSupplyChain } from './devsecops-supply-chain';
@@ -106,6 +110,10 @@ export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'osi-tcpip-architectures': osiTcpipArchitectures,
   'core-ip-transport-routing': coreIpTransportRouting,
   'application-transfer-protocols': applicationTransferProtocols,
+  'cebraspe-ipv4-ipv6-subnetting': cebraspeIpv4Ipv6Subnetting,
+  'cebraspe-l1-l2-switching-vlans': cebraspeL1L2SwitchingVlans,
+  'cebraspe-tcp-ip-headers-qos': cebraspeTcpIpHeadersQos,
+  'cebraspe-sdn-mpls-forensics': cebraspeSdnMplsForensics,
   'devops-cicd': devopsCicd,
   'containers-kubernetes': containersKubernetes,
   'devsecops-supply-chain': devsecopsSupplyChain,

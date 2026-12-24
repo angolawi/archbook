@@ -940,6 +940,70 @@ export const LESSONS: LessonMeta[] = [
       'Explicar o fluxo completo de envio e leitura de e-mails com SMTP, IMAP e POP3'
     ],
     tags: ['dns', 'http', 'https', 'ssl', 'tls', 'ssh', 'ftp', 'sftp', 'smtp', 'imap', 'pop3']
+  },
+  {
+    slug: 'cebraspe-ipv4-ipv6-subnetting',
+    moduleId: 'networking',
+    order: 4,
+    title: 'Endereçamento IPv4, IPv6, CIDR & Sub-redes (Teoria CEBRASPE)',
+    subtitle: 'VLSM, CIDR, cálculo de rede/broadcast/hosts, faixas reservadas, CGNAT, escopos IPv6, SLAAC e NDP.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 9,
+    status: 'published',
+    objectives: [
+      'Calcular sub-redes IPv4 com CIDR/VLSM (rede, broadcast, hosts válidos) e identificar faixas reservadas',
+      'Dominar escopos IPv6 (Global, Link-Local, ULA, Multicast), compressão, SLAAC e NDP no padrão CEBRASPE'
+    ],
+    tags: ['cebraspe', 'ipv4', 'ipv6', 'cidr', 'vlsm', 'ndp', 'slaac', 'cgnat']
+  },
+  {
+    slug: 'cebraspe-l1-l2-switching-vlans',
+    moduleId: 'networking',
+    order: 5,
+    title: 'Camada Física, Enlace, Ethernet, VLANs & STP (Teoria CEBRASPE)',
+    subtitle: 'Meios físicos, domínios de colisão/broadcast, Ethernet 802.3, CSMA/CD vs CA, VLAN 802.1Q, STP e LACP.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 9,
+    status: 'published',
+    objectives: [
+      'Separar domínios de colisão e broadcast entre Hub, Switch L2 e Roteador L3',
+      'Compreender tagueamento 802.1Q (Access/Trunk), prevenção de loops via STP/RSTP e agregação LACP'
+    ],
+    tags: ['cebraspe', 'ethernet', '802.1q', 'vlan', 'stp', 'lacp', 'csma']
+  },
+  {
+    slug: 'cebraspe-tcp-ip-headers-qos',
+    moduleId: 'networking',
+    order: 6,
+    title: 'Cabeçalhos IPv4/IPv6, Mecanismos TCP & QoS (Teoria CEBRASPE)',
+    subtitle: 'Campos IPv4 vs IPv6, fragmentação DF/MF, flags TCP, TIME_WAIT, RWND/CWND, Slow Start, IntServ vs DiffServ.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 9,
+    status: 'published',
+    objectives: [
+      'Comparar campos críticos dos cabeçalhos IPv4 e IPv6 (checksum, fragmentação, TTL/Hop Limit)',
+      'Analisar flags TCP, controle de fluxo/congestionamento e modelos de QoS (IntServ, DiffServ, Shaping, Policing)'
+    ],
+    tags: ['cebraspe', 'tcp-flags', 'cwnd', 'slow-start', 'ipv4-header', 'ipv6-header', 'qos', 'diffserv']
+  },
+  {
+    slug: 'cebraspe-sdn-mpls-forensics',
+    moduleId: 'networking',
+    order: 7,
+    title: 'SDN, MPLS, NAT/CGNAT & Perícia em Redes (Teoria CEBRASPE)',
+    subtitle: 'Rótulos MPLS (L2.5), SDN/OpenFlow, NFV, NAT/PAT/CGNAT e investigação forense com PCAP e NetFlow.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 9,
+    status: 'published',
+    objectives: [
+      'Explicar encaminhamento por rótulos MPLS e separação Control/Data Plane em SDN e NFV',
+      'Aplicar correlação forense de logs atrás de CGNAT (IP+Porta+UTC) e distinguir PCAP de NetFlow'
+    ],
+    tags: ['cebraspe', 'sdn', 'openflow', 'mpls', 'nfv', 'cgnat', 'forensics', 'pcap', 'netflow']
   }
 ];
 

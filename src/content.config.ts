@@ -50,7 +50,17 @@ const lessons = defineCollection({
         url: z.string().url(),
         note: z.string()
       })
-    )
+    ),
+    theory: z
+      .array(
+        z.object({
+          title: z.string(),
+          summary: z.string(),
+          keyPoints: z.array(z.string()),
+          cebraspeTraps: z.array(z.string()).optional()
+        })
+      )
+      .optional()
   })
 });
 

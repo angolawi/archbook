@@ -220,7 +220,8 @@ export function localizePostDiagram(data: PostDiagramData, locale: Locale): Post
     furtherReading: data.furtherReading.map((ref, idx) => ({
       ...ref,
       note: tr.furtherReadingNotes[idx] ?? ref.note
-    }))
+    })),
+    theory: tr.theory && tr.theory.length > 0 ? tr.theory : data.theory
   };
 }
 

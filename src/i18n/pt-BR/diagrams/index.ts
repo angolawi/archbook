@@ -47,6 +47,10 @@ import { overlay as networkAppAttacks } from './network-app-attacks';
 import { overlay as osiTcpipArchitectures } from './osi-tcpip-architectures';
 import { overlay as coreIpTransportRouting } from './core-ip-transport-routing';
 import { overlay as applicationTransferProtocols } from './application-transfer-protocols';
+import { overlay as cebraspeIpv4Ipv6Subnetting } from './cebraspe-ipv4-ipv6-subnetting';
+import { overlay as cebraspeL1L2SwitchingVlans } from './cebraspe-l1-l2-switching-vlans';
+import { overlay as cebraspeTcpIpHeadersQos } from './cebraspe-tcp-ip-headers-qos';
+import { overlay as cebraspeSdnMplsForensics } from './cebraspe-sdn-mpls-forensics';
 import { overlay as devopsCicd } from './devops-cicd';
 import { overlay as containersKubernetes } from './containers-kubernetes';
 import { overlay as devsecopsSupplyChain } from './devsecops-supply-chain';
@@ -106,6 +110,10 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'osi-tcpip-architectures': osiTcpipArchitectures,
   'core-ip-transport-routing': coreIpTransportRouting,
   'application-transfer-protocols': applicationTransferProtocols,
+  'cebraspe-ipv4-ipv6-subnetting': cebraspeIpv4Ipv6Subnetting,
+  'cebraspe-l1-l2-switching-vlans': cebraspeL1L2SwitchingVlans,
+  'cebraspe-tcp-ip-headers-qos': cebraspeTcpIpHeadersQos,
+  'cebraspe-sdn-mpls-forensics': cebraspeSdnMplsForensics,
   'devops-cicd': devopsCicd,
   'containers-kubernetes': containersKubernetes,
   'devsecops-supply-chain': devsecopsSupplyChain,

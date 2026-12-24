@@ -615,5 +615,41 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
       'Diferenciar transferência segura (HTTPS/TLS, SSH, SFTP) de protocolos legados em texto claro (HTTP, FTP)',
       'Explicar o fluxo completo de envio e leitura de e-mails com SMTP, IMAP e POP3'
     ]
+  },
+  'cebraspe-ipv4-ipv6-subnetting': {
+    title: 'Endereçamento IPv4, IPv6, CIDR & Sub-redes (Teoria CEBRASPE)',
+    subtitle:
+      'VLSM, CIDR, cálculo de rede/broadcast/hosts, faixas reservadas, CGNAT, escopos IPv6, SLAAC e NDP.',
+    objectives: [
+      'Calcular sub-redes IPv4 com CIDR/VLSM (rede, broadcast, hosts válidos) e identificar faixas reservadas',
+      'Dominar escopos IPv6 (Global, Link-Local, ULA, Multicast), compressão, SLAAC e NDP no padrão CEBRASPE'
+    ]
+  },
+  'cebraspe-l1-l2-switching-vlans': {
+    title: 'Camada Física, Enlace, Ethernet, VLANs & STP (Teoria CEBRASPE)',
+    subtitle:
+      'Meios físicos, domínios de colisão/broadcast, Ethernet 802.3, CSMA/CD vs CA, VLAN 802.1Q, STP e LACP.',
+    objectives: [
+      'Separar domínios de colisão e broadcast entre Hub, Switch L2 e Roteador L3',
+      'Compreender tagueamento 802.1Q (Access/Trunk), prevenção de loops via STP/RSTP e agregação LACP'
+    ]
+  },
+  'cebraspe-tcp-ip-headers-qos': {
+    title: 'Cabeçalhos IPv4/IPv6, Mecanismos TCP & QoS (Teoria CEBRASPE)',
+    subtitle:
+      'Campos IPv4 vs IPv6, fragmentação DF/MF, flags TCP, TIME_WAIT, RWND/CWND, Slow Start, IntServ vs DiffServ.',
+    objectives: [
+      'Comparar campos críticos dos cabeçalhos IPv4 e IPv6 (checksum, fragmentação, TTL/Hop Limit)',
+      'Analisar flags TCP, controle de fluxo/congestionamento e modelos de QoS (IntServ, DiffServ, Shaping, Policing)'
+    ]
+  },
+  'cebraspe-sdn-mpls-forensics': {
+    title: 'SDN, MPLS, NAT/CGNAT & Perícia em Redes (Teoria CEBRASPE)',
+    subtitle:
+      'Rótulos MPLS (L2.5), SDN/OpenFlow, NFV, NAT/PAT/CGNAT e investigação forense com PCAP e NetFlow.',
+    objectives: [
+      'Explicar encaminhamento por rótulos MPLS e separação Control/Data Plane em SDN e NFV',
+      'Aplicar correlação forense de logs atrás de CGNAT (IP+Porta+UTC) e distinguir PCAP de NetFlow'
+    ]
   }
 };

@@ -53,6 +53,12 @@ export interface PostDiagramData {
     url: string;
     note: string;
   }>;
+  theory?: Array<{
+    title: string;
+    summary: string;
+    keyPoints: string[];
+    cebraspeTraps?: string[];
+  }>;
 }
 
 interface AccordionProps {
@@ -163,6 +169,41 @@ export default function PostDiagramDrawer({
         </h2>
         <span className="text-[10.5px] text-[var(--muted)]">{ui.lesson.collapsedHint}</span>
       </div>
+
+      {/* 0. Optional Comprehensive Theory & Exam Traps */}
+      {data.theory && data.theory.length > 0 && (
+        <CollapsibleSection
+          title="Teoria Completa & Pontos de Prova (CEBRASPE)"
+          badge={`${data.theory.length} blocos`}
+          icon={<BookOpen className="h-3.5 w-3.5" />}
+        >
+          <div className="space-y-3">
+            {data.theory.map((block, idx) => (
+              <div key={idx} className="notebook-card p-3.5 text-[12.5px]">
+                <h3 className="font-bold text-[var(--ink)]">{block.title}</h3>
+                <p className="mt-1 text-[var(--ink-2)]">{block.summary}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-[var(--ink-2)]">
+                  {block.keyPoints.map((kp, kIdx) => (
+                    <li key={kIdx}>{kp}</li>
+                  ))}
+                </ul>
+                {block.cebraspeTraps && block.cebraspeTraps.length > 0 && (
+                  <div className="mt-2.5 rounded-lg border border-[var(--line-strong)] bg-[var(--card-elevated)] p-2.5 text-[11.5px]">
+                    <div className="font-bold uppercase tracking-wider text-[var(--tone-bad-ink)]">
+                      Pegadinhas Clássicas CEBRASPE
+                    </div>
+                    <ul className="mt-1 list-disc space-y-1 pl-4 text-[var(--ink-2)]">
+                      {block.cebraspeTraps.map((trap, tIdx) => (
+                        <li key={tIdx}>{trap}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
 
       {/* 1. Trade-offs & Production Failure Modes */}
       <CollapsibleSection

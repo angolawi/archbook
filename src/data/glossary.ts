@@ -746,5 +746,41 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'O SMTP opera no transporte de mensagens entre clientes e servidores MTA (portas 25/465/587). O IMAP mantém pastas e status sincronizados no servidor para múltiplos dispositivos, enquanto o POP3 baixa e tradicionalmente remove mensagens.',
     lessonSlug: 'application-transfer-protocols'
+  },
+  {
+    id: 'cidr-vlsm',
+    term: 'CIDR & VLSM',
+    category: 'Networking & Protocols',
+    summary: 'Alocação de endereços IP sem classes rígidas (CIDR) e subdivisão com máscaras de tamanho variável (VLSM).',
+    details:
+      'O CIDR substituiu as classes A/B/C por prefixos `/n`, permitindo agregação de rotas (supernetting). O VLSM permite fatiar um bloco em sub-redes de tamanhos diferentes conforme a demanda real de hosts (`2^h - 2`).',
+    lessonSlug: 'cebraspe-ipv4-ipv6-subnetting'
+  },
+  {
+    id: 'ipv6-ndp-slaac',
+    term: 'IPv6 NDP & SLAAC',
+    category: 'Networking & Protocols',
+    summary: 'Descoberta de vizinhos (NDP sobre ICMPv6) substituindo o ARP, e autoconfiguração sem estado (SLAAC).',
+    details:
+      'No IPv6 não existe broadcast nem ARP; o NDP usa mensagens ICMPv6 Multicast (NS/NA/RS/RA) para resolver MACs e descobrir roteadores. Com SLAAC, o host gera seu próprio endereço `/64` a partir do prefixo anunciado pelo roteador.',
+    lessonSlug: 'cebraspe-ipv4-ipv6-subnetting'
+  },
+  {
+    id: 'vlan-8021q-stp',
+    term: 'VLAN (802.1Q) & Spanning Tree (STP)',
+    category: 'Networking & Protocols',
+    summary: 'Segmentação lógica de domínios de broadcast na camada 2 (802.1Q) e bloqueio de loops físicos via STP (802.1D/1w).',
+    details:
+      'O padrão IEEE 802.1Q insere uma tag de 4 bytes (VID de 12 bits) em enlaces Trunk para transportar múltiplas VLANs. O STP elege um Root Bridge e coloca portas redundantes em estado Blocking para evitar tempestades de broadcast.',
+    lessonSlug: 'cebraspe-l1-l2-switching-vlans'
+  },
+  {
+    id: 'sdn-mpls-cgnat',
+    term: 'SDN, MPLS & CGNAT (Perícia)',
+    category: 'Networking & Protocols',
+    summary: 'Separação entre planos de controle e dados (SDN), comutação por rótulos (MPLS) e compartilhamento de IPv4 público (CGNAT).',
+    details:
+      'O SDN centraliza decisões em um controlador programável (OpenFlow). O MPLS encaminha pacotes por rótulos L2.5 sem consultar tabela IP completa. No CGNAT (`100.64.0.0/10`), a perícia exige IP + Porta de Origem + Timestamp UTC para identificar o assinante.',
+    lessonSlug: 'cebraspe-sdn-mpls-forensics'
   }
 ];

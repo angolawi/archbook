@@ -88,4 +88,10 @@ export interface PostDiagramTranslation {
     strongAnswerHint: string;
   }>;
   furtherReadingNotes: string[];
+  theory?: Array<{
+    title: string;
+    summary: string;
+    keyPoints: string[];
+    cebraspeTraps?: string[];
+  }>;
 }
