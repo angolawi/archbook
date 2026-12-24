@@ -3,6 +3,48 @@ slug: "network-email-security-protocols"
 title: "Protocolos de Segurança em Redes e E-mail"
 subtitle: "IPsec (AH, ESP, IKE), DNSSEC para integridade de zonas e tríade anti-spoofing SPF, DKIM e DMARC."
 moduleId: "security"
+theory:
+  - title: "1. IPsec (AH, ESP, IKEv2 e Modos Transporte vs Túnel)"
+    summary: "Suíte de protocolos da Camada 3 (Rede) que provê autenticação, integridade e confidencialidade para pacotes IP em VPNs site-to-site ou host-to-host."
+    keyPoints:
+      - "AH (Authentication Header — Protocolo IP 51): garante autenticidade, integridade (inclusive do cabeçalho IP externo) e anti-replay, mas NÃO criptografa dados e quebra com NAT."
+      - "ESP (Encapsulating Security Payload — Protocolo IP 50): provê confidencialidade (criptografia), integridade, autenticidade e anti-replay; compatível com NAT via NAT-T (UDP 4500)."
+      - "Modo Transporte (protege apenas o payload L4+, mantendo IP original) vs Modo Túnel (encapsula e protege o pacote IP inteiro dentro de um novo cabeçalho IP — padrão em VPNs)."
+      - "IKE / IKEv2 (UDP 500 / 4500): negocia associações de segurança (SAs) e troca chaves via Diffie-Hellman."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo AH do IPsec garante confidencialidade ao criptografar o payload do pacote IP' -> ERRADO! AH NÃO criptografa; apenas ESP oferece confidencialidade."
+  - title: "2. DNSSEC (Domain Name System Security Extensions)"
+    summary: "Extensão do DNS que adiciona assinaturas digitais criptográficas aos registros de zona para garantir autenticidade da origem e integridade das respostas contra DNS Poisoning/Spoofing."
+    keyPoints:
+      - "Registros principais: RRSIG (assinatura do conjunto de registros), DNSKEY (chaves públicas ZSK e KSK), DS (Delegation Signer, hash da KSK publicado na zona pai para formar cadeia de confiança) e NSEC/NSEC3 (prova autenticada de inexistência)."
+      - "NÃO criptografa consultas nem respostas DNS — todo o tráfego continua legível na rede."
+      - "Para confidencialidade/privacidade das consultas DNS, utilizam-se DoT (DNS over TLS — TCP 853) ou DoH (DNS over HTTPS — TCP 443)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O DNSSEC criptografa as consultas DNS impedindo que provedores vejam os sites acessados' -> ERRADO! DNSSEC garante apenas autenticidade e integridade por assinatura digital; privacidade exige DoT ou DoH."
+  - title: "3. SPF (Sender Policy Framework)"
+    summary: "Mecanismo anti-spoofing publicado em registro TXT no DNS do domínio remetente, listando quais endereços IP ou servidores estão autorizados a enviar e-mails em seu nome."
+    keyPoints:
+      - "Valida o domínio do envelope SMTP (Return-Path / MAIL FROM), NÃO o cabeçalho From: exibido ao usuário."
+      - "Mecanismos: ip4, ip6, a, mx, include; qualificadores: -all (HardFail), ~all (SoftFail), ?all (Neutral)."
+      - "Limite técnico rígido (RFC 7208): máximo de 10 consultas DNS (lookups) aninhadas por avaliação; exceder gera PermError."
+    cebraspeTraps:
+      - "PEGADINHA: 'O SPF garante que o conteúdo do e-mail não foi alterado durante o trânsito' -> ERRADO! SPF apenas valida se o IP de origem está autorizado pelo domínio do envelope; integridade da mensagem é papel do DKIM."
+  - title: "4. DKIM (DomainKeys Identified Mail)"
+    summary: "Protocolo de autenticação e integridade de e-mail que assina criptograficamente cabeçalhos selecionados e o corpo da mensagem com a chave privada do domínio remetente."
+    keyPoints:
+      - "O servidor de envio insere o cabeçalho `DKIM-Signature` contendo o seletor (`s=`), domínio (`d=`) e assinatura."
+      - "O servidor receptor busca a chave pública no DNS em `<seletor>._domainkey.<domínio>` (registro TXT) e valida a assinatura."
+      - "Sobrevive ao encaminhamento (forwarding) de e-mails, desde que o corpo e os cabeçalhos assinados não sejam modificados."
+    cebraspeTraps:
+      - "PEGADINHA: 'O DKIM criptografa todo o corpo do e-mail para que apenas o destinatário possa lê-lo' -> ERRADO! DKIM assina digitalmente (autenticidade e integridade), não criptografa para sigilo (isso seria S/MIME ou PGP)."
+  - title: "5. DMARC (Domain-based Message Authentication, Reporting & Conformance)"
+    summary: "Política publicada em registro TXT (`_dmarc.<domínio>`) que exige alinhamento entre o domínio do cabeçalho `From:` visível ao usuário e os domínios validados por SPF e/ou DKIM, instruindo o receptor sobre o que fazer com falhas."
+    keyPoints:
+      - "Alinhamento (`aspf=r/s`, `adkim=r/s`): impede que um atacante passe no SPF usando seu próprio domínio no `MAIL FROM` enquanto falsifica o `From:` da vítima."
+      - "Políticas (`p=`): `none` (apenas monitora), `quarantine` (move para spam) e `reject` (rejeita na recepção SMTP)."
+      - "Relatórios: `rua=` (agregados diários em XML) e `ruf=` (forenses por falha individual)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Basta configurar SPF e DKIM para bloquear automaticamente e-mails falsificados no cabeçalho From:' -> ERRADO! Sem DMARC com política `p=quarantine` ou `p=reject` e alinhamento, não há verificação de alinhamento com o `From:`."
 tradeoffs:
   - approach: "IPsec AH vs ESP"
     strengths: "AH autentica inclusive parte do cabeçalho IP externo; ESP oferece confidencialidade (criptografia) além de integridade e proteção contra replay."

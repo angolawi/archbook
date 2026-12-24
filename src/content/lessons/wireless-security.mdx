@@ -3,6 +3,42 @@ slug: "wireless-security"
 title: "Segurança de Redes Sem Fio (Wi-Fi & 802.1X)"
 subtitle: "Evolução WEP, WPA, WPA2 e WPA3 (SAE), controle de acesso 802.1X/EAP e autenticação baseada em contexto."
 moduleId: "security"
+theory:
+  - title: "1. WEP (Wired Equivalent Privacy)"
+    summary: "Primeiro padrão de segurança Wi-Fi (IEEE 802.11, 1997), hoje completamente obsoleto e quebrável em segundos."
+    keyPoints:
+      - "Usa cifra de fluxo RC4 com vetor de inicialização (IV) de apenas 24 bits e verificação de integridade ICV baseada em CRC-32 (linear, não criptográfico)."
+      - "A reutilização rápida de IVs permite recuperar a chave estática por ataques estatísticos (FMS / PTW)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O padrão WEP utiliza algoritmo AES-CCMP e é seguro para redes corporativas' -> ERRADO! WEP usa RC4 com IV de 24 bits; quem introduziu AES-CCMP foi o WPA2."
+  - title: "2. WPA (Wi-Fi Protected Access)"
+    summary: "Padrão de transição criado sobre o hardware legado do WEP para corrigir suas falhas críticas enquanto o 802.11i não era finalizado."
+    keyPoints:
+      - "Ainda usa RC4, mas com protocolo TKIP (Temporal Key Integrity Protocol): mistura chaves por pacote, amplia o IV para 48 bits e substitui CRC-32 por MIC (Michael)."
+      - "Também está obsoleto e vulnerável a ataques contra o TKIP; não deve ser usado."
+  - title: "3. WPA2 (IEEE 802.11i)"
+    summary: "Substituiu RC4/TKIP pelo algoritmo criptográfico forte AES-CCMP (AES em modo Counter com CBC-MAC para autenticidade e integridade)."
+    keyPoints:
+      - "Modo Pessoal (WPA2-PSK): utiliza chave pré-compartilhada e 4-Way Handshake; vulnerável a ataque de dicionário offline se a senha for fraca (captura do handshake)."
+      - "Modo Enterprise: integra-se ao padrão IEEE 802.1X + servidor RADIUS."
+  - title: "4. WPA3"
+    summary: "Padrão moderno que corrige as fraquezas de dicionário offline do WPA2-PSK e torna obrigatória a proteção de quadros de gerenciamento."
+    keyPoints:
+      - "Substitui PSK pelo handshake SAE (Simultaneous Authentication of Equals / Dragonfly), oferecendo Forward Secrecy e resistência a força bruta offline."
+      - "Torna obrigatório o PMF (Protected Management Frames — 802.11w), mitigando ataques de desautenticação forçada."
+      - "Em redes abertas (WPA3-Enhanced Open / OWE), criptografa o tráfego sem exigir senha."
+  - title: "5. IEEE 802.1X & EAP (Extensible Authentication Protocol)"
+    summary: "Arquitetura padrão de controle de acesso à rede baseado em portas (cabeada 802.3 ou sem fio 802.11), separando Suplicante (cliente), Autenticador (Switch/AP) e Servidor de Autenticação (RADIUS/Diameter)."
+    keyPoints:
+      - "EAP é o framework de transporte de autenticação (não um método único): o AP atua apenas como ponte até o RADIUS liberar a porta controlada."
+      - "EAP-TLS: autenticação mútua por certificados X.509 (mais segura); PEAP / EAP-TTLS: túnel TLS protege credenciais internas (usuário/senha) usando certificado apenas no servidor."
+    cebraspeTraps:
+      - "PEGADINHA: 'No 802.1X, o Access Point valida diretamente a senha do usuário em seu banco local' -> ERRADO! O AP é apenas o Autenticador (pass-through) que encaminha as mensagens EAP para o Servidor de Autenticação (RADIUS)."
+  - title: "6. Autenticação Baseada em Contexto"
+    summary: "Avaliação contínua e adaptativa de sinais de risco (localização, horário, postura/conformidade do dispositivo, rede de origem e comportamento) para decidir se o acesso é permitido, bloqueado ou exige MFA adicional."
+    keyPoints:
+      - "Pilar de arquiteturas Zero Trust: a confiança nunca é definitiva após o login inicial."
+      - "Integra sinais de MDM/EDR (disco criptografado, SO atualizado) com regras de acesso dinâmico (NAC / Conditional Access)."
 tradeoffs:
   - approach: "WPA2-PSK / WPA3-SAE (Pessoal) vs Enterprise (802.1X)"
     strengths: "Modo pessoal (PSK/SAE) é simples de configurar sem servidor RADIUS; Enterprise dá credencial única por usuário/dispositivo e revogação imediata."

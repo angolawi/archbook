@@ -3,6 +3,79 @@ slug: "core-ip-transport-routing"
 title: "Protocolos de Rede, Roteamento e Transporte"
 subtitle: "IP, ARP, ICMP, DHCP, roteamento OSPF e BGP, e protocolos de transporte TCP, UDP e SCTP."
 moduleId: "networking"
+theory:
+  - title: "1. IP (Internet Protocol — IPv4 e IPv6)"
+    summary: "Protocolo principal da Camada 3 (Rede / Internet), responsável pelo endereçamento lógico e encaminhamento de pacotes salto a salto entre redes distintas. Opera sem conexão (connectionless) e em regime de melhor esforço (best-effort), sem garantia nativa de entrega ou ordenação."
+    keyPoints:
+      - "Camada OSI: 3 (Rede). Encapsula segmentos L4 em Pacotes (datagramas IP)."
+      - "IPv4 (32 bits): cabeçalho variável (20–60B), possui Header Checksum, TTL e suporta fragmentação em roteadores (Flags DF/MF)."
+      - "IPv6 (128 bits): cabeçalho fixo (40B), sem Header Checksum L3, Hop Limit no lugar de TTL e fragmentação apenas na origem."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo IP garante entrega confiável e ordenada dos pacotes até o destino' -> ERRADO! O IP é best-effort e não orientado à conexão; confiabilidade é papel do TCP/SCTP na Camada 4."
+  - title: "2. ARP (Address Resolution Protocol)"
+    summary: "Protocolo auxiliar que traduz um endereço IPv4 conhecido na rede local (LAN) no endereço físico MAC correspondente (48 bits), permitindo o encapsulamento do quadro Ethernet na Camada 2."
+    keyPoints:
+      - "Camada OSI: fronteira L2/L3 (classificado em Enlace/Acesso à Rede). Usa EtherType 0x0806, sem cabeçalho IP."
+      - "Fluxo: ARP Request é enviado em Broadcast L2 (FF:FF:FF:FF:FF:FF); ARP Reply retorna em Unicast diretamente ao solicitante."
+      - "ARP Gratuito: host anuncia seu próprio IP/MAC para detectar conflito de IP ou atualizar tabelas ARP após failover; vulnerável a ARP Spoofing/Poisoning."
+    cebraspeTraps:
+      - "PEGADINHA: 'O ARP utiliza pacotes UDP na porta 67 para descobrir o MAC do gateway' -> ERRADO! O ARP opera diretamente sobre Ethernet (L2) sem usar IP ou UDP, e no IPv6 foi substituído pelo NDP (ICMPv6)."
+  - title: "3. ICMP (Internet Control Message Protocol)"
+    summary: "Protocolo de controle, diagnóstico e reporte de erros da Camada 3. Não transporta dados de aplicação e não utiliza portas TCP ou UDP — é encapsulado diretamente no IP (Protocol 1 no IPv4; ICMPv6 Protocol 58 no IPv6)."
+    keyPoints:
+      - "Camada OSI: 3 (Rede). Mensagens clássicas: Echo Request (Type 8) / Echo Reply (Type 0) usados pelo ping."
+      - "Time Exceeded (Type 11): gerado quando TTL chega a 0; base do funcionamento do traceroute."
+      - "Destination Unreachable / Fragmentation Needed (Type 3 Code 4): essencial para Path MTU Discovery (PMTUD)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O comando ping utiliza o protocolo ICMP na porta UDP 7' -> ERRADO! ICMP é protocolo de camada 3 e não possui conceito de portas."
+  - title: "4. DHCP (Dynamic Host Configuration Protocol)"
+    summary: "Protocolo de aplicação que atribui automaticamente endereço IP, máscara de sub-rede, gateway padrão e servidores DNS aos hosts da rede por um tempo de concessão (lease time)."
+    keyPoints:
+      - "Camada OSI: 7 (Aplicação), sobre UDP portas 67 (servidor) e 68 (cliente). No DHCPv6 usa UDP 547/546."
+      - "Fluxo DORA: Discover (Broadcast cliente) → Offer (servidor) → Request (Broadcast cliente) → Acknowledge (servidor)."
+      - "DHCP Relay (ip helper-address): encaminha requisições DHCP em broadcast através de roteadores para um servidor DHCP centralizado."
+    cebraspeTraps:
+      - "PEGADINHA: 'O cliente DHCP comunica-se via TCP na porta 67 durante o processo DORA' -> ERRADO! DHCP usa UDP portas 67 (servidor) e 68 (cliente)."
+  - title: "5. OSPF (Open Shortest Path First)"
+    summary: "Protocolo de roteamento interno (IGP — Interior Gateway Protocol) do tipo Estado de Enlace (Link-State). Cada roteador constrói o mapa completo da topologia da área e calcula a árvore de menor caminho usando o algoritmo de Dijkstra (SPF)."
+    keyPoints:
+      - "Camada OSI: 3 (Rede), encapsulado diretamente sobre IP (Protocol 89) — não usa TCP nem UDP."
+      - "Usa custo baseado em largura de banda como métrica (não contagem de saltos como RIP)."
+      - "Hierarquia em áreas: Área 0 (Backbone) interliga todas as demais áreas; trocam LSAs (Link-State Advertisements) via multicast (224.0.0.5 / 224.0.0.6)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O OSPF é um protocolo Distance-Vector que usa contagem de saltos como métrica' -> ERRADO! OSPF é Link-State (Dijkstra) e usa custo de banda; Distance-Vector por saltos é o RIP."
+  - title: "6. BGP (Border Gateway Protocol)"
+    summary: "Único protocolo de roteamento externo (EGP) usado na Internet para interligar Sistemas Autônomos (AS). Classificado como Path-Vector (vetor de caminhos), toma decisões baseadas em políticas de roteamento e atributos como AS_PATH, LOCAL_PREF e MED."
+    keyPoints:
+      - "Camada OSI / Transporte: opera sobre TCP porta 179 (exige sessão TCP estabelecida entre peers)."
+      - "eBGP (entre AS distintos) vs iBGP (dentro do mesmo AS). Previne loops verificando se o próprio ASN já consta no AS_PATH."
+      - "Segurança: RPKI (ROA) valida criptograficamente se um AS tem autorização para anunciar determinado prefixo IP (mitiga BGP Hijacking)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O BGP escolhe rotas exclusivamente pela menor largura de banda ou menor latência física' -> ERRADO! BGP é guiado por políticas administrativas e atributos (AS_PATH, LOCAL_PREF), operando sobre TCP 179."
+  - title: "7. TCP (Transmission Control Protocol)"
+    summary: "Protocolo de transporte orientado à conexão, confiável, full-duplex e orientado a fluxo de bytes (byte-stream). Garante entrega ordenada, sem duplicatas e sem perdas via números de sequência, ACKs e retransmissões."
+    keyPoints:
+      - "Camada OSI: 4 (Transporte). Abertura em 3 vias (SYN → SYN-ACK → ACK); fechamento em 4 vias (FIN/ACK)."
+      - "Controle de Fluxo (RWND — protege o receptor) e Controle de Congestionamento (CWND — Slow Start, AIMD, Fast Retransmit)."
+      - "Cabeçalho padrão de 20 bytes (até 60B com Options). Sofre de Head-of-Line (HoL) blocking por entregar um único fluxo ordenado."
+    cebraspeTraps:
+      - "PEGADINHA: 'O TCP preserva os limites individuais de cada mensagem enviada pela aplicação' -> ERRADO! TCP é byte-stream (sem fronteira de mensagem); quem preserva limites de mensagem é UDP e SCTP."
+  - title: "8. UDP (User Datagram Protocol)"
+    summary: "Protocolo de transporte não orientado à conexão (connectionless) e não confiável (best-effort). Envia datagramas independentes com latência mínima, sem handshake, sem controle de congestionamento nativo e sem retransmissão."
+    keyPoints:
+      - "Camada OSI: 4 (Transporte). Cabeçalho fixo de apenas 8 bytes (Porta Origem, Porta Destino, Comprimento, Checksum)."
+      - "Ideal para tráfego sensível a atraso onde perder um pacote é melhor que retransmitir (VoIP, vídeo ao vivo, jogos) ou consultas rápidas (DNS, DHCP, SNMP)."
+      - "Base do QUIC (HTTP/3), que implementa confiabilidade e streams independentes no espaço de usuário sobre UDP."
+    cebraspeTraps:
+      - "PEGADINHA: 'Por não possuir handshake, o UDP não suporta multiplexação por portas' -> ERRADO! UDP possui portas de origem e destino de 16 bits no seu cabeçalho de 8 bytes."
+  - title: "9. SCTP (Stream Control Transmission Protocol)"
+    summary: "Protocolo de transporte confiável e orientado a mensagens (message-oriented) que combina a confiabilidade do TCP com fronteiras de mensagem do UDP, adicionando multi-streaming e multi-homing nativos."
+    keyPoints:
+      - "Camada OSI: 4 (Transporte, Protocol IP 132). Abertura em 4 vias (4-way handshake com cookie) resistente a SYN Flood."
+      - "Multi-streaming: múltiplos fluxos independentes na mesma associação, eliminando Head-of-Line blocking entre streams."
+      - "Multi-homing: uma única associação suporta múltiplos endereços IP por endpoint para failover transparente (muito usado em sinalização 4G/5G e SS7)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O SCTP é um protocolo não confiável equivalente ao UDP, sem garantia de entrega' -> ERRADO! SCTP é confiável (usa SACK e retransmissão), porém orientado a mensagens com multi-streaming e multi-homing."
 tradeoffs:
   - approach: "TCP vs UDP vs SCTP"
     strengths: "TCP garante entrega ordenada com ampla compatibilidade; UDP oferece latência mínima sem handshake; SCTP oferece confiabilidade com multi-streaming e multi-homing nativos."

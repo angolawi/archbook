@@ -3,6 +3,37 @@ slug: "network-defense-soc"
 title: "Mecanismos e Soluções de Defesa (SOC)"
 subtitle: "Firewall, IDS e IPS, antivírus, EDR, XDR, SIEM, SOAR, NAT, proxy e VPN em defesa em profundidade."
 moduleId: "security"
+theory:
+  - title: "1. Firewall (Stateless, Stateful e NGFW)"
+    summary: "Dispositivo ou software de controle de tráfego entre zonas de confiança distintas que aplica políticas de permissão/bloqueio."
+    keyPoints:
+      - "Packet Filter (Stateless): analisa cada pacote isoladamente por IP, porta e protocolo (L3/L4) sem lembrar conexões."
+      - "Stateful Inspection: mantém tabela de estados de conexão (ex.: permite retorno de sessões já iniciadas)."
+      - "NGFW (Next-Generation Firewall): inspeciona até Camada 7 (DPI — Deep Packet Inspection), identifica aplicações, integra IPS e inteligência de ameaças."
+  - title: "2. IDS vs IPS (Detecção e Prevenção de Intrusão)"
+    summary: "Sistemas que analisam tráfego de rede ou eventos de host em busca de padrões maliciosos (assinaturas) ou desvios comportamentais (anomalias)."
+    keyPoints:
+      - "IDS (Intrusion Detection System): opera fora de banda (out-of-band, via porta SPAN/TAP); apenas detecta e gera alertas sem bloquear pacotes."
+      - "IPS (Intrusion Prevention System): opera em linha (inline) no caminho do tráfego; pode descartar pacotes e resetar sessões em tempo real."
+    cebraspeTraps:
+      - "PEGADINHA: 'Um IDS conectado em porta espelhada (SPAN) bloqueia automaticamente pacotes maliciosos antes que cheguem ao servidor' -> ERRADO! Em porta SPAN/TAP o IDS recebe apenas cópia passiva e NÃO bloqueia tráfego em trânsito; quem bloqueia em linha é o IPS."
+  - title: "3. Antivírus (EPP), EDR e XDR"
+    summary: "Camadas evolutivas de proteção de endpoints e resposta a incidentes."
+    keyPoints:
+      - "Antivírus tradicional (EPP): focado em prevenção por assinaturas de arquivos conhecidos e heurística básica."
+      - "EDR (Endpoint Detection and Response): grava telemetria contínua de processos, registros, rede e memória no endpoint para caça a ameaças (threat hunting) e isolamento remoto."
+      - "XDR (Extended Detection and Response): correlaciona telemetria de múltiplos domínios (endpoints + rede + e-mail + nuvem/identidade) em uma única plataforma."
+  - title: "4. SIEM e SOAR"
+    summary: "Núcleo de monitoramento e automação de um Centro de Operações de Segurança (SOC)."
+    keyPoints:
+      - "SIEM (Security Information and Event Management): coleta, normaliza, armazena e correlaciona logs de firewalls, servidores, AD e apps para gerar alertas e atender auditorias."
+      - "SOAR (Security Orchestration, Automation and Response): executa playbooks automatizados (ex.: bloquear IP no firewall, desabilitar conta no AD, abrir ticket) a partir de alertas do SIEM/EDR."
+  - title: "5. NAT, Proxy e VPN"
+    summary: "Tecnologias de tradução, intermediação e tunelamento seguro na borda da rede."
+    keyPoints:
+      - "NAT/PAT: traduz IPs privados (RFC 1918) para IPs públicos; não é mecanismo de criptografia nem substitui firewall."
+      - "Proxy (Forward vs Reverso): Forward media clientes internos para a Internet (cache, filtro URL); Reverso fica à frente de servidores (TLS termination, WAF, balanceamento)."
+      - "VPN (IPsec L3 ou SSL/TLS L4-L7, WireGuard): cria túnel criptografado autenticando as pontas sobre redes públicas não confiáveis."
 tradeoffs:
   - approach: "IDS (Fora de Banda) vs IPS (Inline)"
     strengths: "O IDS analisa cópia de tráfego (SPAN/TAP) sem adicionar latência nem risco de derrubar tráfego legítimo; o IPS bloqueia ataques em tempo real."

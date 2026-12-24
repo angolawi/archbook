@@ -65,11 +65,12 @@ interface AccordionProps {
   title: string;
   badge?: string;
   icon: React.ReactNode;
+  defaultOpen?: boolean;
   children: React.ReactNode;
 }
 
-function CollapsibleSection({ title, badge, icon, children }: AccordionProps) {
-  const [open, setOpen] = useState(false);
+function CollapsibleSection({ title, badge, icon, defaultOpen = false, children }: AccordionProps) {
+  const [open, setOpen] = useState(defaultOpen);
 
   return (
     <div className="notebook-sheet overflow-hidden">
@@ -176,6 +177,7 @@ export default function PostDiagramDrawer({
           title="Teoria Completa & Pontos de Prova (CEBRASPE)"
           badge={`${data.theory.length} blocos`}
           icon={<BookOpen className="h-3.5 w-3.5" />}
+          defaultOpen={true}
         >
           <div className="space-y-3">
             {data.theory.map((block, idx) => (

@@ -3,6 +3,79 @@ slug: "application-transfer-protocols"
 title: "Protocolos de Aplicação, Transferência e E-mail"
 subtitle: "DNS, HTTP/HTTPS, SSL vs TLS, SSH, FTP vs SFTP e a pilha de correio eletrônico SMTP, IMAP e POP3."
 moduleId: "networking"
+theory:
+  - title: "1. DNS (Domain Name System)"
+    summary: "Sistema hierárquico e distribuído que traduz nomes de domínio legíveis (ex.: www.gov.br) em endereços IP (A/AAAA) e outros registros de serviço."
+    keyPoints:
+      - "Camada OSI: 7 (Aplicação). Porta padrão 53: usa UDP para consultas normais e TCP para transferência de zona (AXFR) ou respostas grandes (>512B sem EDNS0)."
+      - "Hierarquia: Resolvedor Recursivo → Root Servers (.) → TLD (.br, .com) → Servidor Autoritativo do domínio."
+      - "Registros principais: A (IPv4), AAAA (IPv6), CNAME (apelido), MX (servidor de e-mail), NS (autoridade), PTR (reverso IP→nome), TXT (SPF/DKIM/DMARC)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo DNS utiliza exclusivamente UDP na porta 53 em todas as suas operações' -> ERRADO! Consultas padrão usam UDP 53, mas transferência de zona (AXFR) e respostas extensas usam TCP 53."
+  - title: "2. HTTP (Hypertext Transfer Protocol)"
+    summary: "Protocolo cliente-servidor sem estado (stateless) da Web para transferência de hipertexto, APIs REST e recursos multimídia."
+    keyPoints:
+      - "Camada OSI: 7 (Aplicação). Porta padrão TCP 80 (HTTP/1.1 e HTTP/2); HTTP/3 roda sobre QUIC (UDP)."
+      - "Métodos principais: GET (leitura idempotente), POST (criação/processamento), PUT (substituição idempotente), PATCH (parcial), DELETE, HEAD e OPTIONS."
+      - "Códigos de status: 2xx (sucesso), 3xx (redirecionamento), 4xx (erro do cliente, ex.: 401/403/404), 5xx (erro do servidor, ex.: 500/502/503)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O HTTP/3 mantém o protocolo TCP na porta 80 para compatibilidade' -> ERRADO! HTTP/3 opera sobre QUIC (UDP 443 com TLS 1.3 integrado), eliminando o HoL blocking do TCP."
+  - title: "3. HTTPS & SSL/TLS (Transport Layer Security)"
+    summary: "HTTPS é o protocolo HTTP encapsulado dentro de um canal criptografado SSL/TLS, garantindo confidencialidade, integridade e autenticidade do servidor (ou mútua no mTLS)."
+    keyPoints:
+      - "Porta padrão: TCP 443. SSL 2.0/3.0 e TLS 1.0/1.1 são obsoletos e inseguros; padrão atual é TLS 1.2 (com AEAD) e TLS 1.3 (1-RTT, Forward Secrecy obrigatória via ECDHE)."
+      - "Handshake híbrido: criptografia assimétrica (RSA/ECDSA/Ed25519 + X.509) autentica e negocia chaves; a troca de dados da sessão usa criptografia simétrica rápida (AES-GCM / ChaCha20-Poly1305)."
+      - "Certificados digitais X.509 são validados em cadeia até uma Autoridade Certificadora Raiz (CA) confiável."
+    cebraspeTraps:
+      - "PEGADINHA: 'No HTTPS, todo o tráfego de páginas web é criptografado com a chave privada RSA do servidor' -> ERRADO! A assimétrica só ocorre no handshake para autenticação e troca de segredo; os dados trafegam com chave de sessão SIMÉTRICA."
+  - title: "4. SSH (Secure Shell)"
+    summary: "Protocolo criptográfico para administração remota segura de servidores (terminal interativo e execução de comandos), substituindo protocolos legados em texto claro como Telnet e rlogin."
+    keyPoints:
+      - "Camada OSI: 7 (Aplicação). Porta padrão TCP 22."
+      - "Autenticação por senha ou preferencialmente por par de chaves assimétricas (Ed25519, ECDSA, RSA)."
+      - "Suporta tunelamento (Port Forwarding local/remoto/dinâmico SOCKS) e serve de transporte seguro para SCP e SFTP."
+    cebraspeTraps:
+      - "PEGADINHA: 'O SSH utiliza a porta TCP 23, a mesma do Telnet' -> ERRADO! Telnet usa TCP 23 (texto claro); SSH usa TCP 22 (criptografado)."
+  - title: "5. FTP (File Transfer Protocol)"
+    summary: "Protocolo clássico para transferência de arquivos entre cliente e servidor, projetado originalmente sem criptografia (usuário, senha e arquivos trafegam em texto claro)."
+    keyPoints:
+      - "Camada OSI: 7 (Aplicação). Usa DOIS canais TCP separados: porta 21 (controle/comandos) e porta 20 (dados no modo Ativo)."
+      - "Modo Ativo: servidor inicia conexão de dados da porta 20 para o cliente. Modo Passivo (PASV): cliente inicia ambas as conexões para contornar NAT/firewalls."
+      - "FTPS adiciona TLS ao FTP (portas 21 com STARTTLS ou 990 implícito) — diferente de SFTP."
+    cebraspeTraps:
+      - "PEGADINHA: 'O FTP utiliza apenas a porta TCP 21 para comandos e transferência de arquivos' -> ERRADO! A porta 21 é apenas o canal de controle; os dados trafegam em conexão separada (porta 20 no modo ativo ou porta alta no modo passivo)."
+  - title: "6. SFTP (SSH File Transfer Protocol)"
+    summary: "Protocolo seguro de transferência e manipulação de arquivos que executa como um subsistema dentro de uma conexão SSH autenticada e criptografada."
+    keyPoints:
+      - "Porta padrão: TCP 22 (única conexão, sem canal separado de dados como no FTP)."
+      - "Criptografa credenciais, comandos e dados de ponta a ponta, atravessando NAT e firewalls com facilidade."
+      - "Não confundir SFTP (sobre SSH, porta 22) com FTPS (FTP sobre SSL/TLS, portas 21/990) nem com TFTP (UDP 69, trivial, sem autenticação)."
+    cebraspeTraps:
+      - "PEGADINHA: 'SFTP é simplesmente o protocolo FTP encapsulado em SSL/TLS na porta 990' -> ERRADO! FTP sobre SSL/TLS é o FTPS; SFTP é um protocolo próprio que roda sobre SSH na porta TCP 22."
+  - title: "7. SMTP (Simple Mail Transfer Protocol)"
+    summary: "Protocolo padrão da Internet para ENVIO e encaminhamento (push) de mensagens de correio eletrônico entre clientes (MUA) e servidores (MSA/MTA) e entre servidores de e-mail."
+    keyPoints:
+      - "Camada OSI: 7 (Aplicação). Portas TCP: 25 (relay entre servidores MTA), 587 (submissão autenticada com STARTTLS — recomendada para clientes) e 465 (SMTPS com TLS implícito)."
+      - "Responsável apenas pelo envio/entrega até o servidor de destino; NÃO serve para o usuário ler/baixar sua caixa postal."
+      - "Protegido contra spoofing pela tríade SPF, DKIM e DMARC."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo SMTP é utilizado pelo cliente de e-mail para baixar mensagens da caixa de entrada do servidor' -> ERRADO! SMTP é exclusivamente para ENVIO/encaminhamento; leitura/recebimento usa IMAP ou POP3."
+  - title: "8. IMAP (Internet Message Access Protocol)"
+    summary: "Protocolo de acesso e leitura de correio eletrônico que mantém as mensagens, pastas e estados (lida, respondida, rascunho) armazenados e sincronizados diretamente no servidor."
+    keyPoints:
+      - "Camada OSI: 7 (Aplicação). Portas TCP: 143 (IMAP com STARTTLS) e 993 (IMAPS sobre TLS)."
+      - "Permite acesso simultâneo e sincronizado a partir de múltiplos dispositivos (celular, desktop, webmail)."
+      - "Baixa sob demanda (cabeçalhos primeiro, anexos ao abrir), economizando banda."
+    cebraspeTraps:
+      - "PEGADINHA: 'No IMAP, todas as mensagens são removidas do servidor imediatamente após o download pelo cliente' -> ERRADO! Esse é o comportamento padrão do POP3; o IMAP mantém e sincroniza tudo no servidor."
+  - title: "9. POP3 (Post Office Protocol v3)"
+    summary: "Protocolo simples de recebimento de e-mails projetado para baixar mensagens do servidor para o armazenamento local do cliente (leitura offline)."
+    keyPoints:
+      - "Camada OSI: 7 (Aplicação). Portas TCP: 110 (POP3) e 995 (POP3S sobre TLS)."
+      - "Comportamento clássico: baixa toda a caixa de entrada e apaga do servidor (embora clientes modernos permitam configurar 'deixar cópia no servidor')."
+      - "Não sincroniza pastas enviadas, marcadores ou status de leitura entre vários aparelhos."
+    cebraspeTraps:
+      - "PEGADINHA: 'O POP3 envia e-mails na porta 110 enquanto o IMAP envia na porta 143' -> ERRADO! Nem POP3 nem IMAP enviam e-mails — ambos são protocolos de RECEBIMENTO/leitura; o envio é feito pelo SMTP."
 tradeoffs:
   - approach: "IMAP vs POP3 para Acesso à Caixa Postal"
     strengths: "IMAP sincroniza pastas, lidos/não lidos e rascunhos entre múltiplos dispositivos no servidor; POP3 permite leitura offline simples economizando espaço no servidor."

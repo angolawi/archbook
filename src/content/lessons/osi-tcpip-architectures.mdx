@@ -3,6 +3,28 @@ slug: "osi-tcpip-architectures"
 title: "Arquiteturas e Modelos de Referência"
 subtitle: "Modelo OSI (7 camadas), arquitetura TCP/IP, encapsulamento de PDUs, modelo cliente-servidor e redes peer-to-peer (P2P)."
 moduleId: "networking"
+theory:
+  - title: "1. Modelo de Referência OSI (ISO/IEC 7498 — 7 Camadas)"
+    summary: "Modelo conceitual em 7 camadas padronizado pela ISO para interoperabilidade e diagnóstico de redes."
+    keyPoints:
+      - "Camadas baixas (mídia/transporte): 1. Física (Bits) → 2. Enlace (Quadro/Frame, MAC, Switch L2) → 3. Rede (Pacote, IP, Roteador)."
+      - "Camada intermediária: 4. Transporte (Segmento TCP / Datagrama UDP, portas, confiabilidade ponta a ponta)."
+      - "Camadas altas (orientadas à aplicação): 5. Sessão (controle de diálogo) → 6. Apresentação (codificação UTF-8, compressão, criptografia) → 7. Aplicação (Dados, HTTP, DNS, SMTP)."
+    cebraspeTraps:
+      - "PEGADINHA: 'A criptografia e a compressão de dados pertencem à camada de Sessão do modelo OSI' -> ERRADO! Criptografia, compressão e formatação pertencem à camada 6 (Apresentação)."
+  - title: "2. Arquitetura TCP/IP (4 Camadas)"
+    summary: "Modelo prático sobre o qual a Internet foi construída (RFC 1122), consolidando as camadas do OSI."
+    keyPoints:
+      - "1. Acesso à Rede (equivalente a Física + Enlace do OSI)."
+      - "2. Internet (equivalente à Rede do OSI: IP, ICMP, ARP)."
+      - "3. Transporte (equivalente ao Transporte do OSI: TCP, UDP, SCTP)."
+      - "4. Aplicação (consolida Sessão + Apresentação + Aplicação do OSI: HTTP, DNS, TLS, SSH, SMTP)."
+  - title: "3. Arquitetura Cliente-Servidor vs Redes Peer-to-Peer (P2P)"
+    summary: "Paradigmas de organização lógica e distribuição de recursos entre nós da rede."
+    keyPoints:
+      - "Cliente-Servidor: papéis assimétricos; servidor passivo aguarda requisições de clientes ativos. Facilita governança, segurança e consistência, mas cria possível SPOF e gargalo de banda central."
+      - "P2P Puro (ex.: DHT): todos os nós são simultaneamente clientes e servidores (servents), sem ponto central de falha; banda escala com novos pares."
+      - "P2P Híbrido: usa servidor/tracker central apenas para descoberta/sinalização, mantendo a troca pesada de dados diretamente entre pares."
 tradeoffs:
   - approach: "Modelo OSI (7 Camadas) vs Arquitetura TCP/IP (4 Camadas)"
     strengths: "O OSI oferece granularidade didática separando Sessão e Apresentação; o TCP/IP reflete diretamente os protocolos reais da Internet."

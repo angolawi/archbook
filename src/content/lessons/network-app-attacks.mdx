@@ -3,6 +3,33 @@ slug: "network-app-attacks"
 title: "Ataques a Redes e Aplicações"
 subtitle: "DoS/DDoS, botnets, Ping da Morte, UDP/MAC flood, IP/ARP spoofing, DNS poisoning, buffer overflow, SQLi, XSS, phishing e zero-day."
 moduleId: "security"
+theory:
+  - title: "1. DoS, DDoS, Botnets, UDP Flood e Ping da Morte"
+    summary: "Ataques voltados à quebra do pilar de DISPONIBILIDADE, exaurindo banda, tabelas de estado ou CPU dos alvos."
+    keyPoints:
+      - "DoS (1 origem) vs DDoS (múltiplas origens coordenadas por uma Botnet de dispositivos comprometidos/zumbis sob comando C2)."
+      - "UDP Flood: envia enxurrada de datagramas UDP para portas aleatórias saturando banda e gerando ICMP Port Unreachable."
+      - "Ping da Morte (Ping of Death): ataque clássico que enviava pacote ICMP fragmentado cuja remontagem excedia 65.535 bytes (limite IPv4), travando pilhas TCP/IP antigas."
+  - title: "2. MAC Flooding, IP Spoofing, ARP Spoofing e DNS Poisoning"
+    summary: "Ataques de manipulação de endereçamento e resolução nas camadas 2, 3 e 7."
+    keyPoints:
+      - "MAC Flooding (L2): inunda o switch com milhares de MACs falsos até lotar a tabela CAM, forçando o switch a operar como Hub (Fail-Open / flooding); mitigado com Port Security."
+      - "IP Spoofing (L3): falsifica o IP de origem no cabeçalho IP (comum em DDoS por amplificação/reflexão DNS/NTP); mitigado com BCP 38 (uRPF)."
+      - "ARP Spoofing / Poisoning (L2/L3): envia ARP Replies falsos associando o MAC do atacante ao IP do gateway, viabilizando Man-in-the-Middle (MitM) na LAN; mitigado com Dynamic ARP Inspection (DAI)."
+      - "DNS Poisoning (Cache Poisoning): injeta registros falsos no cache do resolvedor DNS desviando usuários para servidores maliciosos; mitigado com DNSSEC."
+  - title: "3. Buffer Overflow, SQL Injection (SQLi) e Cross-Site Scripting (XSS)"
+    summary: "Vulnerabilidades clássicas de desenvolvimento seguro e camada de aplicação."
+    keyPoints:
+      - "Buffer Overflow: escrita além dos limites alocados na memória (stack/heap), permitindo sobrescrever endereço de retorno e executar código arbitrário; mitigado com ASLR, DEP/NX, Stack Canaries e linguagens memory-safe."
+      - "SQL Injection (SQLi): entrada do usuário é concatenada diretamente em queries SQL alterando a lógica no banco; mitigado com Prepared Statements (consultas parametrizadas)."
+      - "XSS (Refletido, Armazenado e DOM-based): injeção de JavaScript malicioso executado no NAVEGADOR da vítima (roubo de sessão/tokens); mitigado com escape contextual e Content Security Policy (CSP)."
+    cebraspeTraps:
+      - "PEGADINHA: 'No ataque XSS, o código malicioso é executado diretamente no servidor de banco de dados' -> ERRADO! XSS executa no navegador (client-side) da vítima; quem ataca o banco de dados é o SQL Injection."
+  - title: "4. Phishing e Zero-Day Exploits"
+    summary: "Ameaças baseadas em engenharia social e exploração de falhas inéditas."
+    keyPoints:
+      - "Phishing (e Spear Phishing direcionado): engenharia social para roubar credenciais ou induzir execução de malware; mitigado com FIDO2/WebAuthn (vinculado à origem) e DMARC."
+      - "Zero-Day Exploit: exploração de vulnerabilidade recém-descoberta para a qual ainda não existe patch oficial nem assinatura de antivírus (dia zero de proteção)."
 tradeoffs:
   - approach: "WAF na Borda vs Correção Segura no Código (SQLi / XSS)"
     strengths: "WAF oferece proteção virtual imediata (virtual patching) para aplicações legadas enquanto o código não é corrigido."
