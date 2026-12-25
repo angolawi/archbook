@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Geração de chave moderna Ed25519, transferência via SFTP na porta 22 e diretivas essenciais do sshd_config.'
   },
   quiz: {
+    'cebraspe-q305': {
+      question: '[CEBRASPE #305] Acerca de protocolos de rede e sistemas de detecção de intrusão (IDS), julgue o item a seguir. Na consulta recursiva do DNS, o servidor de nomes responde com a próxima etapa e o resolvedor local continua o processo.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Na consulta iterativa o servidor devolve a próxima referência; na consulta recursiva o servidor resolve todo o caminho até a resposta final.'
+    },
+    'cebraspe-q163': {
+      question: '[CEBRASPE #163] Julgue o próximo item, relativo a conceitos de redes de computadores, a técnicas de regressão e a modelagem de dados relacional e multidimensional. O protocolo HTTPS substitui o protocolo HTTP pelo protocolo SSL/TLS, razão pela qual o protocolo HTTP deixa de existir durante a comunicação segura entre cliente e servidor.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O HTTPS não elimina o HTTP: ele encapsula o protocolo HTTP dentro de um canal criptografado SSL/TLS.'
+    },
+    'cebraspe-q164': {
+      question: '[CEBRASPE #164] A respeito de redes de computadores, julgue o item a seguir. HTTP (hypertext transfer protocol) é um protocolo da camada de aplicação da Web e usa o TCP (transmission control protocol) como seu protocolo de transporte subjacente; como o servidor envia ao cliente os arquivos solicitados sem armazenar informação de estado sobre o cliente, o HTTP é denominado protocolo sem estado.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O HTTP é um protocolo da camada de aplicação sobre TCP e é stateless (não mantém estado entre requisições por padrão).'
+    },
+    'cebraspe-q146': {
+      question: '[CEBRASPE #146] Julgue o item a seguir, relativos a raciocínio lógico e analítico. O protocolo IMAP transfere as mensagens da caixa de entrada do servidor para o armazenamento local, apagando-as automaticamente do servidor por padrão.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Quem baixa e apaga mensagens do servidor por padrão é o POP3; o IMAP mantém mensagens e pastas sincronizadas no servidor.'
+    },
+    'cebraspe-q143': {
+      question: '[CEBRASPE #143] Acerca de endereçamento e protocolos da família TCP/IP, julgue o item a seguir. O SMTP (simple mail transport protocol) opera na camada de transporte do protocolo TCP/IP.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O SMTP (Simple Mail Transfer Protocol) opera na camada de Aplicação (usando TCP 25/587/465), não na camada de Transporte.'
+    },
     'app-smtp-imap-pop3': {
       question: 'Em um sistema completo de correio eletrônico, qual é o papel de cada protocolo?',
       options: [

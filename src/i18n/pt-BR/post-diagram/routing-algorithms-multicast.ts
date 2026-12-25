@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Tabela de referência rápida com tipo, algoritmo, transporte, métrica e convergência.'
   },
   quiz: {
+    'cebraspe-q199': {
+      question: '[CEBRASPE #199] A respeito de redes de computadores, julgue o item a seguir. No algoritmo de vetor de distâncias, cada nó recebe alguma informação de um ou mais vizinhos diretamente ligados a ele e, em seguida, distribui os resultados de seus cálculos para seus vizinhos, sendo, assim, considerado um algoritmo distribuído.',
+      options: ['Certo', 'Errado'],
+      explanation: 'No algoritmo Distance-Vector (Bellman-Ford), cada nó troca vetores de distância apenas com seus vizinhos diretos de forma distribuída.'
+    },
+    'cebraspe-q189': {
+      question: '[CEBRASPE #189] Em relação aos equipamentos de redes, julgue o item que se segue. O protocolo RIP disponível em roteadores gera pacotes que são transmitidos via protocolo UDP, carregados em pacotes IP.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O RIP encapsula suas mensagens de roteamento dentro de datagramas UDP (porta 520), transportados em pacotes IP.'
+    },
+    'cebraspe-q191': {
+      question: '[CEBRASPE #191] A respeito de protocolos de comunicação e de infraestrutura de rede, julgue o item seguinte. OSPF (open shortest path first) é um protocolo de roteamento de estado de link suportado exclusivamente por redes IPv6, sendo utilizado em redes de diferentes escalas, devido à sua escalabilidade e estabilidade.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O OSPF suporta tanto IPv4 (OSPFv2) quanto IPv6 (OSPFv3), não sendo exclusivo de IPv6.'
+    },
+    'cebraspe-q193': {
+      question: '[CEBRASPE #193] Acerca de fundamentos de Linux, de criptografia, de noções de roteamento e switching e de segurança em redes de computadores e dispositivos de proteção, julgue o item a seguir. O BGP (border gateway protocol) constitui o principal protocolo de roteamento exterior (EGP) da Internet, funcionando como um protocolo de vetor de caminho (path- vector) para a troca de informações de alcançabilidade entre distintos sistemas autônomos (AS).',
+      options: ['Certo', 'Errado'],
+      explanation: 'O BGP é o protocolo de roteamento exterior (EGP) padrão da Internet baseado em Path-Vector para troca de prefixos entre ASs.'
+    },
+    'cebraspe-q194': {
+      question: '[CEBRASPE #194] Acerca de BGP, DNS, POP3, SMTP e MIB, julgue o item a seguir. No protocolo BGP, AS_PATH e NEXT_HOP são exemplos de atributos obrigatórios e LOCAL_PREF é um exemplo de atributo não obrigatório.',
+      options: ['Certo', 'Errado'],
+      explanation: 'No BGP, AS_PATH e NEXT_HOP são atributos well-known mandatory (obrigatórios); LOCAL_PREF é well-known discretionary (usado no iBGP).'
+    },
     'rt-dijkstra-bellman': {
       question: 'Qual algoritmo é utilizado pelo protocolo OSPF para calcular a árvore de caminhos mais curtos a partir da LSDB?',
       options: [

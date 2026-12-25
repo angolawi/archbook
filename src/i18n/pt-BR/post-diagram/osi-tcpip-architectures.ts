@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Tabela de equivalência entre as 7 camadas do modelo OSI, as 4 camadas da arquitetura TCP/IP, PDUs e protocolos.'
   },
   quiz: {
+    'cebraspe-q9': {
+      question: '[CEBRASPE #9] A respeito de elementos de interconexão de redes de computadores, bem como de noções dos modelos de referência OSI (open system interconnection reference model), julgue o item a seguir. A camada de apresentação do modelo OSI é responsável pelo controle de diálogo e pela sincronização no estabelecimento de conexões.',
+      options: ['Certo', 'Errado'],
+      explanation: 'A camada 6 (Apresentação) trata de tradução, compressão e criptografia; controle de diálogo e sincronização pertencem à camada 5 (Sessão).'
+    },
+    'cebraspe-q10': {
+      question: '[CEBRASPE #10] A respeito de elementos de interconexão de redes de computadores, bem como de noções dos modelos de referência OSI (open system interconnection reference model), julgue o item a seguir. As funções das camadas de apresentação, sessão e aplicação do modelo OSI são realizadas pela camada de aplicação do modelo TCP/IP.',
+      options: ['Certo', 'Errado'],
+      explanation: 'A arquitetura TCP/IP consolida as camadas 5 (Sessão), 6 (Apresentação) e 7 (Aplicação) do modelo OSI em sua camada de Aplicação.'
+    },
+    'cebraspe-q11': {
+      question: '[CEBRASPE #11] Em relação a redes de computadores, julgue o item a seguir. No modelo OSI, a camada de rede suporta a conversão de formatos de dados e a criptografia para garantir a segurança da informação.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Conversão de formatos e criptografia pertencem à camada de Apresentação (camada 6), não à camada de Rede (camada 3).'
+    },
+    'cebraspe-q31': {
+      question: '[CEBRASPE #31] A respeito da arquitetura de rede TCP/IP, julgue o item a seguir. Na camada de aplicação estão os protocolos do mais alto nível, como HTTP, SSH, SMTP e DNS.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Protocolos voltados ao usuário final como HTTP, SSH, SMTP e DNS operam na camada de Aplicação do TCP/IP.'
+    },
+    'cebraspe-q85': {
+      question: '[CEBRASPE #85] A respeito de redes de comunicação de dados e assuntos correlatos, julgue o item que se segue. Em uma rede ponto a ponto (peer to peer) de computadores, que não depende de servidores interconectados, cada ponto torna-se tanto um cliente quanto um servidor, possibilitando a troca de informações entre si ou até mesmo compartilhando periféricos conectados à rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Em redes P2P puras, não há dependência de servidor central: cada nó atua simultaneamente como cliente e servidor.'
+    },
     'arch-osi-pdu': {
       question: 'Qual é a sequência correta de PDUs (Unidades de Dados de Protocolo) durante o encapsulamento da camada de Aplicação até a Física?',
       options: [

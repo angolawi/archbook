@@ -76,6 +76,8 @@ theory:
       - "Comutação de Circuitos (Camada Física — ex.: telefonia PSTN): estabelece caminho físico dedicado antes da transferência em 3 fases (Setup → Transferência de Dados → Teardown). Recursos reservados (sem disputa após setup), retardo mínimo constante após estabelecimento, porém baixa eficiência se houver silêncio."
       - "Comutação de Pacotes — Redes de Datagramas (Camada de Rede — ex.: Internet IP): sem fase de setup; cada pacote carrega endereço destino completo e é roteado independentemente (pode seguir rotas distintas e chegar fora de ordem). Alta eficiência estatística, mas sujeita a filas, jitter e perda."
       - "Comutação de Pacotes — Redes de Circuitos Virtuais (Camada de Enlace/L2.5 — ex.: Frame Relay, ATM, MPLS): combina características de ambos! Possui 3 fases (Setup estabelece VCI nas tabelas, Transferência usando rótulos curtos VCI/VPI/Label no mesmo caminho ordenado, Teardown). Garante ordenação na mesma rota."
+      - "X.25 e Frame Relay (WANs Legadas): X.25 operava em L1–L3 com controle de erro e fluxo salto a salto (muito lento para fibras limpas). O Frame Relay simplificou para L1–L2 usando circuitos virtuais identificados por DLCI (Data Link Connection Identifier), taxa garantida CIR, sinalização de congestionamento FECN/BECN/DE e interface LMI."
+      - "DTN (Delay Tolerant Networking — RFC 4838 / Bundle Protocol): arquitetura para redes com latência extrema, desconexões frequentes e ausência de caminho fim-a-fim simultâneo (ex.: redes espaciais/satélites intermitentes), usando armazenamento persistente Store-and-Forward por custódia."
     cebraspeTraps:
       - "PEGADINHA: 'Na comutação por circuitos virtuais, pacotes de uma mesma conexão podem seguir caminhos diferentes e chegar fora de ordem' -> ERRADO! Em circuitos virtuais, o caminho lógico é fixado na fase de setup e todos os pacotes seguem a mesma rota em ordem; caminhos independentes ocorrem em redes de DATAGRAMAS."
 tradeoffs:
@@ -136,6 +138,41 @@ quiz:
       - "TDM Síncrono puro"
     correctIndex: 1
     explanation: "Redes de Circuitos Virtuais (Frame Relay, ATM, MPLS) usam setup/teardown e encaminham pacotes ordenadamente pelo mesmo caminho usando identificadores curtos."
+  - id: "cebraspe-q1"
+    question: "[CEBRASPE #1] As redes de computadores evoluíram muito nos últimos anos, permitindo a interconexão de inúmeros tipos de recursos computacionais. Entretanto, alguns conceitos não mudaram ao longo dos anos. Acerca de redes de computadores, julgue o item a seguir. Enlaces transmitem dados na mesma taxa, independentemente da tecnologia de transmissão, e são medidos em bytes por minuto."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Enlaces têm taxas distintas conforme o meio/tecnologia e são medidos em bits por segundo (bps), não bytes por minuto."
+  - id: "cebraspe-q2"
+    question: "[CEBRASPE #2] As redes de computadores evoluíram muito nos últimos anos, permitindo a interconexão de inúmeros tipos de recursos computacionais. Entretanto, alguns conceitos não mudaram ao longo dos anos. Acerca de redes de computadores, julgue o item a seguir. Os hosts são conectados entre si por enlaces de comunicação e comutadores de pacotes."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "Na arquitetura de redes, hosts finais são interligados por enlaces de comunicação e comutadores de pacotes (roteadores/switches)."
+  - id: "cebraspe-q67"
+    question: "[CEBRASPE #67] Acerca de técnicas de comunicação de dados e de comutação, julgue o item a seguir. Na comutação de células, um enlace de canal virtual (VCL) é formado pela concatenação de conexões virtuais estabelecidas nos vários enlaces da rede, da origem até o destino, formando um caminho único por meio do qual as células serão encaminhadas."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Em redes ATM, um VCL (Virtual Channel Link) é apenas um trecho de um único enlace; a concatenação fim-a-fim forma um VCC (Virtual Channel Connection)."
+  - id: "cebraspe-q329"
+    question: "[CEBRASPE #329] Com relação a protocolos, switching e gerenciamento em redes de computadores, julgue o item a seguir. Nos projetos de redes de computadores, a multiplexação estatística é uma questão da alocação de recursos que trata especificamente de como impedir que um transmissor rápido envie uma quantidade excessiva de dados a um receptor mais lento."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Impedir que transmissor rápido sature receptor lento é Controle de Fluxo, não multiplexação estatística."
+  - id: "cebraspe-q704"
+    question: "[CEBRASPE #704] A respeito de redes de comunicação de dados e assuntos correlatos, julgue o item que se segue. Os modelos DTN (delay-tolerant network, ou disruption-tolerant network) são utilizados para se gerenciar os pacotes de mensagens quando eles crescem nos roteadores, sem o descarte de pacotes, e cabe à camada de transporte receber feedback da camada de rede e diminuir a taxa de tráfego enviado para a rede."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Redes DTN usam armazenamento persistente Store-and-Forward por custódia para tolerar desconexões longas, sem depender de feedback fim-a-fim de transporte."
 interviewQuestions:
   - prompt: "Qual a diferença entre tempo de transmissão e tempo de propagação, e por que aumentar a banda não reduz a latência mínima transatlântica?"
     strongAnswerHint: "Tempo de transmissão = tamanho_pacote / banda (cai com mais Mbps/Gbps); tempo de propagação = distância / velocidade_meio (limitado pela velocidade da luz na fibra ~200.000 km/s)."

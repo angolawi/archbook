@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Resumo de domínios de colisão/broadcast por equipamento e composição da tag Ethernet 802.1Q.'
   },
   quiz: {
+    'cebraspe-q205': {
+      question: '[CEBRASPE #205] Julgue o próximo item, a respeito de meios de transmissão, tipos de cabeamento, tecnologias, modelos de referência e elementos de rede. Os hubs operam na camada física, conectam várias linhas e retransmitem sinais para todas as portas, mas sem inteligência de comutação.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Hubs são repetidores multiporta da camada física (L1) que replicam sinais para todas as portas sem inteligência de comutação.'
+    },
+    'cebraspe-q207': {
+      question: '[CEBRASPE #207] Julgue o próximo item, relativo a conceitos de rede de computadores, elementos de interconexão de redes de computadores e noções dos modelos de referência OSI. Hubs são dispositivos de rede localizados na camada de aplicação que amplificam o sinal de entrada.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Hubs operam na camada Física (Camada 1 do modelo OSI), não na camada de Aplicação.'
+    },
+    'cebraspe-q226': {
+      question: '[CEBRASPE #226] Julgue o próximo item, relativos ao cabeamento estruturado, às fibras ópticas, às redes locais e aos jumbo frames. Cabos da categoria 6a só devem ser implementados se a distância máxima entre os pontos de rede for de até 55 metros.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Cabos Cat 6A suportam 10 Gbps até 100 metros (quem limita 10 Gbps a ~55 metros é o Cat 6 comum).'
+    },
+    'cebraspe-q264': {
+      question: '[CEBRASPE #264] A respeito de VLAN e NAT (Network Address Translation), julgue o próximo item. No padrão IEEE 802.1q, o quadro original da rede Ethernet é encapsulado e modificado, com a inclusão de 16 bytes adicionais, para identificar a VLAN no cabeçalho.',
+      options: ['Certo', 'Errado'],
+      explanation: 'A tag IEEE 802.1Q insere apenas 4 bytes adicionais (TPID 0x8100 + TCI 2B) no quadro Ethernet, não 16 bytes.'
+    },
+    'cebraspe-q405': {
+      question: '[CEBRASPE #405] A respeito de backup, switches e roteadores, julgue o item a seguir. O protocolo STP (Spanning Tree Protocol) é utilizado por roteadores para que sejam evitados loops de roteamento entre redes cuja configuração seja altamente complexa.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O STP (Spanning Tree Protocol) é utilizado por switches na camada 2 (Enlace) para evitar loops L2, não por roteadores L3.'
+    },
     'ceb-l2-domains': {
       question: 'Em uma rede com 1 roteador conectado a 2 switches L2 (sem VLANs), cada switch com 10 PCs, quantos domínios de broadcast existem?',
       options: [

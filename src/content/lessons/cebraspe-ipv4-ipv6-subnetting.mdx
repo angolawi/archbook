@@ -115,6 +115,41 @@ quiz:
       - "RARP"
     correctIndex: 1
     explanation: "O Neighbor Discovery Protocol (NDP) opera sobre ICMPv6 utilizando Neighbor Solicitation (NS) e Neighbor Advertisement (NA), sem broadcast."
+  - id: "cebraspe-q99"
+    question: "[CEBRASPE #99] Considere que a combinação do seguinte IP com uma máscara de rede produza resultados diferentes, conforme a aplicação: IP 10.10.10.10. A esse respeito, julgue o item seguinte. No caso de uso de uma máscara de rede 255.255.0.0 com o IP 10.10.10.10, a sub-rede em questão é 10.10.0.0, a qual comporta até 65.534 hosts. 17/35 12/25/26, 9:28 AM"
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "A máscara 255.255.0.0 (/16) sobre 10.10.10.10 define a rede 10.10.0.0 com 16 bits de host: 2^16 - 2 = 65.534 hosts válidos."
+  - id: "cebraspe-q100"
+    question: "[CEBRASPE #100] Considere que a combinação do seguinte IP com uma máscara de rede produza resultados diferentes, conforme a aplicação: IP 10.10.10.10. A esse respeito, julgue o item seguinte. Usando-se uma máscara de rede /24, a sub-rede em questão é 10.10.10.0/24 e o endereço 10.10.10.10 é do tipo classe C."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O endereço 10.10.10.10 começa no primeiro octeto com 10 (faixa 0–127), pertencendo originalmente à Classe A no modelo classful."
+  - id: "cebraspe-q101"
+    question: "[CEBRASPE #101] Acerca de rede de computadores, protocolos da família TCP/IP e protocolo SNMP, julgue o item a seguir. A máscara de sub-rede consiste em uma sequência binária de bits \"1\" na parte destinada ao host, permitindo que, através de uma operação lógica AND com o endereço IP, o roteador extraia apenas a identificação individual do dispositivo e ignore a parte da rede."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "A máscara de sub-rede possui bits '1' na parte de REDE e bits '0' na parte de host; o AND lógico extrai o endereço de rede."
+  - id: "cebraspe-q102"
+    question: "[CEBRASPE #102] Acerca de protocolos de rede e sistemas de detecção de intrusão (IDS), julgue o item a seguir. O CIDR foi criado para resolver dois grandes problemas da Internet: o crescimento desenfreado das tabelas deroteamento e o desperdício de endereços IP no antigo sistema de classes (A, B, C)."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "O CIDR eliminou as classes fixas para conter a explosão das tabelas de roteamento e o desperdício de endereços IPv4."
+  - id: "cebraspe-q151"
+    question: "[CEBRASPE #151] A respeito de protocolos de comunicação e de infraestrutura de rede, julgue o item seguinte. O protocolo IPv6 pode reduzir a dependência do dispositivo em relação ao DHCP (dynamic host configuration protocol), substituindo-o pela configuração automática de endereços sem estado (SLAAC), simplificando a alocação de endereços e potencialmente reduzindo o tráfego de rede."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "O IPv6 suporta SLAAC (autoconfiguração stateless via NDP/RA), reduzindo a dependência de servidores DHCPv6."
 interviewQuestions:
   - prompt: "Um roteador recebe pacote para 10.1.2.15 e tem rotas 10.1.0.0/16, 10.1.2.0/24 e 10.1.2.0/28. Qual rota vence e por quê?"
     strongAnswerHint: "Vence 10.1.2.0/28 pelo critério de Longest Prefix Match (maior prefixo correspondente ao destino)."

@@ -64,6 +64,13 @@ theory:
       - "Satélites por Órbita: GEO (~35.786 km, geoestacionário, cobertura global com 3 satélites, alta latência ~250–280 ms unidirecional), MEO (5.000–15.000 km, ex.: GPS com 24+ satélites e trilateração) e LEO (500–2.000 km, baixa latência ~20–40 ms, exige dezenas/milhares de satélites em constelação com handoff contínuo — ex.: Iridium, Starlink)."
     cebraspeTraps:
       - "PEGADINHA: 'Satélites em órbita LEO possuem maior atraso de propagação que satélites GEO por orbitarem mais rápido' -> ERRADO! LEO orbita muito mais perto da Terra (500–2000 km), tendo latência muito MENOR que GEO (~35.786 km)."
+  - title: "8. Redes e Protocolos para IoT (Internet das Coisas)"
+    summary: "Dispositivos IoT possuem restrições severas de energia, memória e banda, exigindo protocolos de enlace de baixa potência (LPWAN/WPAN) e protocolos de aplicação leves."
+    keyPoints:
+      - "Protocolos de Aplicação IoT: MQTT (Message Queuing Telemetry Transport — TCP porta 1883 / TLS 8883, modelo Publish/Subscribe via Broker, cabeçalho mínimo de 2 bytes, 3 níveis de QoS: 0, 1 e 2) vs CoAP (Constrained Application Protocol — UDP porta 5683 / DTLS 5684, estilo REST/HTTP leve para dispositivos restritos)."
+      - "Camada de Enlace / Rede IoT: IEEE 802.15.4 (base física/MAC de baixo consumo para Zigbee e Thread), 6LoWPAN (adaptação e compressão de cabeçalhos IPv6 sobre quadros 802.15.4 de 127 bytes), BLE (Bluetooth Low Energy) e LPWANs de longo alcance e baixíssima taxa (LoRaWAN, NB-IoT, Sigfox)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo MQTT opera sobre UDP usando arquitetura cliente-servidor REST idêntica ao CoAP' -> ERRADO! MQTT opera sobre TCP (porta 1883) com padrão Publish/Subscribe via Broker; quem usa UDP (porta 5683) com modelo REST é o CoAP."
 tradeoffs:
   - approach: "Acesso Randômico (CSMA/CA) vs Canalização (TDMA/OFDMA)"
     strengths: "CSMA/CA é simples, descentralizado e eficiente sob baixa carga; TDMA/OFDMA garante determinismo e baixa colisão sob alta densidade."
@@ -122,6 +129,41 @@ quiz:
       - "Spanning Tree Protocol (STP)"
     correctIndex: 1
     explanation: "A troca RTS/CTS avisa todas as estações vizinhas (mesmo as que não ouvem o transmissor original) para atualizarem seu temporizador NAV e adiarem transmissões."
+  - id: "cebraspe-q55"
+    question: "[CEBRASPE #55] Com relação a elementos de interconexão de redes de comunicação, julgue o item a seguir. Duas ou mais estações transmitindo quadros ao mesmo tempo geram colisão no meio físico compartilhado."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "Em meios compartilhados sem separação física, transmissões simultâneas de duas ou mais estações provocam colisão."
+  - id: "cebraspe-q58"
+    question: "[CEBRASPE #58] Acerca de redes sem fio dos padrões 802.11, WEP, WPA e WPA2, conceitos relativos a routing e switching e IDS, julgue o item subsequente. O padrão 802.11 possui o protocolo CSMA/CA, projetado para padronizar os equipamentos de rede sem fio produzidos por diferentes fabricantes, a fim de evitar incompatibilidades."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O CSMA/CA é o protocolo de prevenção de colisões no acesso ao meio sem fio do 802.11, não um padrão de interoperabilidade de hardware."
+  - id: "cebraspe-q275"
+    question: "[CEBRASPE #275] Julgue o item a seguir, considerando os padrões e protocolos das redes de comunicação de dados. Desde sua versão 802.11n, o padrão 802.11 utiliza a técnica de transmissão através de MIMO (multiple-input multiple-output)."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "O padrão IEEE 802.11n (Wi-Fi 4) introduziu o uso de múltiplas antenas com MIMO (Multiple-Input Multiple-Output)."
+  - id: "cebraspe-q276"
+    question: "[CEBRASPE #276] Em relação a redes de computadores, julgue o item a seguir. No padrão IEEE 802.11g, a rede opera em 5 GHz e suporta taxas de até 100 Mbps."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O padrão IEEE 802.11g opera na faixa de 2,4 GHz com taxa máxima teórica de 54 Mbps (não 5 GHz nem 100 Mbps)."
+  - id: "cebraspe-q321"
+    question: "[CEBRASPE #321] Julgue o item seguinte, relativo aos conceitos de Internet das coisas (IoT). O broker MQTT é um dos hardwares mais populares empregados na arquitetura de IoT."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O Broker MQTT é um software/serviço intermediário de mensagens (Publish/Subscribe), não um componente de hardware."
 interviewQuestions:
   - prompt: "Por que o Ethernet cabeado tradicional (half-duplex) usa CSMA/CD enquanto o Wi-Fi (802.11) usa CSMA/CA?"
     strongAnswerHint: "No cabo elétrico é fácil medir tensão enquanto transmite para detectar colisões. Em rádio (RF), o sinal próprio abafa sinais remotos tornando impossível detectar colisões durante o envio, além do problema do terminal oculto."

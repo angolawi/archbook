@@ -95,6 +95,16 @@ theory:
     cebraspeTraps:
       - "PEGADINHA: 'O SCTP é um protocolo não confiável equivalente ao UDP, sem garantia de entrega' -> ERRADO! SCTP é confiável (usa SACK via TSN e retransmissão), orientado a mensagens, com multi-streaming e multi-homing."
       - "PEGADINHA: 'Assim como o TCP, o SCTP utiliza handshake de 3 vias e suporta estado half-close' -> ERRADO! SCTP usa handshake de 4 vias (INIT/INIT-ACK/COOKIE-ECHO/COOKIE-ACK) e encerramento de 3 vias SEM half-close."
+  - title: "10. Comandos e Ferramentas de Diagnóstico de Redes"
+    summary: "Ferramentas de linha de comando usadas para diagnosticar conectividade, resolução de nomes, rotas, sockets e tabelas ARP na pilha TCP/IP."
+    keyPoints:
+      - "ping: testa conectividade L3 e mede RTT usando ICMP Echo Request (Type 8) e Echo Reply (Type 0) — NÃO usa ARP para testar o destino remoto nem usa portas TCP/UDP."
+      - "traceroute (Linux) / tracert (Windows): mapeia os roteadores do caminho incrementando o TTL (1, 2, 3...) e coletando respostas ICMP Time Exceeded (Type 11); no Linux envia pacotes UDP em portas altas por padrão (ou ICMP/TCP com flags); no Windows usa ICMP Echo."
+      - "nslookup e dig: consultam servidores DNS para resolver nomes (A, AAAA, MX, NS, PTR, TXT) e diagnosticar zonas/TTLs."
+      - "netstat e ss (Socket Statistics): exibem conexões TCP/UDP/SCTP ativas, portas em estado LISTEN/ESTABLISHED/TIME_WAIT, tabela de roteamento (`-r`) e estatísticas de interface."
+      - "arp (`arp -a`) e `ip neigh`: consultam e manipulam o cache ARP local (mapeamento IP ↔ MAC na LAN). `ip route` / `route` exibem a tabela de roteamento."
+    cebraspeTraps:
+      - "PEGADINHA: 'O comando ping avalia a conectividade e o tempo de resposta utilizando exclusivamente os protocolos IP e ARP' -> ERRADO! O ping utiliza IP + ICMP (Echo Request/Reply); ARP é usado apenas na LAN para resolver o MAC do próximo salto."
 tradeoffs:
   - approach: "TCP vs UDP vs SCTP"
     strengths: "TCP garante entrega ordenada com ampla compatibilidade; UDP oferece latência mínima sem handshake; SCTP oferece confiabilidade com multi-streaming e multi-homing nativos."
@@ -168,6 +178,41 @@ quiz:
       - "DKIM e DMARC"
     correctIndex: 1
     explanation: "O ping usa ICMP Echo Request/Reply e o traceroute explora respostas ICMP Time Exceeded geradas quando o TTL expira em cada roteador."
+  - id: "cebraspe-q186"
+    question: "[CEBRASPE #186] Acerca da arquitetura de rede TCP/IP, julgue o item subsequente. A camada de Internet, que é orientada à conexão, se comunica por meio de pacotes IP ou ARP com garantia de chegada ao destino."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "A camada de Internet (IP) é não orientada à conexão (connectionless) e best-effort, sem garantia de chegada ao destino."
+  - id: "cebraspe-q187"
+    question: "[CEBRASPE #187] Com relação aos protocolos da família TCP/IP, julgue o item que se segue. O ARP (Address Resolution Protocol) é um protocolo que atua junto ao protocolo IP, com a finalidade de auxiliá-lo a localizar o endereço da camada de enlace do host ou do roteador, quando o endereço da camada de rede deste é fornecido."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "O ARP traduz um endereço IP conhecido na LAN para o endereço físico MAC da camada de enlace correspondente."
+  - id: "cebraspe-q157"
+    question: "[CEBRASPE #157] No que se refere a camadas de protocolos e serviços, julgue o item a seguir. O ICMP é utilizado pela aplicação Ping e está localizado na camada de aplicação da pilha TCP/IP."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O ICMP (usado pelo ping) opera na camada de Rede/Internet (Camada 3), não na camada de Aplicação."
+  - id: "cebraspe-q407"
+    question: "[CEBRASPE #407] A respeito da arquitetura de rede TCP/IP, julgue o item a seguir. O teste para avaliar a conectividade com a rede e o tempo de resposta é feito por meio do comando ping, que utiliza os protocolos IP e ARP."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O comando ping utiliza os protocolos IP e ICMP (Echo Request/Reply); o ARP atua apenas na resolução local de MAC."
+  - id: "cebraspe-q115"
+    question: "[CEBRASPE #115] No que se refere aos protocolos e ao funcionamento básico da internet, julgue o item a seguir. O protocolo TCP provê controle de erros, retransmissão e ordenação dos pacotes."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "O TCP é um protocolo de transporte confiável que provê controle de erros, retransmissão e ordenação de bytes/segmentos."
 interviewQuestions:
   - prompt: "Descreva o passo a passo desde o momento em que um notebook entra no Wi-Fi até abrir o primeiro pacote para um servidor externo."
     strongAnswerHint: "1) DHCP (DORA) obtém IP, máscara, gateway e DNS; 2) ARP descobre o MAC do gateway; 3) DNS resolve o domínio para IP; 4) TCP faz 3-way handshake com o servidor via roteamento IP/OSPF/BGP."

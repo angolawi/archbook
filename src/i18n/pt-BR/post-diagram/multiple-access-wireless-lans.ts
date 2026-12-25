@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Como duas estações compartilham exatamente a mesma frequência no mesmo instante no CDMA.'
   },
   quiz: {
+    'cebraspe-q55': {
+      question: '[CEBRASPE #55] Com relação a elementos de interconexão de redes de comunicação, julgue o item a seguir. Duas ou mais estações transmitindo quadros ao mesmo tempo geram colisão no meio físico compartilhado.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Em meios compartilhados sem separação física, transmissões simultâneas de duas ou mais estações provocam colisão.'
+    },
+    'cebraspe-q58': {
+      question: '[CEBRASPE #58] Acerca de redes sem fio dos padrões 802.11, WEP, WPA e WPA2, conceitos relativos a routing e switching e IDS, julgue o item subsequente. O padrão 802.11 possui o protocolo CSMA/CA, projetado para padronizar os equipamentos de rede sem fio produzidos por diferentes fabricantes, a fim de evitar incompatibilidades.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O CSMA/CA é o protocolo de prevenção de colisões no acesso ao meio sem fio do 802.11, não um padrão de interoperabilidade de hardware.'
+    },
+    'cebraspe-q275': {
+      question: '[CEBRASPE #275] Julgue o item a seguir, considerando os padrões e protocolos das redes de comunicação de dados. Desde sua versão 802.11n, o padrão 802.11 utiliza a técnica de transmissão através de MIMO (multiple-input multiple-output).',
+      options: ['Certo', 'Errado'],
+      explanation: 'O padrão IEEE 802.11n (Wi-Fi 4) introduziu o uso de múltiplas antenas com MIMO (Multiple-Input Multiple-Output).'
+    },
+    'cebraspe-q276': {
+      question: '[CEBRASPE #276] Em relação a redes de computadores, julgue o item a seguir. No padrão IEEE 802.11g, a rede opera em 5 GHz e suporta taxas de até 100 Mbps.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O padrão IEEE 802.11g opera na faixa de 2,4 GHz com taxa máxima teórica de 54 Mbps (não 5 GHz nem 100 Mbps).'
+    },
+    'cebraspe-q321': {
+      question: '[CEBRASPE #321] Julgue o item seguinte, relativo aos conceitos de Internet das coisas (IoT). O broker MQTT é um dos hardwares mais populares empregados na arquitetura de IoT.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O Broker MQTT é um software/serviço intermediário de mensagens (Publish/Subscribe), não um componente de hardware.'
+    },
     'ma-aloha-eff': {
       question: 'Qual é a razão entre a vazão máxima do Slotted ALOHA e a do ALOHA Puro?',
       options: [

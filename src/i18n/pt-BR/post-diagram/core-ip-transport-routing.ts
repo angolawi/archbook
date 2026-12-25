@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Comandos essenciais no Linux para inspecionar resolução ARP, rotas, pacotes ICMP e conexões TCP/UDP/SCTP.'
   },
   quiz: {
+    'cebraspe-q186': {
+      question: '[CEBRASPE #186] Acerca da arquitetura de rede TCP/IP, julgue o item subsequente. A camada de Internet, que é orientada à conexão, se comunica por meio de pacotes IP ou ARP com garantia de chegada ao destino.',
+      options: ['Certo', 'Errado'],
+      explanation: 'A camada de Internet (IP) é não orientada à conexão (connectionless) e best-effort, sem garantia de chegada ao destino.'
+    },
+    'cebraspe-q187': {
+      question: '[CEBRASPE #187] Com relação aos protocolos da família TCP/IP, julgue o item que se segue. O ARP (Address Resolution Protocol) é um protocolo que atua junto ao protocolo IP, com a finalidade de auxiliá-lo a localizar o endereço da camada de enlace do host ou do roteador, quando o endereço da camada de rede deste é fornecido.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O ARP traduz um endereço IP conhecido na LAN para o endereço físico MAC da camada de enlace correspondente.'
+    },
+    'cebraspe-q157': {
+      question: '[CEBRASPE #157] No que se refere a camadas de protocolos e serviços, julgue o item a seguir. O ICMP é utilizado pela aplicação Ping e está localizado na camada de aplicação da pilha TCP/IP.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O ICMP (usado pelo ping) opera na camada de Rede/Internet (Camada 3), não na camada de Aplicação.'
+    },
+    'cebraspe-q407': {
+      question: '[CEBRASPE #407] A respeito da arquitetura de rede TCP/IP, julgue o item a seguir. O teste para avaliar a conectividade com a rede e o tempo de resposta é feito por meio do comando ping, que utiliza os protocolos IP e ARP.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O comando ping utiliza os protocolos IP e ICMP (Echo Request/Reply); o ARP atua apenas na resolução local de MAC.'
+    },
+    'cebraspe-q115': {
+      question: '[CEBRASPE #115] No que se refere aos protocolos e ao funcionamento básico da internet, julgue o item a seguir. O protocolo TCP provê controle de erros, retransmissão e ordenação dos pacotes.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O TCP é um protocolo de transporte confiável que provê controle de erros, retransmissão e ordenação de bytes/segmentos.'
+    },
     'net-arp-dhcp': {
       question: 'Qual é a função exata do protocolo ARP em uma rede IPv4?',
       options: [

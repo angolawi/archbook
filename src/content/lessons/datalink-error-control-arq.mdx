@@ -126,6 +126,41 @@ quiz:
       - "IPCP"
     correctIndex: 1
     explanation: "O CHAP (Challenge Handshake Authentication Protocol) envia um desafio aleatório; o cliente responde com o hash (MD5) do desafio + segredo, nunca enviando a senha em texto claro."
+  - id: "cebraspe-q63"
+    question: "[CEBRASPE #63] Acerca de redes de computadores, endereçamento e protocolos da família TCP/IP e gerenciamento de redes TCP/IP, julgue o item a seguir. Quanto à alocação de recursos em uma rede de computadores, denomina-se controle de congestionamento a capacidade de impedir que um transmissor rápido envie uma quantidade excessiva de dados a um receptor mais lento."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Impedir que um transmissor rápido sature um receptor lento é Controle de Fluxo (RWND), e não Controle de Congestionamento (CWND)."
+  - id: "cebraspe-q64"
+    question: "[CEBRASPE #64] Acerca de redes de computadores, endereçamento e protocolos da família TCP/IP e gerenciamento de redes TCP/IP, julgue o item a seguir. Detecção e correção de erros são mecanismos que acrescentam informações redundantes ao tráfego da rede de computadores, com o objetivo de viabilizar a identificação e a mitigação de eventuais falhas nos dados recebidos da transmissão."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "Tanto a detecção (CRC, paridade, checksum) quanto a correção (Hamming/FEC) adicionam bits redundantes para lidar com falhas de transmissão."
+  - id: "cebraspe-q65"
+    question: "[CEBRASPE #65] Acerca de técnicas de comunicação de dados e de comutação, julgue o item a seguir. Um esquema de correção de erros embasado em verificações de redundância vertical e longitudinal com o uso de bits de paridade é eficiente e recomendado para ambientes de transmissão muito ruidosos."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Bits de paridade simples (VRC/LRC) têm baixa capacidade de detecção em rajadas ruidosas, onde se usam CRC ou códigos FEC robustos."
+  - id: "cebraspe-q249"
+    question: "[CEBRASPE #249] Julgue o próximo item, relativos ao cabeamento estruturado, às fibras ópticas, às redes locais e aos jumbo frames. Os roteadores e switches permitem o transporte de quadros chamados jumbo frames, sendo cada quadro limitado ao tamanho de 1.518 bytes."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Quadros Ethernet padrão chegam a 1.518 bytes (ou 1.522B com 802.1Q); Jumbo Frames transportam payloads muito maiores (tipicamente até 9.000 bytes)."
+  - id: "cebraspe-q251"
+    question: "[CEBRASPE #251] Com relação aos padrões da família IEEE 802.x, julgue o próximo item. O padrão IEEE 802.3u permitiu a configuração de redes locais com velocidades próximas a 1 Gbps."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O padrão IEEE 802.3u define o Fast Ethernet (100 Mbps), e não 1 Gbps (que é 802.3z / 802.3ab)."
 interviewQuestions:
   - prompt: "Por que o Selective Repeat ARQ limita a janela a 2^(m-1) em vez de 2^m - 1 como no Go-Back-N?"
     strongAnswerHint: "Porque no Selective Repeat o receptor aceita quadros fora de ordem dentro de sua janela. Se a janela fosse maior que metade do espaço de sequência, após perda de ACKs o receptor não distinguiria um quadro novo de uma retransmissão antiga."

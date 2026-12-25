@@ -33,7 +33,7 @@ const lessons = defineCollection({
       z.object({
         id: z.string(),
         question: z.string(),
-        options: z.array(z.string()).min(3).max(5),
+        options: z.array(z.string()).min(2).max(5),
         correctIndex: z.number().int().min(0),
         explanation: z.string()
       })

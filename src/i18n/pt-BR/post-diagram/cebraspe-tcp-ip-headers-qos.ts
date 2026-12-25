@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Tabela direta de diferenças entre IPv4 e IPv6 e transição de estados do controle de congestionamento TCP.'
   },
   quiz: {
+    'cebraspe-q86': {
+      question: '[CEBRASPE #86] Acerca de rede de computadores, protocolos da família TCP/IP e protocolo SNMP, julgue o item a seguir. O campo TTL (time to live) do cabeçalho IPv4 funciona na prática como um contador de saltos (hops); adicionalmente, o campo checksum do cabeçalho deve ser recalculado em cada roteador intermediário, visto que o valor do TTL é decrementado a cada passagem por um nó da rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'No IPv4, o TTL é decrementado a cada salto, exigindo o recálculo do Header Checksum pelos roteadores intermediários.'
+    },
+    'cebraspe-q87': {
+      question: '[CEBRASPE #87] Julgue o item a seguir, relativo a cloud computing e virtualização, a conteinerização de aplicações, a endereçamento e protocolos da família TCP/IP e a tecnologias de armazenamento NAS e SAN. O cabeçalho-base do IPv6 tem tamanho fixo e foi simplificado em relação ao IPv4, com as informações opcionais sendo transferidas para cabeçalhos de extensão.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O cabeçalho-base do IPv6 tem 40 bytes fixos e moveu opções e fragmentação para Extension Headers encadeados.'
+    },
+    'cebraspe-q117': {
+      question: '[CEBRASPE #117] A respeito da arquitetura de rede TCP/IP, julgue o item a seguir. O cabeçalho do UDP requer o uso de bits adicionais para o correto sequenciamento da informação, bem como o checksum obrigatório, para a integridade do cabeçalho e dos dados.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O UDP não possui campo de número de sequência e seu checksum é opcional no IPv4 (embora obrigatório no IPv6).'
+    },
+    'cebraspe-q330': {
+      question: '[CEBRASPE #330] No que se refere a noções de telefonia digital, VoIP e videoconferência, julgue o item a seguir. O protocolo RSVP resolve o problema da escalabilidade a partir da implementação de QoS em redes com alta quantidade de nós.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O protocolo RSVP (IntServ) reserva recursos por fluxo nos roteadores e NÃO escala em redes grandes — problema resolvido pelo DiffServ.'
+    },
+    'cebraspe-q331': {
+      question: '[CEBRASPE #331] No que se refere a camadas de protocolos e serviços, julgue o item a seguir. No algoritmo Token Bucket, utilizado na camada de transporte para o controle de congestionamento, cada um dos tokens define um pacote de tamanho fixo cujo valor é o tamanho do bucket.',
+      options: ['Certo', 'Errado'],
+      explanation: 'No Token Bucket, cada token representa permissão de bytes/unidades de dados acumuláveis até a capacidade do balde, não um pacote igual ao bucket.'
+    },
     'ceb-tcp-slowstart': {
       question: 'Sobre o controle de congestionamento TCP, como evolui a janela CWND durante a fase chamada Slow Start?',
       options: [

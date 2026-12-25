@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Campos mínimos de log CGNAT para perícia e exemplo de captura PCAP com geração de hash de custódia.'
   },
   quiz: {
+    'cebraspe-q176': {
+      question: '[CEBRASPE #176] A respeito de VLAN e NAT (Network Address Translation), julgue o próximo item. NAT é um processo que pode ser realizado em um roteador de borda ou em um firewall; esse processo converte o endereço IP de destino em outro endereço IP de origem quando se cumprem os requisitos determinados pelo administrador da rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'No NAT de saída tradicional, o roteador traduz o endereço IP de ORIGEM privado para um IP público (ou destino no DNAT), não destino em origem.'
+    },
+    'cebraspe-q178': {
+      question: '[CEBRASPE #178] A respeito de protocolos de comunicação e de infraestrutura de rede, julgue o item seguinte. A PAT (port address translation), ou sobrecarga de NAT (network address translation), utiliza um intervalo de endereços IP ou um único IP com diferentes portas para mapear múltiplas conexões.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O PAT (NAT Overload) mapeia múltiplos hosts internos para um único IP público diferenciando cada fluxo pela porta lógica.'
+    },
+    'cebraspe-q345': {
+      question: '[CEBRASPE #345] Com relação a protocolos, switching e gerenciamento em redes de computadores, julgue o item a seguir. Em MPLS, os roteadores de trânsito, responsáveis por trocar rótulos e substituir os valores de entrada e saída, são opcionais e especialmente dispensáveis quando o foco de configuração é o desempenho da rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Os roteadores de núcleo/trânsito (LSR — Label Switch Router) são parte essencial do MPLS para comutação rápida por rótulos (Swap).'
+    },
+    'cebraspe-q346': {
+      question: '[CEBRASPE #346] Acerca de rede de computadores e de protocolos de comunicação, julgue o item a seguir. Em uma rede de longa distância que utiliza o padrão MPLS (Multi Protocol Label Switching), a comunicação é do tipo não orientada à conexão, o que permite elevada capacidade de transmissão dos dados.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O MPLS estabelece caminhos comutados por rótulos (LSPs) previamente sinalizados, operando de forma orientada à conexão (circuitos virtuais L2.5).'
+    },
+    'cebraspe-q605': {
+      question: '[CEBRASPE #605] A respeito de protocolos de comunicação e de infraestrutura de rede, julgue o item seguinte. A SD-WAN (software-defined wide area network) abstrai a conectividade tradicional de linha privada, como o MPLS (multiprotocol label switching), usando uma rede de sobreposição controlada por software.',
+      options: ['Certo', 'Errado'],
+      explanation: 'A SD-WAN cria uma rede de sobreposição (overlay) controlada por software abstraindo enlaces MPLS e banda larga comuns.'
+    },
     'ceb-sdn-plane': {
       question: 'Na arquitetura SDN (Software-Defined Networking), qual é o papel da interface Southbound (como OpenFlow)?',
       options: [

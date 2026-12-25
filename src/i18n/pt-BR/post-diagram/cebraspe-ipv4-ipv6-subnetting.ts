@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Referência imediata para cálculos de sub-rede IPv4 em provas e prefixos reservados IPv4/IPv6.'
   },
   quiz: {
+    'cebraspe-q99': {
+      question: '[CEBRASPE #99] Considere que a combinação do seguinte IP com uma máscara de rede produza resultados diferentes, conforme a aplicação: IP 10.10.10.10. A esse respeito, julgue o item seguinte. No caso de uso de uma máscara de rede 255.255.0.0 com o IP 10.10.10.10, a sub-rede em questão é 10.10.0.0, a qual comporta até 65.534 hosts. 17/35 12/25/26, 9:28 AM',
+      options: ['Certo', 'Errado'],
+      explanation: 'A máscara 255.255.0.0 (/16) sobre 10.10.10.10 define a rede 10.10.0.0 com 16 bits de host: 2^16 - 2 = 65.534 hosts válidos.'
+    },
+    'cebraspe-q100': {
+      question: '[CEBRASPE #100] Considere que a combinação do seguinte IP com uma máscara de rede produza resultados diferentes, conforme a aplicação: IP 10.10.10.10. A esse respeito, julgue o item seguinte. Usando-se uma máscara de rede /24, a sub-rede em questão é 10.10.10.0/24 e o endereço 10.10.10.10 é do tipo classe C.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O endereço 10.10.10.10 começa no primeiro octeto com 10 (faixa 0–127), pertencendo originalmente à Classe A no modelo classful.'
+    },
+    'cebraspe-q101': {
+      question: '[CEBRASPE #101] Acerca de rede de computadores, protocolos da família TCP/IP e protocolo SNMP, julgue o item a seguir. A máscara de sub-rede consiste em uma sequência binária de bits "1" na parte destinada ao host, permitindo que, através de uma operação lógica AND com o endereço IP, o roteador extraia apenas a identificação individual do dispositivo e ignore a parte da rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'A máscara de sub-rede possui bits \'1\' na parte de REDE e bits \'0\' na parte de host; o AND lógico extrai o endereço de rede.'
+    },
+    'cebraspe-q102': {
+      question: '[CEBRASPE #102] Acerca de protocolos de rede e sistemas de detecção de intrusão (IDS), julgue o item a seguir. O CIDR foi criado para resolver dois grandes problemas da Internet: o crescimento desenfreado das tabelas deroteamento e o desperdício de endereços IP no antigo sistema de classes (A, B, C).',
+      options: ['Certo', 'Errado'],
+      explanation: 'O CIDR eliminou as classes fixas para conter a explosão das tabelas de roteamento e o desperdício de endereços IPv4.'
+    },
+    'cebraspe-q151': {
+      question: '[CEBRASPE #151] A respeito de protocolos de comunicação e de infraestrutura de rede, julgue o item seguinte. O protocolo IPv6 pode reduzir a dependência do dispositivo em relação ao DHCP (dynamic host configuration protocol), substituindo-o pela configuração automática de endereços sem estado (SLAAC), simplificando a alocação de endereços e potencialmente reduzindo o tráfego de rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O IPv6 suporta SLAAC (autoconfiguração stateless via NDP/RA), reduzindo a dependência de servidores DHCPv6.'
+    },
     'ceb-cidr-hosts': {
       question: 'Em uma rede 192.168.10.0/26, qual é o endereço de broadcast e quantos hosts válidos existem?',
       options: [

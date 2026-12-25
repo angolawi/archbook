@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Cálculos diretos de código de Hamming, divisão polinomial CRC e limites de janela deslizante.'
   },
   quiz: {
+    'cebraspe-q63': {
+      question: '[CEBRASPE #63] Acerca de redes de computadores, endereçamento e protocolos da família TCP/IP e gerenciamento de redes TCP/IP, julgue o item a seguir. Quanto à alocação de recursos em uma rede de computadores, denomina-se controle de congestionamento a capacidade de impedir que um transmissor rápido envie uma quantidade excessiva de dados a um receptor mais lento.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Impedir que um transmissor rápido sature um receptor lento é Controle de Fluxo (RWND), e não Controle de Congestionamento (CWND).'
+    },
+    'cebraspe-q64': {
+      question: '[CEBRASPE #64] Acerca de redes de computadores, endereçamento e protocolos da família TCP/IP e gerenciamento de redes TCP/IP, julgue o item a seguir. Detecção e correção de erros são mecanismos que acrescentam informações redundantes ao tráfego da rede de computadores, com o objetivo de viabilizar a identificação e a mitigação de eventuais falhas nos dados recebidos da transmissão.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Tanto a detecção (CRC, paridade, checksum) quanto a correção (Hamming/FEC) adicionam bits redundantes para lidar com falhas de transmissão.'
+    },
+    'cebraspe-q65': {
+      question: '[CEBRASPE #65] Acerca de técnicas de comunicação de dados e de comutação, julgue o item a seguir. Um esquema de correção de erros embasado em verificações de redundância vertical e longitudinal com o uso de bits de paridade é eficiente e recomendado para ambientes de transmissão muito ruidosos.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Bits de paridade simples (VRC/LRC) têm baixa capacidade de detecção em rajadas ruidosas, onde se usam CRC ou códigos FEC robustos.'
+    },
+    'cebraspe-q249': {
+      question: '[CEBRASPE #249] Julgue o próximo item, relativos ao cabeamento estruturado, às fibras ópticas, às redes locais e aos jumbo frames. Os roteadores e switches permitem o transporte de quadros chamados jumbo frames, sendo cada quadro limitado ao tamanho de 1.518 bytes.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Quadros Ethernet padrão chegam a 1.518 bytes (ou 1.522B com 802.1Q); Jumbo Frames transportam payloads muito maiores (tipicamente até 9.000 bytes).'
+    },
+    'cebraspe-q251': {
+      question: '[CEBRASPE #251] Com relação aos padrões da família IEEE 802.x, julgue o próximo item. O padrão IEEE 802.3u permitiu a configuração de redes locais com velocidades próximas a 1 Gbps.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O padrão IEEE 802.3u define o Fast Ethernet (100 Mbps), e não 1 Gbps (que é 802.3z / 802.3ab).'
+    },
     'dl-hamming-dist': {
       question: 'Para que um código de bloco garanta a CORREÇÃO de até 2 erros de bit em uma palavra-código, qual deve ser sua distância mínima de Hamming (d_min)?',
       options: ['d_min >= 2', 'd_min >= 3', 'd_min >= 4', 'd_min >= 5'],

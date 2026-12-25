@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Comando snmpwalk seguro com SNMPv3 e representação do fluxo SIP + SDP + RTP.'
   },
   quiz: {
+    'cebraspe-q350': {
+      question: '[CEBRASPE #350] Sabendo que o uso de MIBs em conjunto com SNMPv3 é prática comum em gerenciamento de redes, julgue o item a seguir, referentes a MIB e SNMPv3. MIBs devem seguir uma linguagem de descrição de dados.',
+      options: ['Certo', 'Errado'],
+      explanation: 'As MIBs são definidas formalmente utilizando a linguagem SMI (Structure of Management Information), baseada em ASN.1.'
+    },
+    'cebraspe-q352': {
+      question: '[CEBRASPE #352] Acerca de rede de computadores, protocolos da família TCP/IP e protocolo SNMP, julgue o item a seguir. O protocolo SNMP utiliza o protocolo UDP na camada de transporte para realizar a comunicação entre gerentes e agentes, escutando requisições e enviando alertas por meio das portas 161 e 162.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O SNMP utiliza UDP na camada de transporte com a porta 161 (requisições ao agente) e porta 162 (Traps/Informs ao gerente).'
+    },
+    'cebraspe-q368': {
+      question: '[CEBRASPE #368] Julgue o item a seguir, a respeito de segurança de redes sem fio e de segurança de ativos de redes. O SNMPv3 suporta autenticação e criptografia, permitindo três níveis de segurança diferentes: NoAuthNoPriv, AuthNoPriv e AuthPriv.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O SNMPv3 define três níveis de segurança: noAuthNoPriv, authNoPriv (autenticação sem cifra) e authPriv (autenticação + criptografia).'
+    },
+    'cebraspe-q382': {
+      question: '[CEBRASPE #382] Julgue o item a seguir, relativos ao RMON. A versão RMON1 define vinte e dois grupos de MIB para o monitoramento básico de rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'O RMON1 define 10 grupos de MIB (9 para Ethernet e 1 para Token Ring), operando nas camadas 1 e 2 — não 22 grupos.'
+    },
+    'cebraspe-q336': {
+      question: '[CEBRASPE #336] No que se refere a noções de telefonia digital, VoIP e videoconferência, julgue o item a seguir. Nas ligações realizadas através de VoIP, o áudio é codificado por meio da técnica Manchester diferencial.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Manchester diferencial é codificação de linha em camada física (Token Ring); em VoIP o áudio é digitalizado/comprimido por codecs (PCM, G.729, Opus).'
+    },
     'nm-snmp-ports': {
       question: 'Quais portas e protocolo de transporte são usados por padrão pelo SNMP para requisições do gerente (Get/Set) e notificações assíncronas do agente (Trap)?',
       options: [

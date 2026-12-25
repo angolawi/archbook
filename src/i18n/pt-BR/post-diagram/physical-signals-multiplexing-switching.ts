@@ -32,6 +32,31 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Fórmulas essenciais e exemplos resolvidos para provas e dimensionamento de enlaces.'
   },
   quiz: {
+    'cebraspe-q1': {
+      question: '[CEBRASPE #1] As redes de computadores evoluíram muito nos últimos anos, permitindo a interconexão de inúmeros tipos de recursos computacionais. Entretanto, alguns conceitos não mudaram ao longo dos anos. Acerca de redes de computadores, julgue o item a seguir. Enlaces transmitem dados na mesma taxa, independentemente da tecnologia de transmissão, e são medidos em bytes por minuto.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Enlaces têm taxas distintas conforme o meio/tecnologia e são medidos em bits por segundo (bps), não bytes por minuto.'
+    },
+    'cebraspe-q2': {
+      question: '[CEBRASPE #2] As redes de computadores evoluíram muito nos últimos anos, permitindo a interconexão de inúmeros tipos de recursos computacionais. Entretanto, alguns conceitos não mudaram ao longo dos anos. Acerca de redes de computadores, julgue o item a seguir. Os hosts são conectados entre si por enlaces de comunicação e comutadores de pacotes.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Na arquitetura de redes, hosts finais são interligados por enlaces de comunicação e comutadores de pacotes (roteadores/switches).'
+    },
+    'cebraspe-q67': {
+      question: '[CEBRASPE #67] Acerca de técnicas de comunicação de dados e de comutação, julgue o item a seguir. Na comutação de células, um enlace de canal virtual (VCL) é formado pela concatenação de conexões virtuais estabelecidas nos vários enlaces da rede, da origem até o destino, formando um caminho único por meio do qual as células serão encaminhadas.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Em redes ATM, um VCL (Virtual Channel Link) é apenas um trecho de um único enlace; a concatenação fim-a-fim forma um VCC (Virtual Channel Connection).'
+    },
+    'cebraspe-q329': {
+      question: '[CEBRASPE #329] Com relação a protocolos, switching e gerenciamento em redes de computadores, julgue o item a seguir. Nos projetos de redes de computadores, a multiplexação estatística é uma questão da alocação de recursos que trata especificamente de como impedir que um transmissor rápido envie uma quantidade excessiva de dados a um receptor mais lento.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Impedir que transmissor rápido sature receptor lento é Controle de Fluxo, não multiplexação estatística.'
+    },
+    'cebraspe-q704': {
+      question: '[CEBRASPE #704] A respeito de redes de comunicação de dados e assuntos correlatos, julgue o item que se segue. Os modelos DTN (delay-tolerant network, ou disruption-tolerant network) são utilizados para se gerenciar os pacotes de mensagens quando eles crescem nos roteadores, sem o descarte de pacotes, e cabe à camada de transporte receber feedback da camada de rede e diminuir a taxa de tráfego enviado para a rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Redes DTN usam armazenamento persistente Store-and-Forward por custódia para tolerar desconexões longas, sem depender de feedback fim-a-fim de transporte.'
+    },
     'phy-nyquist-shannon': {
       question: 'Em um canal com largura de banda de 4 kHz e SNR linear de 15, qual é a capacidade máxima teórica segundo o teorema de Shannon?',
       options: ['8 kbps', '16 kbps', '32 kbps', '64 kbps'],

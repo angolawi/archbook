@@ -19,10 +19,20 @@ theory:
       - "SMI (Structure of Management Information): usa sintaxe ASN.1 (Abstract Syntax Notation One) e codificação BER (Basic Encoding Rules — Tag-Length-Value) para definir tipos simples e estruturados (tabelas/sequências)."
       - "MIB (Management Information Base): árvore global de identificadores de objeto (OIDs). Ramo padrão da Internet (mib-2): `1.3.6.1.2.1` (iso.org.dod.internet.mgmt.mib-2), contendo grupos system(1), interfaces(2), ip(4), tcp(6), udp(7), snmp(11)."
       - "8 PDUs do SNMP: GetRequest (lê objeto específico), GetNextRequest (percorre árvore/tabela), GetBulkRequest (v2c/v3 — lê grandes blocos de uma vez), SetRequest (altera configuração no agente), Response (resposta do agente), Trap (notificação assíncrona NÃO confirmada do agente), InformRequest (v2c/v3 — Trap CONFIRMADO com Response) e Report."
-      - "Evolução de Segurança: SNMPv1/v2c usavam 'community strings' (public/private) enviadas em TEXTO CLARO! SNMPv3 introduziu autenticação (HMAC-MD5/SHA), criptografia (AES/DES) via USM (User-based Security Model) e controle de acesso granular via VACM."
+      - "Evolução de Segurança: SNMPv1/v2c usavam 'community strings' (public/private — apenas leitura Read-Only ou leitura/escrita Read-Write) enviadas em TEXTO CLARO! SNMPv3 introduziu USM (User-based Security Model) e VACM (View-based Access Control Model) com 3 níveis de segurança: noAuthNoPriv (sem autenticação nem criptografia), authNoPriv (autenticação HMAC-MD5/SHA sem criptografia) e authPriv (autenticação + criptografia AES/DES). O Engine ID identifica univocamente cada entidade SNMPv3."
+      - "MIB-II vs MIBs Privadas: MIB-II (1.3.6.1.2.1) padroniza objetos comuns de mercado; MIBs Privadas (ramo enterprises 1.3.6.1.4.1.<empresa>) são criadas por fabricantes para métricas proprietárias."
     cebraspeTraps:
       - "PEGADINHA: 'As mensagens Trap no SNMPv1 exigem confirmação (ACK/Response) explícita do gerente para garantir entrega' -> ERRADO! Trap clássico não tem confirmação; quem exige confirmação (Response) é a mensagem InformRequest (introduzida no SNMPv2)."
-      - "PEGADINHA: 'O SNMPv2c adicionou criptografia AES para proteger as community strings em trânsito' -> ERRADO! O SNMPv2c mantém community strings em texto claro; criptografia e autenticação forte (USM) só chegaram no SNMPv3."
+      - "PEGADINHA: 'O SNMPv2c adicionou criptografia AES para proteger as community strings em trânsito' -> ERRADO! O SNMPv2c mantém community strings em texto claro; criptografia e autenticação forte (USM — authPriv) só chegaram no SNMPv3."
+  - title: "2B. RMON (Remote Network Monitoring): RMON1 vs RMON2"
+    summary: "Extensão da MIB SNMP que permite que sondas (probes) remotas monitorem e analisem o tráfego de um segmento de rede localmente, reduzindo o polling contínuo do gerente (NMS)."
+    keyPoints:
+      - "MIB-II vs RMON: a MIB-II monitora apenas o estado interno de um único dispositivo individual; o RMON monitora o tráfego do segmento de rede inteiro por meio de uma probe (que contém um agente SNMP coletando e armazenando estatísticas históricas e alarmes)."
+      - "RMON1 (RFC 2819 — Camadas 1 e 2 OSI): define 10 grupos (9 para Ethernet + 1 para Token Ring), incluindo Statistics, History, Alarms, Hosts, HostTopN, Matrix, Filter, Packet Capture e Events — monitora apenas quadros MAC/enlace."
+      - "RMON2 (RFC 2021 — Camadas 3 a 7 OSI): estende o RMON1 para inspecionar protocolos de rede (IP), transporte (TCP/UDP) e aplicação (HTTP, DNS, FTP), mapeando tráfego por protocolo e matriz de conversação L3/L7."
+    cebraspeTraps:
+      - "PEGADINHA: 'O RMON1 define 22 grupos de MIB e opera principalmente nas camadas de Rede e Aplicação (L3–L7)' -> ERRADO! RMON1 opera nas camadas Física e de Enlace (L1–L2) com 10 grupos (9 Ethernet + 1 Token Ring); quem sobe para L3–L7 é o RMON2."
+      - "PEGADINHA: 'Na arquitetura RMON, a probe coleta dados, mas é incapaz de armazená-los ou ser controlada remotamente pelo gerente' -> ERRADO! A probe RMON armazena históricos localmente e é configurada/consultada pelo gerente SNMP (inclusive gerando alarmes e traps)."
   - title: "3. Multimídia em Redes: Áudio/Vídeo Digital, Streaming e Jitter Buffer"
     summary: "Tráfego multimídia é altamente sensível a atraso e jitter, tolerando pequenas perdas de pacotes melhor do que retransmissões tardias (Forouzan, Cap. 29)."
     keyPoints:
@@ -106,6 +116,41 @@ quiz:
       - "ARP descreve e ICMP transporta"
     correctIndex: 1
     explanation: "O SIP carrega o corpo SDP (Session Description Protocol) para negociar IP, porta e codec; após o 200 OK/ACK, o áudio flui em pacotes RTP sobre UDP."
+  - id: "cebraspe-q350"
+    question: "[CEBRASPE #350] Sabendo que o uso de MIBs em conjunto com SNMPv3 é prática comum em gerenciamento de redes, julgue o item a seguir, referentes a MIB e SNMPv3. MIBs devem seguir uma linguagem de descrição de dados."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "As MIBs são definidas formalmente utilizando a linguagem SMI (Structure of Management Information), baseada em ASN.1."
+  - id: "cebraspe-q352"
+    question: "[CEBRASPE #352] Acerca de rede de computadores, protocolos da família TCP/IP e protocolo SNMP, julgue o item a seguir. O protocolo SNMP utiliza o protocolo UDP na camada de transporte para realizar a comunicação entre gerentes e agentes, escutando requisições e enviando alertas por meio das portas 161 e 162."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "O SNMP utiliza UDP na camada de transporte com a porta 161 (requisições ao agente) e porta 162 (Traps/Informs ao gerente)."
+  - id: "cebraspe-q368"
+    question: "[CEBRASPE #368] Julgue o item a seguir, a respeito de segurança de redes sem fio e de segurança de ativos de redes. O SNMPv3 suporta autenticação e criptografia, permitindo três níveis de segurança diferentes: NoAuthNoPriv, AuthNoPriv e AuthPriv."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "O SNMPv3 define três níveis de segurança: noAuthNoPriv, authNoPriv (autenticação sem cifra) e authPriv (autenticação + criptografia)."
+  - id: "cebraspe-q382"
+    question: "[CEBRASPE #382] Julgue o item a seguir, relativos ao RMON. A versão RMON1 define vinte e dois grupos de MIB para o monitoramento básico de rede."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O RMON1 define 10 grupos de MIB (9 para Ethernet e 1 para Token Ring), operando nas camadas 1 e 2 — não 22 grupos."
+  - id: "cebraspe-q336"
+    question: "[CEBRASPE #336] No que se refere a noções de telefonia digital, VoIP e videoconferência, julgue o item a seguir. Nas ligações realizadas através de VoIP, o áudio é codificado por meio da técnica Manchester diferencial."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Manchester diferencial é codificação de linha em camada física (Token Ring); em VoIP o áudio é digitalizado/comprimido por codecs (PCM, G.729, Opus)."
 interviewQuestions:
   - prompt: "Qual a diferença entre Trap e InformRequest no SNMP, e por que o SNMPv3 é exigido em auditorias?"
     strongAnswerHint: "Trap é enviado pelo agente sem confirmação do gerente; InformRequest exige Response de confirmação. O SNMPv3 é exigido porque v1/v2c transmitem community strings em texto claro, enquanto o v3 usa USM (autenticação HMAC e criptografia AES)."

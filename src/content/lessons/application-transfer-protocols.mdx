@@ -75,6 +75,16 @@ theory:
     cebraspeTraps:
       - "PEGADINHA: 'No IMAP, todas as mensagens são removidas do servidor imediatamente após o download pelo cliente' -> ERRADO! Esse é o comportamento padrão do POP3; o IMAP mantém e sincroniza tudo no servidor."
       - "PEGADINHA: 'O POP3 envia e-mails na porta 110 enquanto o IMAP envia na porta 143' -> ERRADO! Nem POP3 nem IMAP enviam e-mails — ambos são protocolos de RECEBIMENTO/leitura; o envio é feito pelo SMTP."
+  - title: "8. Intranet, Extranet, Proxy (Forward vs Reverse), NTP e RADIUS"
+    summary: "Conceitos complementares da camada de aplicação muito cobrados em provas: redes privadas web, intermediários Proxy, sincronismo de tempo (NTP) e autenticação centralizada (RADIUS)."
+    keyPoints:
+      - "Intranet vs Extranet: Intranet é uma rede privada corporativa baseada nos mesmos protocolos da Internet (TCP/IP, HTTP, DNS) restrita a colaboradores internos; Extranet estende parte controlada da Intranet a parceiros, fornecedores ou clientes externos autenticados (via VPN ou TLS)."
+      - "Forward Proxy vs Reverse Proxy: o Forward Proxy atua do lado dos CLIENTES (filtra conteúdo, faz cache de saída, oculta IPs internos dos servidores externos). O Reverse Proxy atua na frente dos SERVIDORES (balanceamento de carga, terminação TLS, WAF e cache de entrada)."
+      - "NTP (Network Time Protocol — UDP porta 123): sincroniza relógios de servidores e roteadores com precisão de milissegundos usando hierarquia de estratos (Stratum 0 = relógio atômico/GPS; Stratum 1 = servidor conectado ao S0; Stratum 2..15 = níveis subsequentes; Stratum 16 = não sincronizado)."
+      - "RADIUS (Remote Authentication Dial-In User Service — UDP 1812 autenticação / 1813 accounting): protocolo cliente-servidor AAA (Authentication, Authorization, Accounting) para acesso à rede/Wi-Fi/VPN. Criptografa apenas a SENHA (usando segredo compartilhado + MD5), NÃO todo o tráfego de dados do usuário."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo RADIUS criptografa integralmente todo o tráfego de dados trocado entre cliente e servidor durante a sessão' -> ERRADO! O RADIUS é um protocolo AAA que protege a autenticação (cifra o campo senha no pacote Access-Request), mas não criptografa os dados de sessão do usuário."
+      - "PEGADINHA: 'Uma Extranet não utiliza os protocolos TCP/IP da Internet, operando apenas com protocolos proprietários locais' -> ERRADO! Tanto a Intranet quanto a Extranet utilizam a pilha TCP/IP e protocolos padrão da Internet (HTTP/HTTPS, SMTP, DNS)."
 tradeoffs:
   - approach: "IMAP vs POP3 para Acesso à Caixa Postal"
     strengths: "IMAP sincroniza pastas, lidos/não lidos e rascunhos entre múltiplos dispositivos no servidor; POP3 permite leitura offline simples economizando espaço no servidor."
@@ -141,6 +151,41 @@ quiz:
       - "TLS e HTTP são sinônimos exatos"
     correctIndex: 1
     explanation: "O SSL (1.0–3.0) foi substituído pelo TLS (1.2/1.3). O HTTPS consiste em HTTP encapsulado sobre TLS (porta padrão 443)."
+  - id: "cebraspe-q305"
+    question: "[CEBRASPE #305] Acerca de protocolos de rede e sistemas de detecção de intrusão (IDS), julgue o item a seguir. Na consulta recursiva do DNS, o servidor de nomes responde com a próxima etapa e o resolvedor local continua o processo."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Na consulta iterativa o servidor devolve a próxima referência; na consulta recursiva o servidor resolve todo o caminho até a resposta final."
+  - id: "cebraspe-q163"
+    question: "[CEBRASPE #163] Julgue o próximo item, relativo a conceitos de redes de computadores, a técnicas de regressão e a modelagem de dados relacional e multidimensional. O protocolo HTTPS substitui o protocolo HTTP pelo protocolo SSL/TLS, razão pela qual o protocolo HTTP deixa de existir durante a comunicação segura entre cliente e servidor."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O HTTPS não elimina o HTTP: ele encapsula o protocolo HTTP dentro de um canal criptografado SSL/TLS."
+  - id: "cebraspe-q164"
+    question: "[CEBRASPE #164] A respeito de redes de computadores, julgue o item a seguir. HTTP (hypertext transfer protocol) é um protocolo da camada de aplicação da Web e usa o TCP (transmission control protocol) como seu protocolo de transporte subjacente; como o servidor envia ao cliente os arquivos solicitados sem armazenar informação de estado sobre o cliente, o HTTP é denominado protocolo sem estado."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "O HTTP é um protocolo da camada de aplicação sobre TCP e é stateless (não mantém estado entre requisições por padrão)."
+  - id: "cebraspe-q146"
+    question: "[CEBRASPE #146] Julgue o item a seguir, relativos a raciocínio lógico e analítico. O protocolo IMAP transfere as mensagens da caixa de entrada do servidor para o armazenamento local, apagando-as automaticamente do servidor por padrão."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Quem baixa e apaga mensagens do servidor por padrão é o POP3; o IMAP mantém mensagens e pastas sincronizadas no servidor."
+  - id: "cebraspe-q143"
+    question: "[CEBRASPE #143] Acerca de endereçamento e protocolos da família TCP/IP, julgue o item a seguir. O SMTP (simple mail transport protocol) opera na camada de transporte do protocolo TCP/IP."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "O SMTP (Simple Mail Transfer Protocol) opera na camada de Aplicação (usando TCP 25/587/465), não na camada de Transporte."
 interviewQuestions:
   - prompt: "Explique a diferença prática entre IMAP e POP3 e cite as portas seguras padrão de cada um junto ao SMTP."
     strongAnswerHint: "IMAP (993 IMAPS) mantém estado e pastas sincronizadas no servidor para vários dispositivos; POP3 (995 POP3S) baixa localmente. SMTP envia nas portas 587 (STARTTLS) ou 465 (SMTPS) e 25 entre MTAs."
