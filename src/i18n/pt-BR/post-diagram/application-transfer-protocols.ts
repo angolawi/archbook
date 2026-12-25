@@ -32,6 +32,106 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Geração de chave moderna Ed25519, transferência via SFTP na porta 22 e diretivas essenciais do sshd_config.'
   },
   quiz: {
+    'cebraspe-q144': {
+      question: '[CEBRASPE #144] A respeito de redes de comunicação de dados e assuntos correlatos, julgue o item que se segue. O SMTP é um protocolo usado quando acontece um evento inesperado durante o processamento do pacote em um roteador, que é relatado ao transmissor pelo protocolo de mensagem de controle da internet.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: SMTP (Simple Mail Transfer Protocol).'
+    },
+    'cebraspe-q145': {
+      question: '[CEBRASPE #145] Acerca de BGP, DNS, POP3, SMTP e MIB, julgue o item a seguir. O protocolo POP3 é responsável por enviar e recuperar emails, enquanto o SMTP mantém e controla o acesso às caixas postais dos usuários.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: POP3 (Post Office Protocol v3).'
+    },
+    'cebraspe-q147': {
+      question: '[CEBRASPE #147] No que se refere aos protocolos DHCP e IMAP, aos sistemas de segurança IPS, aos modelos de nuvem, ao ambiente Linux e ao Microsoft Windows Server, julgue o item a seguir. O protocolo IMAP é executado no servidor de correio na porta de escuta 143, na qual a conexão entre o cliente e o servidor não é criptografada.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: IMAP (Internet Message Access Protocol).'
+    },
+    'cebraspe-q148': {
+      question: '[CEBRASPE #148] Um administrador de rede precisa fazer configurações de permissão ou negação de tráfego para os protocolos na pilha TCP/IP entre redes com um firewall como elemento de controle de fluxo. A partir dessa situação hipotética, julgue o próximo iteM. Para que o IMAP e o IMAPS sejam negados em suas portas padrão, o administrador deve bloquear as portas 143 e 993, ambas com o TCP. 25/35 12/25/26, 9:28 AM',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: IMAP (Internet Message Access Protocol).'
+    },
+    'cebraspe-q149': {
+      question: '[CEBRASPE #149] Julgue o próximo item, relativos a roteadores, protocolos LDAP e IMAP, mecanismo NAT e conceitos de VLAN. O IMAP utiliza o UDP na camada de transporte e escuta as requisições pela porta 143.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: IMAP (Internet Message Access Protocol).'
+    },
+    'cebraspe-q150': {
+      question: '[CEBRASPE #150] Em relação a redes de computadores, julgue o item a seguir. O uso do protocolo IMAP permite que sejam visualizados os emails de um usuário, de diferentes dispositivos — por exemplo, telefone, computador, tablet —, sem que seja necessário fazer o download das mensagens para cada um dos dispositivos.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: IMAP (Internet Message Access Protocol).'
+    },
+    'cebraspe-q167': {
+      question: '[CEBRASPE #167] A respeito dos métodos básicos da camada de aplicação com a arquitetura TCP/IP e o protocolo HTTP, julgue o item seguinte. O método post envia dados ao servidor HTTP para criar ou atualizar um recurso no servidor, e os dados correspondentes estão incluídos no corpo da mensagem post.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: HTTP.'
+    },
+    'cebraspe-q168': {
+      question: '[CEBRASPE #168] A respeito dos métodos básicos da camada de aplicação com a arquitetura TCP/IP e o protocolo HTTP, julgue o item seguinte. O método get é comumente usado no HTTP, e o servidor responde a uma solicitação get do cliente com informações baseadas na URL/URI especificada na solicitação HTTP.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: HTTP.'
+    },
+    'cebraspe-q169': {
+      question: '[CEBRASPE #169] A respeito de redes de computadores, julgue o item que se segue. O HTTP usa o UDP como protocolo de transporte subjacente; assim, o cliente HTTP primeiro inicia uma conexão UDP com o servidor e, uma vez estabelecida tal conexão, os processos do navegador e do servidor acessam o TCP por meio de suas interfaces de socket para garantir a entrega dos pacotes.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: HTTP.'
+    },
+    'cebraspe-q170': {
+      question: '[CEBRASPE #170] A respeito de WebSockets, julgue o item subsecutivo. O uso de WebSockets com HTTP/2 aproveita novos recursos, tal como multiplexação, que reduz o tempo e os recursos necessários ao fazer várias solicitações ao servidor; por usar CONNECT em vez de GET, pode ser preciso atualizar suas rotas e seus controladores.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: HTTP.'
+    },
+    'cebraspe-q171': {
+      question: '[CEBRASPE #171] A respeito de arquitetura de rede TCP/IP, julgue o item a seguir. O protocolo HTTP (hypertext transfer protocol) opera na camada de transporte do modelo de referência TCP/IP.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: HTTP.'
+    },
+    'cebraspe-q172': {
+      question: '[CEBRASPE #172] Julgue o item subsecutivo, que se refere a protocolos de rede e à computação de alto desempenho. O HTTPS é uma junção do HTTP com o SSL (secure sockets layers).',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: HTTP.'
+    },
+    'cebraspe-q173': {
+      question: '[CEBRASPE #173] Acerca de aspectos diversos pertinentes a objetos de avaliação associados à análise de sistemas, julgue o item que se segue. Criado por um cliente de aplicações, um cookie HTTP é um bloco de dados que é armazenado no servidor de aplicação de banco de dados.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: HTTP.'
+    },
+    'cebraspe-q174': {
+      question: '[CEBRASPE #174] Acerca de contêineres, microsserviços e APIs, julgue o item a seguir. Usuários que recebem um código de status HTTP 4XX podem refazer a solicitação mesmo sem alterar nada e ter sucesso na próxima resposta.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: HTTP.'
+    },
+    'cebraspe-q175': {
+      question: '[CEBRASPE #175] A respeito de tecnologia de integração com RESTful, julgue o item a seguir. O protocolo de comunicação HTTP e a identificação de recursos podem ser utilizados por meio de URL (uniform resource locator).',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: HTTP.'
+    },
+    'cebraspe-q196': {
+      question: '[CEBRASPE #196] Com relação aos servidores DNS (Domain Name System) e NTP (Network Time Protocol), julgue o item seguinte. Uma das desvantagens de um servidor receptor NTP é que ele não permite o bloqueio de uma solicitação.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: NTP (Network Time Protocol).'
+    },
+    'cebraspe-q197': {
+      question: '[CEBRASPE #197] Com relação aos servidores DNS (Domain Name System) e NTP (Network Time Protocol), julgue o item seguinte. Fatores como, por exemplo, o número máximo de clientes podem causar limitações de acesso aos servidores NTP de acesso restrito.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: NTP (Network Time Protocol).'
+    },
+    'cebraspe-q293': {
+      question: '[CEBRASPE #293] Considerando os sistemas de gerenciamento de banco de dados (SGBD) e o Comitê Gestor da Internet no Brasil (CGIbr), julgue o item seguinte. Cabe ao CGIbr estabelecer diretrizes na execução do registro de nomes de domínio, bem como na alocação de endereço IP.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: WWW (Word Wide Web).'
+    },
+    'cebraspe-q294': {
+      question: '[CEBRASPE #294] Julgue o item a seguir, relativos a interoperabilidade de sistemas bem como a características lógicas e finalidades das redes de computadores nos ambientes de Internet, intranet e extranet. O acesso remoto de empregados de uma organização à intranet corporativa por meio de VPN não altera a classificação dessa rede para extranet, que se caracteriza pelo acesso controlado de usuários.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Intranet, Extranet e Proxy.'
+    },
+    'cebraspe-q295': {
+      question: '[CEBRASPE #295] A respeito de redes, Internet e intranet, julgue o item a seguir. Em uma organização, as redes de Internet e de extranet devem utilizar as mesmas credenciais para acesso a sites internos e externos.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Intranet, Extranet e Proxy.'
+    },
     'cebraspe-q305': {
       question: '[CEBRASPE #305] Acerca de protocolos de rede e sistemas de detecção de intrusão (IDS), julgue o item a seguir. Na consulta recursiva do DNS, o servidor de nomes responde com a próxima etapa e o resolvedor local continua o processo.',
       options: ['Certo', 'Errado'],

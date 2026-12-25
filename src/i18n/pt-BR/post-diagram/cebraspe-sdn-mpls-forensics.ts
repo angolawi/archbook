@@ -32,6 +32,46 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Campos mínimos de log CGNAT para perícia e exemplo de captura PCAP com geração de hash de custódia.'
   },
   quiz: {
+    'cebraspe-q177': {
+      question: '[CEBRASPE #177] A respeito de VLAN e NAT (Network Address Translation), julgue o próximo item. O conceito de endereço global em NAT corresponde a qualquer endereço que apareça na parte externa da rede que está sujeita a tradução.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: NAT.'
+    },
+    'cebraspe-q179': {
+      question: '[CEBRASPE #179] Considerando que, em uma rede local interna, um computador use o IP 192.168.1.10 e que a rede local acessa a Internet usando o IP 203.0.113.12 público, julgue o item subsecutivo. Se o computador em questão enviar uma solicitação para um site na Internet, o dispositivo que faz o NAT na rede local deverá traduzir o endereço privado para o endereço 203.0.113.12 e manter o controle dessa tradução para a solicitação.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: NAT.'
+    },
+    'cebraspe-q180': {
+      question: '[CEBRASPE #180] Julgue o item que se segue, a respeito de NAT, SNMP, tipos de backup e servidor de aplicação IIS. A NAT foi criada como solução para o esgotamento de endereços IPv4 e sua função é permitir que uma rede interna use endereços IP privados (não roteáveis na Internet) e traduza esses endereços para um IP público ao se comunicar com a Internet',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: NAT.'
+    },
+    'cebraspe-q181': {
+      question: '[CEBRASPE #181] Julgue o item a seguir, no que se refere a redes de computadores. O NAT (network address translation) possibilita que diversos dispositivos conectados a uma rede interna utilizem um único endereço IP público para acessar a Internet, contribuindo para a preservação dos endereços IPv4 disponíveis.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: NAT.'
+    },
+    'cebraspe-q182': {
+      question: '[CEBRASPE #182] Com relação a protocolos, switching e gerenciamento em redes de computadores, julgue o item a seguir. No processo de tradução NAT, após o endereço IP de origem ser substituído pelo endereço IP verdadeiro da organização, e ser atualizada a tabela de tradução, o checksum do cabeçalho IP e do cabeçalho TCP são recalculados e inseridos no pacote.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: NAT.'
+    },
+    'cebraspe-q184': {
+      question: '[CEBRASPE #184] Julgue o próximo item, relativos a roteadores, protocolos LDAP e IMAP, mecanismo NAT e conceitos de VLAN. Com o NAT dinâmico, o endereço da estação de todos os acessos à rede externa será substituído pelo endereço da interface pública do servidor ou roteador em que o NAT está habilitado.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: NAT.'
+    },
+    'cebraspe-q185': {
+      question: '[CEBRASPE #185] A respeito de segurança de redes de computadores, julgue o item subsecutivo. NAT (network address translation) é útil para otimizar o uso de endereços válidos na Internet, mas não pode ser utilizado para modificar as portas de origem e de destino em uma conexão TCP.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: NAT.'
+    },
+    'cebraspe-q347': {
+      question: '[CEBRASPE #347] Julgue o item subsequente, relativo à arquitetura MPLS e aos protocolos usados em redes sem fio. O elemento de entrada da rede responsável pelo recebimento de datagramas, no modelo de rede MPLS, é denominado de LSP definido.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: MPLS.'
+    },
     'cebraspe-q176': {
       question: '[CEBRASPE #176] A respeito de VLAN e NAT (Network Address Translation), julgue o próximo item. NAT é um processo que pode ser realizado em um roteador de borda ou em um firewall; esse processo converte o endereço IP de destino em outro endereço IP de origem quando se cumprem os requisitos determinados pelo administrador da rede.',
       options: ['Certo', 'Errado'],

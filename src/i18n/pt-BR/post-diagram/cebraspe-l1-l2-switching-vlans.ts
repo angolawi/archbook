@@ -32,6 +32,106 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Resumo de domínios de colisão/broadcast por equipamento e composição da tag Ethernet 802.1Q.'
   },
   quiz: {
+    'cebraspe-q206': {
+      question: '[CEBRASPE #206] Julgue o item a seguir, no que se refere a redes de computadores. Em uma rede corporativa, os switches são utilizados para interligar dispositivos em uma mesma rede local (LAN), permitindo comunicação eficiente entre computadores, impressoras e outros equipamentos conectados.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q208': {
+      question: '[CEBRASPE #208] A respeito de redes de computadores, julgue item subsequente. Em um hub, os sinais que chegam a uma de suas interfaces serão repetidos eletricamente para as demais interfaces',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q209': {
+      question: '[CEBRASPE #209] Com relação a elementos de interconexão de redes de comunicação, julgue o item a seguir. O segmento de rede composto por um hub de 24 portas possui 24 domínios de colisão, sendo um para cada porta do equipamento.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q210': {
+      question: '[CEBRASPE #210] Com relação à administração de rede de dados, julgue o item a seguir. Os switches desempenham funções na camada de transporte do modelo OSI, gerenciando o controle de congestionamento e a ordenação de pacotes.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q211': {
+      question: '[CEBRASPE #211] Julgue o item subsequente, referente a DevOps, switches, teoria e políticas de backup e recuperação de dados e Apache. Um switch opera na camada de enlace do modelo OSI; cada quadro recebido é replicado a todos os computadores conectados, o que gera problemas de colisão e baixo desempenho.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q212': {
+      question: '[CEBRASPE #212] Julgue o próximo item, relativos a roteadores, protocolos LDAP e IMAP, mecanismo NAT e conceitos de VLAN. O roteador faz a ligação entre LANs, atuando na camada 2 do modelo de referência TCP/IP, interpreta o endereço DNS contido nos pacotes de dados e faz o envio à porta específica.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q213': {
+      question: '[CEBRASPE #213] A respeito de redes de comunicação de dados e assuntos correlatos, julgue o item que se segue. A utilização de um hub é a solução mais adequada e menos dispendiosa para se aperfeiçoar o sinal de uma rede e segmentá-la.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q214': {
+      question: '[CEBRASPE #214] A respeito da arquitetura de rede TCP/IP e dos equipamentos de redes, julgue o item a seguir. Inundação dos quadros recebidos, colisões e operação em half-duplex são desvantagens dos switches em relação a os hubs.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q215': {
+      question: '[CEBRASPE #215] Em relação aos equipamentos de redes, julgue o item que se segue. Dentre os métodos de transmissão de quadros, que são operações realizadas pelo switch, destacam-se store and forward, cut-through e bridging.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q216': {
+      question: '[CEBRASPE #216] Acerca de routing e switching, julgue o item seguinte. A estratégia switching pode ser aplicada para melhorar o desempenho de uma rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q217': {
+      question: '[CEBRASPE #217] Acerca de routing e switching, julgue o item seguinte. Os roteadores são equipamentos capazes de descobrir o melhor caminho para um host de destino e de prover mecanismos para controle de fluxo.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q218': {
+      question: '[CEBRASPE #218] Acerca de routing e switching, julgue o item seguinte. Roteadores não são capazes de filtrar mensagens broadcast, o que representa a principal desvantagem deles em relação aos switches.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q219': {
+      question: '[CEBRASPE #219] Acerca de routing e switching, julgue o item seguinte. Os roteadores, por meio das redes lógicas e dos grupos de trabalho, permitem direcionar mensagens para apenas um grupo determinado.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q220': {
+      question: '[CEBRASPE #220] Acerca da arquitetura de redes de computadores TCP/IP, julgue o item subsequente. Enquanto um roteador conecta diversos dispositivos e equipamentos para a criação de uma rede, um switch conecta diversas redes entre si, tornando-as de maior alcance.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q221': {
+      question: '[CEBRASPE #221] Julgue o item seguinte, relativo a redes de computadores. O switch envia os quadros somente para a porta de destino, por meio da análise do quadro e da obtenção do MAC (media access control) destino, o qual é checado em uma tabela interna que contém todos os endereços MAC das interfaces de rede dos computadores da rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q222': {
+      question: '[CEBRASPE #222] Julgue o item seguinte, relativo a redes de computadores. Por operar na camada 3 de rede do modelo OSI, o roteador é responsável por fazer o roteamento de pacotes IP e, por isso, não realiza comunicação com redes WAN, sendo limitado às LAN.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Equipamentos de Redes (Roteador, Switch, Hub, etc.).'
+    },
+    'cebraspe-q224': {
+      question: '[CEBRASPE #224] Julgue o item a seguir, considerando os padrões e protocolos das redes de comunicação de dados. O padrão 802.3 define redes de comunicação com velocidades de transmissão de até 100 Mbps.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Cabeamento e Meios de Transmissão.'
+    },
+    'cebraspe-q225': {
+      question: '[CEBRASPE #225] Julgue o próximo item, relativos ao cabeamento estruturado, às fibras ópticas, às redes locais e aos jumbo frames. Os cabos UTP de categorias 5 têm impedância de 100 ohms e permitem comunicações de até 100 Mbps.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Cabeamento e Meios de Transmissão.'
+    },
+    'cebraspe-q227': {
+      question: '[CEBRASPE #227] Julgue o próximo item, relativos ao cabeamento estruturado, às fibras ópticas, às redes locais e aos jumbo frames. As fibras monomodo tem custo mais elevado que as do tipo multimodo e são muito utilizadas em longas distâncias, podendo transmitir dados a 100 Gbps por 100 km, sem amplificação.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Cabeamento e Meios de Transmissão.'
+    },
+    'cebraspe-q228': {
+      question: '[CEBRASPE #228] Julgue o próximo item, a respeito de meios de transmissão, tipos de cabeamento, tecnologias, modelos de referência e elementos de rede. O cabo de categoria 5e suporta até 100 MHz e permite o uso do padrão Ethernet a 1 Gbps.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Cabeamento e Meios de Transmissão.'
+    },
     'cebraspe-q205': {
       question: '[CEBRASPE #205] Julgue o próximo item, a respeito de meios de transmissão, tipos de cabeamento, tecnologias, modelos de referência e elementos de rede. Os hubs operam na camada física, conectam várias linhas e retransmitem sinais para todas as portas, mas sem inteligência de comutação.',
       options: ['Certo', 'Errado'],

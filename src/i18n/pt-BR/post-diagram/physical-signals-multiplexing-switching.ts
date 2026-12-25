@@ -32,6 +32,21 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Fórmulas essenciais e exemplos resolvidos para provas e dimensionamento de enlaces.'
   },
   quiz: {
+    'cebraspe-q66': {
+      question: '[CEBRASPE #66] No que se refere a comutação de circuitos e de pacotes, modelos OSI e TCP/IP, tecnologias de redes locais, fibras ópticas e redes sem fio, julgue o item a seguir. Enquanto, na comutação de pacotes, há a necessidade de se estabelecer previamente um caminho entre origem e destino para o subsequente envio dos pacotes de dados, na comutação de circuitos, os dados são enviados tão logo estejam disponíveis, configurando o circuito em tempo real de transmissão.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Técnicas de Comutação (Circuitos, Pacotes e Células).'
+    },
+    'cebraspe-q68': {
+      question: '[CEBRASPE #68] Acerca de routing e switching, julgue o item seguinte. Por meio da técnica de switching, que permite a comunicação de sistemas em redes heterogêneas, sistemas em redes X.25 podem se comunicar com sistemas em redes locais.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: X.25 e Frame Relay.'
+    },
+    'cebraspe-q328': {
+      question: '[CEBRASPE #328] Julgue o item seguinte, a respeito da arquitetura de gerenciamento MIB, redes sem fio, ataques do tipo spoofing, conceito de criptografia, gestão de memória em sistemas operacionais e serviço de diretório LDAP. O padrão 802.11ac aumenta a eficiência da rede sem fio ao utilizar a tecnologia beamforming, que direciona o sinal de rádio especificamente para os dispositivos conectados em vez de propagá-lo uniformemente em todas as direções.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Modulação e Multiplexação.'
+    },
     'cebraspe-q1': {
       question: '[CEBRASPE #1] As redes de computadores evoluíram muito nos últimos anos, permitindo a interconexão de inúmeros tipos de recursos computacionais. Entretanto, alguns conceitos não mudaram ao longo dos anos. Acerca de redes de computadores, julgue o item a seguir. Enlaces transmitem dados na mesma taxa, independentemente da tecnologia de transmissão, e são medidos em bytes por minuto.',
       options: ['Certo', 'Errado'],

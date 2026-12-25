@@ -32,6 +32,11 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Cálculos diretos de código de Hamming, divisão polinomial CRC e limites de janela deslizante.'
   },
   quiz: {
+    'cebraspe-q62': {
+      question: '[CEBRASPE #62] Com relação à administração de rede de dados, julgue o item a seguir. A redundância de rede e a implementação de protocolos de failover são práticas essenciais para garantir a alta disponibilidade da rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Algoritmos de Codificação e de Detecção de Erros (Redes).'
+    },
     'cebraspe-q63': {
       question: '[CEBRASPE #63] Acerca de redes de computadores, endereçamento e protocolos da família TCP/IP e gerenciamento de redes TCP/IP, julgue o item a seguir. Quanto à alocação de recursos em uma rede de computadores, denomina-se controle de congestionamento a capacidade de impedir que um transmissor rápido envie uma quantidade excessiva de dados a um receptor mais lento.',
       options: ['Certo', 'Errado'],

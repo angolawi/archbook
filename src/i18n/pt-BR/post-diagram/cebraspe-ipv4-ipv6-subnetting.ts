@@ -32,6 +32,56 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Referência imediata para cálculos de sub-rede IPv4 em provas e prefixos reservados IPv4/IPv6.'
   },
   quiz: {
+    'cebraspe-q89': {
+      question: '[CEBRASPE #89] Julgue o item a seguir, no que se refere a redes de computadores. No modelo TCP/IP, as redes da classe A são projetadas para grandes organizações e apresentam intervalo de endereços IP de 1.0.0.0 a 126.0.0.0, com grande número de endereços disponíveis para hosts.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Conceitos e Especificações do IP.'
+    },
+    'cebraspe-q94': {
+      question: '[CEBRASPE #94] Com relação à administração de rede de dados, julgue o item a seguir. O protocolo IPv6 foi desenvolvido principalmente para aumentar a velocidade da transmissão de dados na Internet.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Conceitos e Especificações do IP.'
+    },
+    'cebraspe-q95': {
+      question: '[CEBRASPE #95] Acerca de endereçamento e protocolos da família TCP/IP, julgue o item a seguir. Um dos benefícios da criação do protocolo IPV6, em relação ao IPV4, foi aumentar a capacidade de endereços disponíveis, visto que o IPV6 utiliza endereços de 32 bites.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Conceitos e Especificações do IP.'
+    },
+    'cebraspe-q96': {
+      question: '[CEBRASPE #96] Acerca da arquitetura TCP/IP, julgue o item a seguir. O uso do endereçamento IP versão 6 (IPv6) tem uma capacidade maior de fornecer endereços, quando comparado ao endereçamento IP versão 4 (IPv4).',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Conceitos e Especificações do IP.'
+    },
+    'cebraspe-q97': {
+      question: '[CEBRASPE #97] Julgue o item a seguir, a respeito de redes de computadores e gerenciamento de redes. Um endereço IPv6 tem 192 bits, sendo 128 bits de rede e 64 bits de sub-rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Conceitos e Especificações do IP.'
+    },
+    'cebraspe-q98': {
+      question: '[CEBRASPE #98] Julgue o item que se segue, relativos a endereçamento e protocolos da família TCP/IP, SNMP (Simple Network Management Protocol) e MIB (Management Information Base) e redes cabeadas. Nos endereços IP (IPv4) pertencentes à classe A, o primeiro byte varia entre 1 e 127 e o primeiro bit desse byte é fixo e identifica a classe do endereço.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Conceitos e Especificações do IP.'
+    },
+    'cebraspe-q103': {
+      question: '[CEBRASPE #103] Considerando que uma rede IPv4 possui um range de endereços limitado a um endereço classe C, julgue o item subsequente. Uma máscara de rede classe C possui 4 bytes, por padrão.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Máscara e Endereçamento IP.'
+    },
+    'cebraspe-q104': {
+      question: '[CEBRASPE #104] Considerando que uma rede IPv4 possui um range de endereços limitado a um endereço classe C, julgue o item subsequente. O endereço IP 172.16.10.1/24 é um exemplo de endereço classe C.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Máscara e Endereçamento IP.'
+    },
+    'cebraspe-q105': {
+      question: '[CEBRASPE #105] Considerando que uma rede IPv4 possui um range de endereços limitado a um endereço classe C, julgue o item subsequente. Na rede em questão, se o endereço IP 192.168.10.10/25 e o endereço IP 192.168.10.254/25 estiverem em uso, então ambos estarão no mesmo domínio de broadcast da rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Máscara e Endereçamento IP.'
+    },
+    'cebraspe-q106': {
+      question: '[CEBRASPE #106] Julgue o item a seguir, considerando a definição de quatro subredes a partir de um endereço classe C (192.168.10.0/24). A máscara de rede que define apenas quatro subredes é 255.255.255.192, que equivale, em bites, a /26.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Máscara e Endereçamento IP.'
+    },
     'cebraspe-q99': {
       question: '[CEBRASPE #99] Considere que a combinação do seguinte IP com uma máscara de rede produza resultados diferentes, conforme a aplicação: IP 10.10.10.10. A esse respeito, julgue o item seguinte. No caso de uso de uma máscara de rede 255.255.0.0 com o IP 10.10.10.10, a sub-rede em questão é 10.10.0.0, a qual comporta até 65.534 hosts. 17/35 12/25/26, 9:28 AM',
       options: ['Certo', 'Errado'],

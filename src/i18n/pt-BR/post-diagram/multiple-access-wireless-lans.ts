@@ -32,6 +32,66 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Como duas estações compartilham exatamente a mesma frequência no mesmo instante no CDMA.'
   },
   quiz: {
+    'cebraspe-q56': {
+      question: '[CEBRASPE #56] Julgue o item a seguir, a respeito do CSMA/CD (Carrier Sense Multiple Access with Collision Detection), considerando as principais características de switches Ethernet e seu funcionamento na camada 2 do modelo OSI. No uso do CSMA/CD, o preâmbulo, composto por 7 octetos, é responsável por permitir a sincronização do receptor com o remetente para que seja localizado o início do quadro.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Técnicas de Acesso ao Meio (CSMA, TDMA, FDMA etc.).'
+    },
+    'cebraspe-q57': {
+      question: '[CEBRASPE #57] Julgue o item a seguir, a respeito do CSMA/CD (Carrier Sense Multiple Access with Collision Detection), considerando as principais características de switches Ethernet e seu funcionamento na camada 2 do modelo OSI. CSMA/CD é um algoritmo de acesso ao meio compartilhado e, antes de uma transmissão ser realizada, é necessário determinar se o canal e seus recursos estão disponíveis.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Técnicas de Acesso ao Meio (CSMA, TDMA, FDMA etc.).'
+    },
+    'cebraspe-q59': {
+      question: '[CEBRASPE #59] Acerca de cabeamento estruturado, fibras ópticas, WLAN e jumbo frames, julgue o item a seguir. O padrão IEEE 802.11 (WLAN) possui o protocolo CSMA/CA no nível MAC, que faz a encriptação dos dados entre o cliente e o ponto de acesso.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: Técnicas de Acesso ao Meio (CSMA, TDMA, FDMA etc.).'
+    },
+    'cebraspe-q60': {
+      question: '[CEBRASPE #60] Acerca das características fundamentais do protocolo IEEE 802.3, julgue o item a seguir. O IEEE 802.3 define o método de acesso à rede local usando o CSMA/CD (carrier-sense multiple access with collision detection).',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Técnicas de Acesso ao Meio (CSMA, TDMA, FDMA etc.).'
+    },
+    'cebraspe-q61': {
+      question: '[CEBRASPE #61] A respeito da arquitetura de rede TCP/IP e dos equipamentos de redes, julgue o item a seguir. Em uma rede Ethernet, o protocolo CSMA/CD é utilizado pela placa de rede, para detecção de colisões, e pela rede, para prevenção de colisões.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: Técnicas de Acesso ao Meio (CSMA, TDMA, FDMA etc.).'
+    },
+    'cebraspe-q277': {
+      question: '[CEBRASPE #277] Julgue o próximo item, a respeito de meios de transmissão, tipos de cabeamento, tecnologias, modelos de referência e elementos de rede. No padrão IEEE 802.11, utilizado em WLAN, as transmissões são feitas por meio de rádios de curto alcance nas bandas de 2,4 GHz (maior alcance) e 5 GHz (menor interferência).',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: WLAN (Wireless - Redes Sem Fio).'
+    },
+    'cebraspe-q278': {
+      question: '[CEBRASPE #278] Julgue o próximo item, relativo a conceitos de rede de computadores, elementos de interconexão de redes de computadores e noções dos modelos de referência OSI. Em uma rede local LAN com fio, o padrão (Ethernet) é o IEEE 802.11 e, em uma rede local sem fios (wi-fi), o padrão é o IEEE 802.3.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: WLAN (Wireless - Redes Sem Fio).'
+    },
+    'cebraspe-q279': {
+      question: '[CEBRASPE #279] Julgue o item subsequente, relacionado a noções dos modelos de referência OSI, noções dos padrões IEEE 802.1, IEEE 802.3, IEEE 802.11 a/b/g/n/ac e arquitetura e pilhas de protocolo TCP/IP. Para que o método de transmissão sem fio 802.11n alcançasse velocidade mínima de 100 Mbps, o comitê IEEE dobrou os canais de 20 MHz para 40 MHz.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: WLAN (Wireless - Redes Sem Fio).'
+    },
+    'cebraspe-q280': {
+      question: '[CEBRASPE #280] A respeito de redes de computadores, julgue item subsequente. Os padrões IEEE 802.11n e IEEE 802.11ac operam nas faixas de 2,4 GHz e 5 GHz e suportam a funcionalidade de beamforming.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: WLAN (Wireless - Redes Sem Fio).'
+    },
+    'cebraspe-q281': {
+      question: '[CEBRASPE #281] Com base no padrão IEEE 802.11ax, também conhecido como WIFI 6, julgue o item seguinte. O padrão IEEE 802.11ax não prevê compatibilidade com o padrão IEEE 802.11ac.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: WLAN (Wireless - Redes Sem Fio).'
+    },
+    'cebraspe-q283': {
+      question: '[CEBRASPE #283] Com relação ao padrão IEEE 802.11n utilizado em redes sem fio, julgue o item a seguir. No padrão IEEE 802.11n, a largura de canal pode ser de 20 MHz ou de 40 MHz',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: WLAN (Wireless - Redes Sem Fio).'
+    },
+    'cebraspe-q284': {
+      question: '[CEBRASPE #284] Com relação ao padrão IEEE 802.11n utilizado em redes sem fio, julgue o item a seguir. Esse padrão, que utiliza o espectro na banda de 2,4 GHz, não é compatível com a banda de 5 GHz.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: WLAN (Wireless - Redes Sem Fio).'
+    },
     'cebraspe-q55': {
       question: '[CEBRASPE #55] Com relação a elementos de interconexão de redes de comunicação, julgue o item a seguir. Duas ou mais estações transmitindo quadros ao mesmo tempo geram colisão no meio físico compartilhado.',
       options: ['Certo', 'Errado'],

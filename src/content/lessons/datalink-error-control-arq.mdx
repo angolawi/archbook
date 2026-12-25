@@ -161,6 +161,13 @@ quiz:
       - "Errado"
     correctIndex: 1
     explanation: "O padrão IEEE 802.3u define o Fast Ethernet (100 Mbps), e não 1 Gbps (que é 802.3z / 802.3ab)."
+  - id: "cebraspe-q62"
+    question: "[CEBRASPE #62] Com relação à administração de rede de dados, julgue o item a seguir. A redundância de rede e a implementação de protocolos de failover são práticas essenciais para garantir a alta disponibilidade da rede."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "Gabarito oficial CEBRASPE: Certo. Assunto: Algoritmos de Codificação e de Detecção de Erros (Redes)."
 interviewQuestions:
   - prompt: "Por que o Selective Repeat ARQ limita a janela a 2^(m-1) em vez de 2^m - 1 como no Go-Back-N?"
     strongAnswerHint: "Porque no Selective Repeat o receptor aceita quadros fora de ordem dentro de sua janela. Se a janela fosse maior que metade do espaço de sequência, após perda de ACKs o receptor não distinguiria um quadro novo de uma retransmissão antiga."

@@ -32,6 +32,21 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Tabela de referência rápida com tipo, algoritmo, transporte, métrica e convergência.'
   },
   quiz: {
+    'cebraspe-q188': {
+      question: '[CEBRASPE #188] A respeito de elementos de interconexão de redes de computadores, bem como de noções dos modelos de referência OSI (open system interconnection reference model), julgue o item a seguir. Na estratégia de poison reverse, utilizada em roteadores, em vez de inundar a tabela por meio de cada interface, cada nó envia apenas parte de sua tabela por intermédio de cada interface.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: RIP (Routing Information Protocol).'
+    },
+    'cebraspe-q190': {
+      question: '[CEBRASPE #190] Em relação ao algoritmo de roteamento OSPF, julgue o item que se segue. O OSPF foi projetado para redes IP e suporta o IPV4 e subredes.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: OSPF (Open Shortest Path First).'
+    },
+    'cebraspe-q195': {
+      question: '[CEBRASPE #195] A respeito de redes de computadores, julgue o item que se segue. Na prática, o BGP (Border Gateway Protocol) é o padrão para roteamento entre sistemas autônomos (SA); ele permite que cada sistema autônomo conheça quais destinos podem ser alcançados por meio de seus SA vizinhos, uma vez que os pares de roteadores trocam informações de roteamento por conexões TCP semipermanentes.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: BGP (Border Gateway Protocol).'
+    },
     'cebraspe-q199': {
       question: '[CEBRASPE #199] A respeito de redes de computadores, julgue o item a seguir. No algoritmo de vetor de distâncias, cada nó recebe alguma informação de um ou mais vizinhos diretamente ligados a ele e, em seguida, distribui os resultados de seus cálculos para seus vizinhos, sendo, assim, considerado um algoritmo distribuído.',
       options: ['Certo', 'Errado'],

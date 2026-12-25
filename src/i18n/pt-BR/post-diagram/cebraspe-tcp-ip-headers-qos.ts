@@ -32,6 +32,26 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     summary: 'Tabela direta de diferenças entre IPv4 e IPv6 e transição de estados do controle de congestionamento TCP.'
   },
   quiz: {
+    'cebraspe-q129': {
+      question: '[CEBRASPE #129] A respeito do TCP/IP, julgue o item que se segue. Para iniciar uma conexão usando TCP, o computador cliente deve enviar para o computador servidor um pedido de abertura de conexão com a flag ACK.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Errado. Assunto: TCP e UDP.'
+    },
+    'cebraspe-q332': {
+      question: '[CEBRASPE #332] No que se refere a camadas de protocolos e serviços, julgue o item a seguir. Na camada de transporte, o algoritmo Leaky Bucket, entre outras funções, controla a taxa na qual o tráfego é enviado para a rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: QoS (Qualidade do Serviço).'
+    },
+    'cebraspe-q333': {
+      question: '[CEBRASPE #333] A respeito de redes de comunicação de dados e assuntos correlatos, julgue o item que se segue. O roteamento por QoS (quality of service), o qual se refere ao ajuste pelo qual se escolhe uma rota diferente para o fluxo que tenha capacidade em excesso, objetiva controlar a rede wi-fi, priorizando-se o sinal a determinados usos e dispositivos, de modo a assegurar que a rede wi-fi não fique sobrecarregada quando utilizada por vários usuários.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: QoS (Qualidade do Serviço).'
+    },
+    'cebraspe-q334': {
+      question: '[CEBRASPE #334] Acerca da arquitetura de rede TCP/IP, julgue o item subsequente. Protocolos TCP, UDP e questões de QoS fazem parte da camada de transporte.',
+      options: ['Certo', 'Errado'],
+      explanation: 'Gabarito oficial CEBRASPE: Certo. Assunto: QoS (Qualidade do Serviço).'
+    },
     'cebraspe-q86': {
       question: '[CEBRASPE #86] Acerca de rede de computadores, protocolos da família TCP/IP e protocolo SNMP, julgue o item a seguir. O campo TTL (time to live) do cabeçalho IPv4 funciona na prática como um contador de saltos (hops); adicionalmente, o campo checksum do cabeçalho deve ser recalculado em cada roteador intermediário, visto que o valor do TTL é decrementado a cada passagem por um nó da rede.',
       options: ['Certo', 'Errado'],

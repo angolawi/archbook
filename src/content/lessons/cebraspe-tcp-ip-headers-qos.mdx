@@ -150,6 +150,34 @@ quiz:
       - "Errado"
     correctIndex: 1
     explanation: "No Token Bucket, cada token representa permissão de bytes/unidades de dados acumuláveis até a capacidade do balde, não um pacote igual ao bucket."
+  - id: "cebraspe-q129"
+    question: "[CEBRASPE #129] A respeito do TCP/IP, julgue o item que se segue. Para iniciar uma conexão usando TCP, o computador cliente deve enviar para o computador servidor um pedido de abertura de conexão com a flag ACK."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 1
+    explanation: "Gabarito oficial CEBRASPE: Errado. Assunto: TCP e UDP."
+  - id: "cebraspe-q332"
+    question: "[CEBRASPE #332] No que se refere a camadas de protocolos e serviços, julgue o item a seguir. Na camada de transporte, o algoritmo Leaky Bucket, entre outras funções, controla a taxa na qual o tráfego é enviado para a rede."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "Gabarito oficial CEBRASPE: Certo. Assunto: QoS (Qualidade do Serviço)."
+  - id: "cebraspe-q333"
+    question: "[CEBRASPE #333] A respeito de redes de comunicação de dados e assuntos correlatos, julgue o item que se segue. O roteamento por QoS (quality of service), o qual se refere ao ajuste pelo qual se escolhe uma rota diferente para o fluxo que tenha capacidade em excesso, objetiva controlar a rede wi-fi, priorizando-se o sinal a determinados usos e dispositivos, de modo a assegurar que a rede wi-fi não fique sobrecarregada quando utilizada por vários usuários."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "Gabarito oficial CEBRASPE: Certo. Assunto: QoS (Qualidade do Serviço)."
+  - id: "cebraspe-q334"
+    question: "[CEBRASPE #334] Acerca da arquitetura de rede TCP/IP, julgue o item subsequente. Protocolos TCP, UDP e questões de QoS fazem parte da camada de transporte."
+    options:
+      - "Certo"
+      - "Errado"
+    correctIndex: 0
+    explanation: "Gabarito oficial CEBRASPE: Certo. Assunto: QoS (Qualidade do Serviço)."
 interviewQuestions:
   - prompt: "Qual a diferença entre Controle de Fluxo (RWND) e Controle de Congestionamento (CWND) no TCP?"
     strongAnswerHint: "RWND é anunciado pelo receptor para evitar estourar seu buffer local; CWND é calculada pelo emissor para evitar saturar os roteadores da rede. O envio respeita min(RWND, CWND)."
