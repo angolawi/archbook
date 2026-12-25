@@ -651,5 +651,50 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
       'Explicar encaminhamento por rótulos MPLS e separação Control/Data Plane em SDN e NFV',
       'Aplicar correlação forense de logs atrás de CGNAT (IP+Porta+UTC) e distinguir PCAP de NetFlow'
     ]
+  },
+  'physical-signals-multiplexing-switching': {
+    title: 'Camada Física: Sinais, Modulação, Multiplexação & Comutação',
+    subtitle:
+      'Nyquist e Shannon, codificação de linha, PCM, modulação digital/analógica, FDM/WDM/TDM/Espalhamento e comutação de circuitos vs pacotes.',
+    objectives: [
+      'Calcular limites de canal usando Nyquist e Shannon e distinguir taxa de bits de taxa de bauds',
+      'Comparar esquemas de codificação de linha, modulação, multiplexação (FDM/WDM/TDM) e paradigmas de comutação'
+    ]
+  },
+  'datalink-error-control-arq': {
+    title: 'Enlace: Detecção/Correção de Erros, ARQ, HDLC & PPP',
+    subtitle:
+      'Distância de Hamming, códigos lineares, CRC polinomial, Checksum, Framing (Byte/Bit Stuffing), Stop-and-Wait, Go-Back-N, Selective Repeat, HDLC e PPP.',
+    objectives: [
+      'Aplicar distância mínima de Hamming (detecção s+1 vs correção 2t+1), CRC polinomial e Checksum',
+      'Diferenciar janelas deslizantes (Stop-and-Wait, Go-Back-N, Selective Repeat) e protocolos HDLC e PPP'
+    ]
+  },
+  'multiple-access-wireless-lans': {
+    title: 'Acesso Múltiplo (ALOHA, CSMA, CDMA) & Redes Sem Fio (802.11, Bluetooth)',
+    subtitle:
+      'Acesso randômico (ALOHA, CSMA/CD, CSMA/CA), acesso controlado (Polling, Token), canalização (FDMA, TDMA, CDMA), Wi-Fi IEEE 802.11 e Bluetooth.',
+    objectives: [
+      'Contrastar acesso randômico (ALOHA, CSMA/CD, CSMA/CA), acesso controlado (Polling/Token) e canalização (FDMA/TDMA/CDMA)',
+      'Explicar a arquitetura IEEE 802.11 (terminal oculto, RTS/CTS), Bluetooth (Piconet) e órbitas de satélites (GEO/MEO/LEO)'
+    ]
+  },
+  'routing-algorithms-multicast': {
+    title: 'Algoritmos de Roteamento Unicast (RIP, OSPF, BGP) & Multicast (IGMP, PIM)',
+    subtitle:
+      'Bellman-Ford e contagem ao infinito, Dijkstra/LSDB/áreas OSPF, Path-Vector BGP, entrega direta/indireta, Longest Prefix Match e roteamento Multicast (RPF, DVMRP, MOSPF, PIM).',
+    objectives: [
+      'Analisar algoritmos de roteamento Distance-Vector (Bellman-Ford/RIP), Link-State (Dijkstra/OSPF) e Path-Vector (BGP)',
+      'Explicar encaminhamento multicast com Reverse Path Forwarding (RPF), IGMP e protocolos DVMRP/MOSPF/PIM'
+    ]
+  },
+  'network-management-multimedia': {
+    title: 'Gerenciamento de Redes (SNMP, SMI, MIB) & Multimídia (RTP, RTCP, SIP)',
+    subtitle:
+      'Arquitetura Gerente/Agente, ASN.1/SMI, árvore MIB/OID, SNMPv1/v2c/v3, streaming, Jitter Buffer, RTP/RTCP e sinalização VoIP com SIP e SDP.',
+    objectives: [
+      'Descrever a arquitetura de gerenciamento FCAPS/SNMP (SMI, MIB, PDUs Get/Set/Trap/Inform e segurança SNMPv3)',
+      'Explicar transporte multimídia em tempo real (Jitter Buffer, RTP/RTCP) e sinalização VoIP com SIP/SDP'
+    ]
   }
 };

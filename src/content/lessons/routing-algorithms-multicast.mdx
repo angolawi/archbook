@@ -1,0 +1,117 @@
+---
+slug: "routing-algorithms-multicast"
+title: "Algoritmos de Roteamento Unicast (RIP, OSPF, BGP) & Multicast (IGMP, PIM)"
+subtitle: "Bellman-Ford e contagem ao infinito, Dijkstra/LSDB/áreas OSPF, Path-Vector BGP, entrega direta/indireta, Longest Prefix Match e roteamento Multicast (RPF, DVMRP, MOSPF, PIM)."
+moduleId: "networking"
+theory:
+  - title: "1. Entrega Direta/Indireta, Técnicas de Encaminhamento e Longest Mask Matching"
+    summary: "Na camada de rede, encaminhar (forwarding) significa mover um pacote da interface de entrada à de saída consultando a tabela; rotear (routing) significa construir essa tabela (Forouzan, Cap. 22)."
+    keyPoints:
+      - "Entrega Direta vs Indireta: direta ocorre quando origem e destino estão na mesma rede física (ou no último roteador até o destino); indireta ocorre salto a salto através de roteadores intermediários."
+      - "Técnicas de redução de tabela: Next-Hop Routing (guarda só o próximo salto, não a rota inteira), Network-Specific Routing (1 linha por rede), Host-Specific Routing (exceção pontual) e Default Routing (0.0.0.0/0 ou ::/0)."
+      - "Classless Lookup (Longest Mask Matching / Longest Prefix Match): a tabela é pesquisada da máscara mais longa (/32) até a mais curta (/0); vence SEMPRE a rota mais específica que casa com o IP de destino."
+    cebraspeTraps:
+      - "PEGADINHA: 'Um roteador consulta a tabela de roteamento em busca da rota com menor máscara (/n) para abranger mais hosts' -> ERRADO! O roteador escolhe SEMPRE a rota com a MAIOR máscara (Longest Prefix Match)."
+  - title: "2. Roteamento Vetor Distância (Bellman-Ford) e Protocolo RIP"
+    summary: "No roteamento Vetor Distância (Distance-Vector), cada roteador mantém um vetor com a menor distância conhecida para todas as redes e o troca periodicamente apenas com seus vizinhos diretos (Forouzan, Seção 22.3)."
+    keyPoints:
+      - "Algoritmo de Bellman-Ford: D_x(y) = min_v { c(x, v) + D_v(y) }. Cada roteador conhece apenas o custo até seus vizinhos e confia nas estimativas recebidas deles ('roteamento por boato')."
+      - "Problema da Contagem ao Infinito (Count-to-Infinity): quando um enlace cai, vizinhos podem atualizar-se mutuamente com rotas falsas em loop incrementando a métrica até o infinito. Soluções: definir infinito pequeno (16 no RIP), Split Horizon (não anunciar rota de volta pela mesma interface por onde foi aprendida), Poison Reverse (anunciar com métrica infinito = 16) e Hold-Down Timers."
+      - "RIP (Routing Information Protocol — RFC 2453): IGP sobre UDP porta 520. Métrica = contagem de saltos (hop count, máx. 15; 16 = inalcançável). RIPv1 (classful, broadcast, sem máscara) vs RIPv2 (classless CIDR, multicast 224.0.0.9, autenticação)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo RIP opera diretamente sobre IP usando protocolo 89 e suporta redes com até 255 saltos' -> ERRADO! RIP roda sobre UDP porta 520 e tem limite máximo de 15 saltos (16 = infinito); IP Proto 89 é do OSPF."
+  - title: "3. Roteamento Estado do Enlace (Dijkstra) e Protocolo OSPF"
+    summary: "No roteamento Estado do Enlace (Link-State), todos os roteadores do domínio possuem o mapa topológico completo e idêntico da rede (LSDB) e calculam localmente a árvore de menor caminho (Forouzan, Seção 22.3)."
+    keyPoints:
+      - "Ciclo Link-State: (1) Descobrir vizinhos (Hello); (2) Medir custo dos enlaces próprios; (3) Criar LSP/LSA e inundar (Flooding) para todos os roteadores da área; (4) Construir a LSDB (Link-State Database) idêntica; (5) Executar o Algoritmo SPF de Dijkstra."
+      - "Algoritmo de Dijkstra: calcula a árvore de caminhos mais curtos (SPT) a partir da raiz (o próprio roteador) escolhendo iterativamente o nó não visitado de menor custo acumulado — imune ao problema de contagem ao infinito."
+      - "OSPF (Open Shortest Path First — IP Protocol 89): IGP padrão corporativo. Métrica = Custo baseado em largura de banda (Reference BW / Interface BW). Hierarquia em Áreas: Área 0 (Backbone) conecta todas as demais; ABR (Area Border Router) interliga áreas; ASBR injeta rotas externas."
+      - "Otimização em redes broadcast (Ethernet): elege DR (Designated Router) e BDR (Backup DR) para evitar malha completa de adjacências O(N²); usa multicast 224.0.0.5 (todos os OSPF) e 224.0.0.6 (DR/BDR)."
+    cebraspeTraps:
+      - "PEGADINHA: 'No OSPF, diferentes roteadores dentro da mesma área mantêm visões topológicas (LSDB) distintas para economizar memória' -> ERRADO! Todos os roteadores da mesma área DEVEM possuir exatamente a mesma LSDB sincronizada."
+  - title: "4. Roteamento Vetor de Caminho (Path-Vector) e Protocolo BGP-4"
+    summary: "Para interligar dezenas de milhares de Sistemas Autônomos (AS) na Internet sem expor topologias internas nem criar loops, usa-se o BGP (Forouzan, Seção 22.3)."
+    keyPoints:
+      - "Path-Vector: em vez de custo ou saltos de roteadores, cada anúncio carrega a lista completa de ASNs atravessados (AS_PATH). Se um roteador vê seu próprio ASN no AS_PATH, descarta o anúncio imediatamente (prevenção determinística de loops)."
+      - "BGP-4 (RFC 4271): EGP operando sobre TCP porta 179. Sessões eBGP (entre ASs distintos — normalmente TTL=1) e iBGP (entre roteadores do mesmo AS — exige malha completa ou Route Reflectors pois iBGP não propaga rotas iBGP para outro peer iBGP)."
+      - "Mensagens BGP: OPEN (inicia sessão e timers), UPDATE (anuncia/retira prefixos NLRI + atributos), KEEPALIVE (mantém sessão) e NOTIFICATION (reporta erro e fecha)."
+      - "Processo de decisão por Políticas: Next-Hop alcançável → Maior Weight (local) → Maior LOCAL_PREF (preferência de saída do AS) → Origem local → Menor AS_PATH → Menor Origin → Menor MED (sugestão de entrada) → eBGP sobre iBGP → Menor custo IGP até next-hop."
+    cebraspeTraps:
+      - "PEGADINHA: 'No iBGP, um roteador anuncia automaticamente rotas aprendidas de um vizinho iBGP para todos os outros vizinhos iBGP' -> ERRADO! Pela regra de split-horizon do iBGP, rotas aprendidas via iBGP NÃO são reanunciadas a outros peers iBGP (exigindo full-mesh, Route Reflectors ou Confederations)."
+  - title: "5. Roteamento Multicast: RPF, Árvores (Fonte vs Compartilhada), DVMRP, MOSPF e PIM"
+    summary: "O multicast envia um único fluxo da origem que só é replicado nos roteadores onde os caminhos se bifurcam em direção aos assinantes do grupo (Forouzan, Seção 22.4)."
+    keyPoints:
+      - "Unicast vs Multiple Unicast vs Multicast: Multiple Unicast envia N cópias separadas na origem (satura o link); Multicast envia 1 cópia e os roteadores replicam nos pontos de ramificação (endereços Classe D 224.0.0.0/4 ou IPv6 ff00::/8; mapeamento direto para MAC 01:00:5E:xx:xx:xx)."
+      - "RPF (Reverse Path Forwarding): técnica anti-loop sem estado complexo — o roteador só aceita e encaminha um pacote multicast se ele chegou pela interface que o roteador usaria para alcançar a ORIGEM em unicast."
+      - "Árvores Multicast: Source-Based Tree (1 árvore por par (S, G), menor caminho por fonte — ex.: DVMRP, MOSPF, PIM-DM) vs Shared Tree (1 árvore única (*, G) centrada em um Rendezvous Point / Core — melhor escalabilidade, ex.: CBT, PIM-SM)."
+      - "Protocolos Multicast: IGMP (entre host e roteador local), DVMRP (extensão Distance-Vector com RPF e Prune/Graft), MOSPF (extensão Link-State do OSPF), PIM-DM (Dense Mode: flood-and-prune) e PIM-SM (Sparse Mode: pull explícito via Rendezvous Point — padrão atual)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo IGMP é um protocolo de roteamento multicast usado entre roteadores de núcleo de backbone' -> ERRADO! O IGMP atua apenas entre os HOSTS e o roteador da rede local (último salto); entre roteadores usam-se PIM, DVMRP ou MOSPF."
+tradeoffs:
+  - approach: "Distance-Vector (RIP) vs Link-State (OSPF)"
+    strengths: "RIP é trivial de configurar em redes minúsculas; OSPF converge em segundos, suporta VLSM/áreas e escala para grandes corporações."
+    weaknesses: "RIP sofre com contagem ao infinito, limite de 15 saltos e convergência lenta; OSPF consome mais CPU/RAM (LSDB + Dijkstra)."
+    bestFor: "OSPF como padrão IGP corporativo e de provedores; RIP apenas em redes legadas triviais."
+  - approach: "PIM-DM (Dense Mode) vs PIM-SM (Sparse Mode)"
+    strengths: "PIM-DM não precisa de Rendezvous Point; PIM-SM não inunda redes onde não há interessados."
+    weaknesses: "PIM-DM desperdiça banda inundando toda a rede periodicamente (flood-and-prune); PIM-SM exige configuração/redundância de RP."
+    bestFor: "PIM-SM em praticamente todas as redes modernas (IPTV, telemetria, finanças)."
+failureModes:
+  - name: "Loop de Roteamento por Contagem ao Infinito em Vetor Distância"
+    symptom: "Pacotes circulam em ping-pong entre dois roteadores até TTL=0 quando um link cai."
+    mitigation: "Ativar Split Horizon com Poison Reverse ou migrar para protocolo Link-State (OSPF)."
+  - name: "Buraco Negro (Blackhole) em iBGP sem Full-Mesh"
+    symptom: "Roteador de borda recebe rota eBGP mas roteador interno não a aprende ou não alcança o Next-Hop."
+    mitigation: "Configurar malha completa iBGP (ou Route Reflectors) e usar `next-hop-self` na borda."
+codeExample:
+  title: "Comparativo de Protocolos de Roteamento (RIP vs OSPF vs BGP)"
+  language: "text"
+  summary: "Tabela de referência rápida com tipo, algoritmo, transporte, métrica e convergência."
+  code: |
+    Protocolo | Escopo | Algoritmo       | Transporte / Porta | Métrica Principal
+    ----------+--------+-----------------+--------------------+---------------------------
+    RIPv2     | IGP    | Distance-Vector | UDP 520            | Hop Count (máx. 15)
+    OSPFv2/v3 | IGP    | Link-State(SPF) | IP Proto 89        | Custo (Largura de Banda)
+    BGP-4     | EGP    | Path-Vector     | TCP 179            | Políticas / AS_PATH / Pref
+    IGMPv3    | Local  | Gerenc. Grupo   | IP Proto 2         | N/A (Host <-> Roteador)
+quiz:
+  - id: "rt-dijkstra-bellman"
+    question: "Qual algoritmo é utilizado pelo protocolo OSPF para calcular a árvore de caminhos mais curtos a partir da LSDB?"
+    options:
+      - "Bellman-Ford (Distance-Vector)"
+      - "Dijkstra (Shortest Path First)"
+      - "Path-Vector com AS_PATH"
+      - "Spanning Tree (802.1D)"
+    correctIndex: 1
+    explanation: "O OSPF é um protocolo Link-State que sincroniza a LSDB na área e executa o algoritmo SPF de Dijkstra."
+  - id: "rt-bgp-ibgp"
+    question: "Como o protocolo BGP previne loops de roteamento entre Sistemas Autônomos (eBGP)?"
+    options:
+      - "Limitando o número máximo de ASs a 15 como no RIP"
+      - "Descartando anúncios cujo atributo AS_PATH já contenha o próprio ASN do roteador"
+      - "Usando o campo TTL do pacote IP no cabeçalho TCP"
+      - "Executando o algoritmo de Dijkstra globalmente"
+    correctIndex: 1
+    explanation: "Como protocolo Path-Vector, cada AS insere seu ASN no AS_PATH; se um anúncio retornar contendo o próprio ASN, é descartado imediatamente."
+  - id: "rt-multicast-rpf"
+    question: "Qual é a função do mecanismo RPF (Reverse Path Forwarding) no roteamento multicast?"
+    options:
+      - "Criptografar fluxos de vídeo IPTV"
+      - "Aceitar e encaminhar pacotes multicast apenas se chegarem pela interface que aponta de volta para a origem na tabela unicast, evitando loops"
+      - "Substituir o protocolo IGMP nos hosts"
+      - "Converter pacotes multicast em broadcast L2"
+    correctIndex: 1
+    explanation: "O RPF garante que o roteador só propague o pacote multicast se ele chegou pelo caminho mais curto de volta à fonte, impedindo loops sem tabelas complexas."
+interviewQuestions:
+  - prompt: "Explique por que o OSPF usa Áreas (com Área 0 como Backbone) em redes grandes."
+    strongAnswerHint: "Sem áreas, qualquer queda de enlace inundaria LSAs em toda a rede e obrigaria todos os roteadores a recalcular Dijkstra em uma LSDB gigante. Áreas isolam a inundação de LSAs e permitem sumarização nos ABRs."
+  - prompt: "Qual a diferença entre os atributos LOCAL_PREF e MED no BGP?"
+    strongAnswerHint: "LOCAL_PREF é usado dentro do próprio AS (iBGP) para escolher qual roteador de saída usar para alcançar um prefixo externo (maior vence); MED é enviado a um AS vizinho (eBGP) para sugerir por qual link ele deve enviar tráfego de entrada (menor vence)."
+furtherReading:
+  - title: "RFC 2328 — OSPF Version 2"
+    url: "https://datatracker.ietf.org/doc/html/rfc2328"
+    note: "Especificação oficial do protocolo Link-State OSPF (áreas, LSAs, DR/BDR)."
+  - title: "RFC 4271 — A Border Gateway Protocol 4 (BGP-4)"
+    url: "https://datatracker.ietf.org/doc/html/rfc4271"
+    note: "Especificação oficial do BGP-4 e atributos de caminho."
+---

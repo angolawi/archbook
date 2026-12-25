@@ -1,0 +1,141 @@
+---
+slug: "datalink-error-control-arq"
+title: "Enlace: Detecção/Correção de Erros, ARQ, HDLC & PPP"
+subtitle: "Distância de Hamming, códigos lineares, CRC polinomial, Checksum, Framing (Byte/Bit Stuffing), Stop-and-Wait, Go-Back-N, Selective Repeat, HDLC e PPP."
+moduleId: "networking"
+theory:
+  - title: "1. Tipos de Erros, Redundância e Aritmética Módulo-2"
+    summary: "Na camada de enlace, interferências eletromagnéticas e ruídos alteram bits durante a transmissão. A proteção baseia-se na adição de bits redundantes calculados em aritmética módulo-2 (Forouzan, Cap. 10)."
+    keyPoints:
+      - "Tipos de Erros: Erro de Bit Único (apenas 1 bit alterado na unidade de dados) vs Erro em Rajada / Burst Error (2 ou mais bits alterados; o comprimento da rajada vai do primeiro ao último bit corrompido)."
+      - "Detecção vs Correção de Erros: na Detecção verifica-se apenas se houve erro (descarta ou pede retransmissão — ARQ); na Correção (FEC — Forward Error Correction) o receptor reconstrói os bits originais sem retransmitir."
+      - "Aritmética Módulo-2 (XOR): adição e subtração são idênticas à operação XOR sem transporte (carry): 0⊕0=0, 1⊕1=0, 0⊕1=1, 1⊕0=1."
+    cebraspeTraps:
+      - "PEGADINHA: 'Um erro em rajada de comprimento 8 significa necessariamente que todos os 8 bits consecutivos foram invertidos' -> ERRADO! O comprimento da rajada é medido do PRIMEIRO ao ÚLTIMO bit errado, podendo haver bits corretos no meio."
+  - title: "2. Códigos de Blocos Lineares e Distância de Hamming"
+    summary: "Nos códigos de blocos, cada palavra de dados de k bits é mapeada em uma palavra-código (codeword) de n = k + r bits, onde r são bits de redundância (Forouzan, Seções 10.2 e 10.3)."
+    keyPoints:
+      - "Distância de Hamming d(x, y): número de posições em que duas palavras de mesmo tamanho diferem (calculada contando os 1s de x ⊕ y)."
+      - "Distância Mínima de Hamming (d_min): menor distância de Hamming entre quaisquer duas palavras-código válidas do esquema."
+      - "Teorema de Detecção: para garantir a detecção de até s erros em uma palavra-código, exige-se d_min ≥ s + 1."
+      - "Teorema de Correção: para garantir a correção de até t erros, exige-se d_min ≥ 2t + 1 (ex.: para corrigir 1 erro, d_min ≥ 3; para corrigir 2 erros, d_min ≥ 5)."
+      - "Código de Paridade Simples: adiciona 1 bit de paridade (par ou ímpar); possui d_min = 2, portanto detecta qualquer número ÍMPAR de erros (1, 3, 5...), mas não detecta número PAR de erros e não corrige nenhum."
+      - "Código de Hamming: família de códigos lineares com d_min = 3 (corrige 1 erro de bit único ou detecta 2 erros), satisfazendo 2^r ≥ k + r + 1 (ex.: Hamming (7,4) tem k=4, r=3)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Um esquema de codificação com distância mínima de Hamming d_min = 3 permite corrigir até 2 erros de bit' -> ERRADO! Para corrigir t=2 erros exige-se d_min ≥ 2(2)+1 = 5. Com d_min = 3 corrige-se apenas t = 1 erro."
+      - "PEGADINHA: 'O bit de paridade simples detecta qualquer erro duplo em um byte' -> ERRADO! Dois bits invertidos mantêm a paridade inalterada; paridade simples só detecta quantidade ÍMPAR de erros."
+  - title: "3. Códigos Cíclicos (CRC) e Checksum (Complemento de Um)"
+    summary: "O CRC oferece altíssima capacidade de detecção em hardware para quadros de enlace (Ethernet, Wi-Fi, HDLC), enquanto o Checksum atua nas camadas L3/L4 da Internet (Forouzan, Seções 10.4 e 10.5)."
+    keyPoints:
+      - "CRC (Cyclic Redundancy Check): representa dados e divisor como polinômios binários. Na origem, anexa n-k zeros aos dados e divide módulo-2 pelo polinômio gerador G(x); o resto é o CRC anexado. No destino, divide toda a palavra-código por G(x): resto zero = aceita; resto ≠ 0 = erro."
+      - "Propriedades do polinômio gerador G(x): se tiver mais de 1 termo e coeficiente x^0 = 1, detecta 100% dos erros de bit único; se tiver fator (x + 1), detecta todos os erros de número ímpar de bits; todo CRC de grau r detecta 100% das rajadas de erro de comprimento ≤ r."
+      - "Exemplos reais: CRC-32 (IEEE 802.3 Ethernet, 802.11 Wi-Fi) detecta rajadas de até 32 bits com apenas 4 bytes de FCS."
+      - "Checksum na Internet (IPv4, TCP, UDP, ICMP): soma os blocos de 16 bits em aritmética de complemento de um (carry adicionado ao bit menos significativo) e inverte todos os bits (complemento). No destino, soma tudo incluindo o checksum: resultado deve ser 0xFFFF (ou 0 após complemento)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O algoritmo CRC-32 presente no campo FCS do Ethernet corrige automaticamente erros de até 32 bits' -> ERRADO! O CRC é um código de DETECÇÃO (não de correção); ele detecta rajadas de até 32 bits e descarta o quadro."
+  - title: "4. Enquadramento (Framing): Tamanho Fixo vs Variável e Stuffing"
+    summary: "A camada de enlace agrupa fluxos de bits da camada física em quadros (frames) com fronteiras bem definidas para endereçamento e controle de erro (Forouzan, Seção 11.1)."
+    keyPoints:
+      - "Framing de Tamanho Fixo: não precisa de delimitadores explícitos (ex.: células ATM de 53 bytes)."
+      - "Framing de Tamanho Variável — Orientado a Caractere (Byte Stuffing): usa byte especial FLAG para início/fim; se o byte FLAG ou ESC aparecer dentro dos dados, insere-se um caractere de escape (ESC) antes dele para evitar falso fim de quadro (usado no PPP textual)."
+      - "Framing Orientado a Bit (Bit Stuffing): usa padrão de 8 bits `01111110` como flag delimitadora; sempre que o emissor encontra cinco bits `1` consecutivos nos dados, insere automaticamente um bit `0` extra (destuffing remove o `0` após cinco `1`s no receptor). Padrão do HDLC."
+    cebraspeTraps:
+      - "PEGADINHA: 'No Bit Stuffing do HDLC, um bit 0 é inserido após cada sequência de cinco bits 0 consecutivos' -> ERRADO! O bit 0 é inserido após cinco bits 1 (UNS) consecutivos para nunca reproduzir a flag 01111110."
+  - title: "5. Controle de Fluxo e Erros: Stop-and-Wait ARQ, Go-Back-N e Selective Repeat"
+    summary: "Protocolos de Janela Deslizante e Solicitação de Repetição Automática (ARQ) garantem entrega confiável e sem sobrecarga do receptor em canais ruidosos (Forouzan, Seções 11.3–11.5)."
+    keyPoints:
+      - "Stop-and-Wait ARQ: envia 1 quadro por vez e aguarda ACK antes do próximo (usa números de sequência 0 e 1 alternados para detectar duplicatas se o ACK se perder). Simples, mas desperdiça banda em enlaces com alto BDP."
+      - "Go-Back-N ARQ (Pipelining): permite enviar até N quadros sem esperar ACK (janela de envio ≤ 2^m - 1; janela de recepção = 1!). Se um quadro se perde ou chega fora de ordem, o receptor descarta os subsequentes e o emissor retransmite A PARTIR do quadro perdido (todo o grupo)."
+      - "Selective Repeat ARQ: janela de envio e janela de recepção têm tamanho máximo 2^(m-1) (metade do espaço de sequência de m bits!). O receptor armazena em buffer os quadros fora de ordem válidos e envia NAK apenas para o quadro perdido; o emissor retransmite APENAS o quadro faltante."
+      - "Piggybacking: técnica bidirecional em que o ACK de um quadro recebido é embarcado dentro do quadro de dados que está sendo enviado na direção oposta, economizando largura de banda."
+    cebraspeTraps:
+      - "PEGADINHA: 'No protocolo Go-Back-N ARQ com números de sequência de m bits, o tamanho máximo da janela de envio é 2^m' -> ERRADO! É 2^m - 1 (para evitar ambiguidade entre quadros novos e retransmitidos); já no Selective Repeat ARQ o máximo é 2^(m-1)."
+      - "PEGADINHA: 'No Stop-and-Wait ARQ, não há necessidade de números de sequência nos quadros pois só há um quadro em trânsito' -> ERRADO! Sem número de sequência (0 e 1), a perda de um ACK faria o emissor retransmitir e o receptor aceitar o mesmo quadro duplicado."
+  - title: "6. HDLC (High-Level Data Link Control)"
+    summary: "Protocolo clássico orientado a bit da ISO para enlaces ponto a ponto e multiponto, base histórica de vários protocolos de camada 2 (Forouzan, Seção 11.6)."
+    keyPoints:
+      - "Modos de Transferência: NRM (Normal Response Mode — mestre/escravo assimétrico) e ABM (Asynchronous Balanced Mode — comunicação combinada ponto a ponto em que ambos iniciam quadros)."
+      - "Três tipos de Quadros HDLC: I-frames (Information — transportam dados do usuário e piggybacking N(S)/N(R)), S-frames (Supervisory — controle de fluxo/erro sem dados: RR, RNR, REJ, SREJ) e U-frames (Unnumbered — gerenciamento de sessão e modo)."
+      - "Estrutura: Flag (`01111110`, 1B) + Address (1+B) + Control (1–2B) + Information + FCS (2–4B) + Flag (`01111110`)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Os S-frames (Supervisory) do protocolo HDLC são usados para transportar dados de aplicação do usuário' -> ERRADO! Dados do usuário trafegam nos I-frames; S-frames fazem apenas controle de fluxo/erro (RR, RNR, REJ, SREJ)."
+  - title: "7. PPP (Point-to-Point Protocol — RFC 1661)"
+    summary: "Protocolo padrão da Internet para enlaces seriais ponto a ponto (e base do PPPoE em banda larga DSL/fibra), oferecendo encapsulamento multiprotocolo, detecção de erro e autenticação (Forouzan, Seção 11.7)."
+    keyPoints:
+      - "Baseado no HDLC (usa Byte Stuffing em enlaces assíncronos): Flag `0x7E`, Address `0xFF`, Control `0x03`, Protocol (2B: `0x0021` IPv4, `0xC021` LCP, `0xC023` PAP, `0xC223` CHAP), Payload e FCS."
+      - "Fases de Transição PPP: Dead → Establish (LCP negocia MTU, autenticação, compressão) → Authenticate (PAP em texto claro 2-way vs CHAP desafio-resposta MD5 3-way) → Network (NCP/IPCP negocia endereço IPv4/IPv6 e DNS) → Open (dados fluem) → Terminate."
+      - "PPP Multilink: agrega múltiplos enlaces seriais físicos em um único enlace lógico somando largura de banda e fragmentando pacotes entre eles."
+    cebraspeTraps:
+      - "PEGADINHA: 'A autenticação PAP do protocolo PPP envia a senha criptografada via hash MD5 em três vias' -> ERRADO! Quem usa desafio-resposta em 3 vias com hash é o CHAP; o PAP envia usuário e senha em TEXTO CLARO (2 vias)."
+tradeoffs:
+  - approach: "Go-Back-N ARQ vs Selective Repeat ARQ"
+    strengths: "Go-Back-N tem implementação simples no receptor (sem buffer de reordenação, janela=1); Selective Repeat minimiza retransmissões desperdiçadas em enlaces com alta taxa de erro."
+    weaknesses: "Go-Back-N retransmite dezenas de quadros válidos quando 1 único se perde; Selective Repeat exige memória de buffer e lógica complexa no receptor."
+    bestFor: "Selective Repeat (ou TCP SACK) em enlaces longos/ruidosos (satélite, wireless); Go-Back-N em enlaces cabeados de baixíssima perda."
+  - approach: "PAP vs CHAP no PPP"
+    strengths: "PAP é simples e rápido (2 mensagens); CHAP nunca trafega a senha pela rede e permite reautenticação periódica."
+    weaknesses: "PAP trafega senha em texto claro (vulnerável a sniffing); CHAP exige que o servidor armazene a senha em formato reversível/texto para validar o hash."
+    bestFor: "CHAP (ou EAP-TLS) sempre que houver autenticação PPP."
+failureModes:
+  - name: "Deadlock de Fluxo por Perda de ACK de Janela Aberta (RWND=0 → >0)"
+    symptom: "Emissor para de transmitir ao receber RNR/RWND=0; o frame seguinte liberando a janela se perde e ambos ficam aguardando eternamente."
+    mitigation: "Usar temporizador de Persistência (Persistence Timer) ou sondagens periódicas de RR no enlace."
+  - name: "Falha de Negociação NCP/IPCP por Divergência de MTU ou CHAP"
+    symptom: "Sessão PPPoE cai na fase Authenticate/Network sem atribuir IP ao roteador."
+    mitigation: "Alinhar MTU/MRU para 1492 bytes (compensando 8B do cabeçalho PPPoE sobre Ethernet 1500B) e validar segredo CHAP."
+codeExample:
+  title: "Exemplos Numéricos: Distância de Hamming, CRC e Janelas ARQ"
+  language: "text"
+  summary: "Cálculos diretos de código de Hamming, divisão polinomial CRC e limites de janela deslizante."
+  code: |
+    1) Distância de Hamming entre x = 10101 e y = 11001:
+       x XOR y = 01100 -> 2 bits '1' -> d(x, y) = 2
+
+    2) Limite de Janela ARQ (para m = 3 bits de sequência -> 8 números: 0..7):
+       - Stop-and-Wait: janela = 1 (usa 2 números: 0 e 1)
+       - Go-Back-N:     janela máxima = 2^m - 1 = 7
+       - Selective Rep: janela máxima = 2^(m-1) = 4
+
+    3) CRC (Dados = 1001, Divisor = 1011, grau r = 3):
+       Anexa 3 zeros -> 1001000 ÷ 1011 (XOR) -> Resto = 110 -> Envia 1001110
+quiz:
+  - id: "dl-hamming-dist"
+    question: "Para que um código de bloco garanta a CORREÇÃO de até 2 erros de bit em uma palavra-código, qual deve ser sua distância mínima de Hamming (d_min)?"
+    options:
+      - "d_min >= 2"
+      - "d_min >= 3"
+      - "d_min >= 4"
+      - "d_min >= 5"
+    correctIndex: 3
+    explanation: "A correção de t erros exige d_min >= 2t + 1. Para t = 2, d_min >= 2(2) + 1 = 5."
+  - id: "dl-arq-windows"
+    question: "Em um protocolo Selective Repeat ARQ utilizando campo de número de sequência de 4 bits (m = 4), qual é o tamanho máximo permitido para a janela de envio e de recepção?"
+    options:
+      - "16 quadros"
+      - "15 quadros"
+      - "8 quadros"
+      - "4 quadros"
+    correctIndex: 2
+    explanation: "No Selective Repeat, o tamanho máximo da janela é 2^(m-1) = 2^(4-1) = 2^3 = 8 quadros (metade do espaço total de 16 números)."
+  - id: "dl-ppp-auth"
+    question: "Qual protocolo de autenticação do PPP utiliza desafio-resposta em três vias (3-way handshake) com hash criptográfico, evitando o envio da senha em texto claro?"
+    options:
+      - "PAP"
+      - "CHAP"
+      - "LCP"
+      - "IPCP"
+    correctIndex: 1
+    explanation: "O CHAP (Challenge Handshake Authentication Protocol) envia um desafio aleatório; o cliente responde com o hash (MD5) do desafio + segredo, nunca enviando a senha em texto claro."
+interviewQuestions:
+  - prompt: "Por que o Selective Repeat ARQ limita a janela a 2^(m-1) em vez de 2^m - 1 como no Go-Back-N?"
+    strongAnswerHint: "Porque no Selective Repeat o receptor aceita quadros fora de ordem dentro de sua janela. Se a janela fosse maior que metade do espaço de sequência, após perda de ACKs o receptor não distinguiria um quadro novo de uma retransmissão antiga."
+  - prompt: "Explique por que o PPPoE reduz o MTU padrão da interface de 1500 bytes para 1492 bytes."
+    strongAnswerHint: "O cabeçalho PPPoE (6 bytes) somado ao campo Protocol do PPP (2 bytes) consome 8 bytes dentro do payload máximo de 1500 bytes do quadro Ethernet."
+furtherReading:
+  - title: "RFC 1661 — The Point-to-Point Protocol (PPP)"
+    url: "https://datatracker.ietf.org/doc/html/rfc1661"
+    note: "Especificação oficial do PPP, fases LCP/NCP e encapsulamento."
+  - title: "RFC 1994 — PPP Challenge Handshake Authentication Protocol (CHAP)"
+    url: "https://datatracker.ietf.org/doc/html/rfc1994"
+    note: "Especificação do protocolo de autenticação em 3 vias CHAP."
+---

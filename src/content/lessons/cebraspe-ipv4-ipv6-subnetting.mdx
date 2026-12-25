@@ -4,24 +4,59 @@ title: "Endereçamento IPv4, IPv6, CIDR & Sub-redes (Teoria CEBRASPE)"
 subtitle: "VLSM, CIDR, cálculo de rede/broadcast/hosts, faixas reservadas, CGNAT, escopos IPv6, SLAAC e NDP."
 moduleId: "networking"
 theory:
-  - title: "1. Endereçamento IPv4, Classes Legadas, CIDR e VLSM"
-    summary: "O IPv4 possui 32 bits (4 octetos). No modelo classful original, o prefixo era fixo: Classe A (/8, 0–127), Classe B (/16, 128–191), Classe C (/24, 192–223), Classe D (Multicast, 224–239) e Classe E (Experimental, 240–255). O CIDR (RFC 4632) substituiu classes por prefixos variáveis (/n) e roteamento por Longest Prefix Match."
+  - title: "1. IPv4: Notações, Espaço de Endereçamento e Modelo Classful Legado"
+    summary: "O endereço IPv4 tem 32 bits (4 bytes), totalizando 2^32 = 4.294.967.296 endereços possíveis, representados em notação binária, decimal pontuada (ex.: 192.168.1.1) ou hexadecimal (Forouzan, Cap. 19)."
     keyPoints:
-      - "Fórmula de hosts válidos por sub-rede: 2^h - 2, onde h = 32 - prefixo (subtrai-se endereço de rede e broadcast). Exceção: /31 (RFC 3021, 2 hosts em enlaces ponto-a-ponto) e /32 (rota de host único)."
-      - "VLSM (Variable Length Subnet Mask) permite dividir blocos em sub-redes de tamanhos diferentes sem desperdiçar IPs; Supernetting (Route Summarization) agrega blocos contíguos em um prefixo menor."
-      - "Faixas reservadas obrigatórias: RFC 1918 Privados (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), Loopback (127.0.0.0/8), APIPA/Link-Local (169.254.0.0/16) e CGNAT (100.64.0.0/10, RFC 6598)."
+      - "Endereçamento com Classes (Classful — obsoleto): dividia o espaço pelo primeiro octeto em Classe A (0xxx, /8, 0–127, 16M endereços/bloco), Classe B (10xx, /16, 128–191, 65.536/bloco), Classe C (110x, /24, 192–223, 256/bloco), Classe D (1110, 224–239, Multicast) e Classe E (1111, 240–255, Reservado/Experimental)."
+      - "Máscaras padrão Classful: Classe A = 255.0.0.0 (/8), Classe B = 255.255.0.0 (/16), Classe C = 255.255.255.0 (/24)."
+      - "Problema do Classful: desperdício extremo de endereços (ex.: empresa com 300 hosts precisava de Classe B com 65.534 hosts) e explosão das tabelas de roteamento na Internet."
     cebraspeTraps:
-      - "PEGADINHA: 'A faixa privada da Classe B vai de 172.16.0.0 a 172.32.0.0' -> ERRADO! É 172.16.0.0/12, que vai de 172.16.0.0 até 172.31.255.255."
-      - "PEGADINHA: 'O endereço 100.64.0.1 pertence à RFC 1918' -> ERRADO! Pertence à RFC 6598 (Shared Address Space para CGNAT)."
-  - title: "2. IPv6: Estrutura, Compressão, Escopos e Transição"
-    summary: "O IPv6 possui 128 bits representados em 8 grupos de 4 dígitos hexadecimais separados por ':'. Não há broadcast nem máscara decimal: usa-se exclusivamente notação de prefixo (/n, padrão /64 para LANs), Multicast e Anycast."
+      - "PEGADINHA: 'A faixa privada da Classe B vai de 172.16.0.0 a 172.32.0.0' -> ERRADO! É 172.16.0.0/12, que vai de 172.16.0.0 até 172.31.255.255 (16 blocos /16 contíguos)."
+  - title: "2. Endereçamento Classless (CIDR) e Regras de Formação de Blocos"
+    summary: "O CIDR (Classless Inter-Domain Routing, RFC 4632) eliminou as classes fixas, usando prefixos de tamanho variável (/n) entre 0 e 32 e roteamento por Longest Prefix Match (Forouzan, Cap. 19)."
     keyPoints:
-      - "Compressão: zeros à esquerda de cada grupo são omitidos; '::' substitui uma única sequência contígua de grupos nulos (nunca pode aparecer duas vezes no mesmo endereço)."
-      - "Escopos principais: Global Unicast (2000::/3), Link-Local (fe80::/10, obrigatório e não roteável), ULA (fc00::/7 / fd00::/8, privado local), Multicast (ff00::/8) e Loopback (::1/128)."
-      - "NDP (Neighbor Discovery Protocol, sobre ICMPv6) substitui ARP, ICMP Router Discovery e faz DAD (Duplicate Address Detection). SLAAC usa RS/RA para autoconfiguração stateless."
+      - "Três regras obrigatórias de um bloco CIDR válido: (1) os endereços devem ser contíguos; (2) a quantidade N de endereços no bloco deve ser potência de 2 (N = 2^(32-n)); (3) o primeiro endereço (rede) deve ser exatamente divisível pelo tamanho N do bloco."
+      - "Cálculo do Primeiro Endereço (Rede): operação AND bit-a-bit entre qualquer IP do bloco e a máscara /n (ou zerar os 32 - n bits menos significativos)."
+      - "Cálculo do Último Endereço (Broadcast): operação OR bit-a-bit entre o IP e o complemento da máscara (ou somar N - 1 ao endereço de rede)."
+      - "Fórmula de Hosts Válidos: 2^h - 2, onde h = 32 - n (subtrai-se o primeiro endereço = rede e o último = broadcast). Exceções de prova: /31 (RFC 3021, 2 hosts em enlaces ponto a ponto sem broadcast) e /32 (rota de host único)."
     cebraspeTraps:
-      - "PEGADINHA: 'O endereço 2001::db8::1 é válido em IPv6' -> ERRADO! O marcador '::' só pode aparecer uma única vez."
-      - "PEGADINHA: 'No IPv6 o protocolo ARP resolve MAC a partir do IP' -> ERRADO! IPv6 não usa ARP nem broadcast; usa NDP (mensagens NS/NA sobre ICMPv6)."
+      - "PEGADINHA: 'O endereço 192.168.10.64/25 é o endereço de rede de um bloco de 128 IPs' -> ERRADO! Como 64 não é divisível por 128, 192.168.10.64/25 é um host válido dentro do bloco 192.168.10.0/25 (que vai de .0 a .127)."
+  - title: "3. Subnetting, VLSM e Route Summarization (Supernetting)"
+    summary: "Técnicas de engenharia de endereçamento para dividir blocos grandes em sub-redes de tamanhos variados (VLSM) ou agregar múltiplos blocos contíguos em uma única rota (Supernetting)."
+    keyPoints:
+      - "Subnetting de tamanho fixo (FLSM): empresta k bits da parte de host para criar 2^k sub-redes iguais."
+      - "VLSM (Variable Length Subnet Mask): aplica máscaras diferentes a sub-redes distintas dentro do mesmo bloco. Regra de ouro: alocar sempre da MAIOR sub-rede (mais hosts) para a MENOR, evitando fragmentação de espaço."
+      - "Supernetting / Agregação de Rotas: combina 2^k blocos contíguos de mesmo tamanho (alinhados em fronteira de potência de 2) reduzindo o prefixo em k bits (ex.: quatro /24 contíguos de .0 a .3 viram um /22), reduzindo drasticamente a tabela BGP."
+    cebraspeTraps:
+      - "PEGADINHA: 'É possível sumarizar os prefixos 192.168.1.0/24 e 192.168.2.0/24 em uma única rota /23' -> ERRADO! 192.168.1.0 não é divisível por 2 (512 IPs); o bloco /23 começa em 192.168.0.0/23 (.0 e .1) ou 192.168.2.0/23 (.2 e .3)."
+  - title: "4. Faixas Reservadas IPv4, NAT, PAT e CGNAT"
+    summary: "Blocos especiais definidos por RFCs nunca devem ser roteados na Internet pública; para sobreviver à exaustão do IPv4 utilizam-se NAT/PAT e CGNAT (Forouzan, Cap. 19)."
+    keyPoints:
+      - "RFC 1918 (Privados): 10.0.0.0/8 (10.0.0.0–10.255.255.255), 172.16.0.0/12 (172.16.0.0–172.31.255.255) e 192.168.0.0/16 (192.168.0.0–192.168.255.255)."
+      - "Loopback (127.0.0.0/8, RFC 1122): tráfego interno ao próprio host. APIPA / Link-Local (169.254.0.0/16, RFC 3927): autoconfiguração quando DHCP falha."
+      - "CGNAT / Shared Address Space (100.64.0.0/10, RFC 6598): vai de 100.64.0.0 a 100.127.255.255, usado entre roteador do assinante (CPE) e o CGNAT da operadora (NAT444)."
+      - "Outros reservados: 0.0.0.0/8 (rede atual), 255.255.255.255/32 (broadcast limitado), 192.0.2.0/24 / 198.51.100.0/24 / 203.0.113.0/24 (TEST-NET documentação)."
+      - "NAT Estático (1:1), NAT Dinâmico (pool N:M) e PAT/NAPT (N:1 usando portas de origem TCP/UDP na tabela de tradução)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O endereço 100.64.0.1 pertence à RFC 1918 de redes privadas corporativas' -> ERRADO! Pertence à RFC 6598 (Shared Address Space exclusivo para CGNAT de provedores)."
+  - title: "5. IPv6: Estrutura, Compressão e Tipos de Endereços"
+    summary: "O IPv6 amplia o espaço para 128 bits (2^128 ≈ 3,4 × 10^38 endereços), representados em 8 grupos (hextetos) de 4 dígitos hexadecimais separados por ':' (Forouzan, Cap. 19)."
+    keyPoints:
+      - "Regras de compressão (RFC 5952): (1) omitir zeros à esquerda dentro de cada grupo de 4 dígitos; (2) substituir UMA única sequência contígua de grupos totalmente nulos por '::'."
+      - "Não existe endereço de Broadcast no IPv6! Todas as comunicações coletivas usam Multicast (ff00::/8) ou Anycast (múltiplas interfaces compartilham o mesmo IP; entrega vai ao mais próximo na métrica de roteamento)."
+      - "Escopos Unicast essenciais: Global Unicast (2000::/3 — roteável na Internet; padrão /48 site + /16 subnet + /64 Interface ID), Link-Local (fe80::/10 — obrigatório em toda interface IPv6, não roteável), ULA — Unique Local Address (fc00::/7, na prática fd00::/8 — equivalente privado local) e Loopback (::1/128)."
+      - "Interface ID (64 bits inferiores): gerado via EUI-64 (insere FFFE no meio do MAC de 48 bits e inverte o 7º bit U/L) ou aleatório/privado (RFC 4941 / RFC 8981) para evitar rastreamento."
+    cebraspeTraps:
+      - "PEGADINHA: 'O endereço 2001::db8::1 é válido em IPv6' -> ERRADO! O marcador '::' só pode aparecer uma única vez no endereço, caso contrário seria ambíguo quantos grupos nulos cada um representa."
+  - title: "6. Autoconfiguração IPv6 (SLAAC, NDP, DAD) e Estratégias de Transição"
+    summary: "No IPv6, o ARP e o broadcast foram eliminados em favor do Neighbor Discovery Protocol (NDP) sobre ICMPv6, permitindo autoconfiguração stateless (SLAAC) e transição gradual do IPv4 (Forouzan, Caps. 19–21)."
+    keyPoints:
+      - "NDP (RFC 4861 sobre ICMPv6): usa 5 mensagens — Router Solicitation (RS, Type 133), Router Advertisement (RA, Type 134), Neighbor Solicitation (NS, Type 135), Neighbor Advertisement (NA, Type 136) e Redirect (Type 137)."
+      - "SLAAC (Stateless Address Autoconfiguration): host envia RS (ou ouve RA periódico do roteador), combina o prefixo /64 anunciado com seu Interface ID de 64 bits e executa DAD (Duplicate Address Detection via NS) antes de ativar o endereço."
+      - "DHCPv6 (UDP 546/547): pode operar em modo Stateless (complementa SLAAC fornecendo apenas DNS) ou Stateful (atribui o endereço IPv6 completo)."
+      - "Três estratégias de transição IPv4 → IPv6 (Forouzan, Cap. 20): Dual-Stack (pilha dupla simultânea — preferencial), Tunelamento (encapsula IPv6 dentro de pacotes IPv4 — 6in4, 6to4, Teredo) e Tradução de Cabeçalho (NAT64/DNS64 para clientes IPv6-only alcançarem servidores IPv4)."
+    cebraspeTraps:
+      - "PEGADINHA: 'No IPv6 o protocolo ARP resolve MAC a partir do IP usando broadcast' -> ERRADO! IPv6 não possui ARP nem broadcast; usa NDP (mensagens NS/NA sobre ICMPv6 usando Solicited-Node Multicast ff02::1:ff00:0/104)."
 tradeoffs:
   - approach: "Sub-redes /30 vs /31 (RFC 3021) em Enlaces Ponto-a-Ponto"
     strengths: "/30 é universalmente suportado por sistemas legados; /31 dobra a eficiência eliminando desperdício de rede/broadcast."

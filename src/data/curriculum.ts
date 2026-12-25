@@ -1004,6 +1004,86 @@ export const LESSONS: LessonMeta[] = [
       'Aplicar correlação forense de logs atrás de CGNAT (IP+Porta+UTC) e distinguir PCAP de NetFlow'
     ],
     tags: ['cebraspe', 'sdn', 'openflow', 'mpls', 'nfv', 'cgnat', 'forensics', 'pcap', 'netflow']
+  },
+  {
+    slug: 'physical-signals-multiplexing-switching',
+    moduleId: 'networking',
+    order: 8,
+    title: 'Camada Física: Sinais, Modulação, Multiplexação & Comutação',
+    subtitle: 'Nyquist e Shannon, codificação de linha, PCM, modulação digital/analógica, FDM/WDM/TDM/Espalhamento e comutação de circuitos vs pacotes.',
+    duration: '18 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Calcular limites de canal usando Nyquist e Shannon e distinguir taxa de bits de taxa de bauds',
+      'Comparar esquemas de codificação de linha, modulação, multiplexação (FDM/WDM/TDM) e paradigmas de comutação'
+    ],
+    tags: ['nyquist', 'shannon', 'modulation', 'multiplexing', 'pcm', 'switching']
+  },
+  {
+    slug: 'datalink-error-control-arq',
+    moduleId: 'networking',
+    order: 9,
+    title: 'Enlace: Detecção/Correção de Erros, ARQ, HDLC & PPP',
+    subtitle: 'Distância de Hamming, códigos lineares, CRC polinomial, Checksum, Framing (Byte/Bit Stuffing), Stop-and-Wait, Go-Back-N, Selective Repeat, HDLC e PPP.',
+    duration: '18 min',
+    difficulty: 'Advanced',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Aplicar distância mínima de Hamming (detecção s+1 vs correção 2t+1), CRC polinomial e Checksum',
+      'Diferenciar janelas deslizantes (Stop-and-Wait, Go-Back-N, Selective Repeat) e protocolos HDLC e PPP'
+    ],
+    tags: ['hamming', 'crc', 'checksum', 'arq', 'go-back-n', 'selective-repeat', 'hdlc', 'ppp']
+  },
+  {
+    slug: 'multiple-access-wireless-lans',
+    moduleId: 'networking',
+    order: 10,
+    title: 'Acesso Múltiplo (ALOHA, CSMA, CDMA) & Redes Sem Fio (802.11, Bluetooth)',
+    subtitle: 'Acesso randômico (ALOHA, CSMA/CD, CSMA/CA), acesso controlado (Polling, Token), canalização (FDMA, TDMA, CDMA), Wi-Fi IEEE 802.11 e Bluetooth.',
+    duration: '18 min',
+    difficulty: 'Advanced',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Contrastar acesso randômico (ALOHA, CSMA/CD, CSMA/CA), acesso controlado (Polling/Token) e canalização (FDMA/TDMA/CDMA)',
+      'Explicar a arquitetura IEEE 802.11 (terminal oculto, RTS/CTS), Bluetooth (Piconet) e órbitas de satélites (GEO/MEO/LEO)'
+    ],
+    tags: ['aloha', 'csma-cd', 'csma-ca', 'cdma', '802.11', 'bluetooth', 'wireless']
+  },
+  {
+    slug: 'routing-algorithms-multicast',
+    moduleId: 'networking',
+    order: 11,
+    title: 'Algoritmos de Roteamento Unicast (RIP, OSPF, BGP) & Multicast (IGMP, PIM)',
+    subtitle: 'Bellman-Ford e contagem ao infinito, Dijkstra/LSDB/áreas OSPF, Path-Vector BGP, entrega direta/indireta, Longest Prefix Match e roteamento Multicast (RPF, DVMRP, MOSPF, PIM).',
+    duration: '18 min',
+    difficulty: 'Advanced',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Analisar algoritmos de roteamento Distance-Vector (Bellman-Ford/RIP), Link-State (Dijkstra/OSPF) e Path-Vector (BGP)',
+      'Explicar encaminhamento multicast com Reverse Path Forwarding (RPF), IGMP e protocolos DVMRP/MOSPF/PIM'
+    ],
+    tags: ['rip', 'ospf', 'bgp', 'bellman-ford', 'dijkstra', 'multicast', 'rpf', 'pim']
+  },
+  {
+    slug: 'network-management-multimedia',
+    moduleId: 'networking',
+    order: 12,
+    title: 'Gerenciamento de Redes (SNMP, SMI, MIB) & Multimídia (RTP, RTCP, SIP)',
+    subtitle: 'Arquitetura Gerente/Agente, ASN.1/SMI, árvore MIB/OID, SNMPv1/v2c/v3, streaming, Jitter Buffer, RTP/RTCP e sinalização VoIP com SIP e SDP.',
+    duration: '16 min',
+    difficulty: 'Intermediate',
+    stepCount: 3,
+    status: 'published',
+    objectives: [
+      'Descrever a arquitetura de gerenciamento FCAPS/SNMP (SMI, MIB, PDUs Get/Set/Trap/Inform e segurança SNMPv3)',
+      'Explicar transporte multimídia em tempo real (Jitter Buffer, RTP/RTCP) e sinalização VoIP com SIP/SDP'
+    ],
+    tags: ['snmp', 'mib', 'smi', 'rtp', 'rtcp', 'sip', 'voip', 'multimedia']
   }
 ];
 

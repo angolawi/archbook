@@ -1,0 +1,121 @@
+---
+slug: "network-management-multimedia"
+title: "Gerenciamento de Redes (SNMP, SMI, MIB) & Multimídia (RTP, RTCP, SIP)"
+subtitle: "Arquitetura Gerente/Agente, ASN.1/SMI, árvore MIB/OID, SNMPv1/v2c/v3, streaming, Jitter Buffer, RTP/RTCP e sinalização VoIP com SIP e SDP."
+moduleId: "networking"
+theory:
+  - title: "1. Gerenciamento de Redes (FCAPS) e Arquitetura SNMP"
+    summary: "O gerenciamento de redes monitora, testa, configura e controla dispositivos heterogêneos usando o modelo Gerente-Agente do protocolo SNMP (Forouzan, Cap. 28)."
+    keyPoints:
+      - "Cinco áreas funcionais ISO (FCAPS): Fault (Falhas), Configuration (Configuração), Accounting (Contabilização), Performance (Desempenho) e Security (Segurança)."
+      - "Arquitetura SNMP (Simple Network Management Protocol): Gerente (estação NMS cliente) vs Agente (processo servidor rodando em roteadores, switches e servidores)."
+      - "Portas UDP padrão: o Gerente envia requisições (Get, Set) para a porta UDP 161 do Agente; o Agente envia notificações assíncronas (Trap / Inform) para a porta UDP 162 do Gerente."
+      - "Base conceitual: SNMP define o formato das mensagens; SMI define as regras de nomenclatura e tipos de dados; MIB é a base hierárquica de objetos gerenciáveis em cada dispositivo."
+    cebraspeTraps:
+      - "PEGADINHA: 'O agente SNMP escuta notificações Trap na porta TCP 161 enquanto o gerente recebe respostas na porta TCP 162' -> ERRADO! SNMP usa UDP (não TCP): o Agente escuta Get/Set na UDP 161 e o Gerente recebe Traps na UDP 162."
+  - title: "2. SMI (ASN.1), Árvore MIB e PDUs SNMP (v1, v2c e v3)"
+    summary: "Para garantir interoperabilidade entre fabricantes distintos, os objetos monitorados seguem estrutura formal (SMI) organizada em árvore hierárquica (MIB) (Forouzan, Cap. 28)."
+    keyPoints:
+      - "SMI (Structure of Management Information): usa sintaxe ASN.1 (Abstract Syntax Notation One) e codificação BER (Basic Encoding Rules — Tag-Length-Value) para definir tipos simples e estruturados (tabelas/sequências)."
+      - "MIB (Management Information Base): árvore global de identificadores de objeto (OIDs). Ramo padrão da Internet (mib-2): `1.3.6.1.2.1` (iso.org.dod.internet.mgmt.mib-2), contendo grupos system(1), interfaces(2), ip(4), tcp(6), udp(7), snmp(11)."
+      - "8 PDUs do SNMP: GetRequest (lê objeto específico), GetNextRequest (percorre árvore/tabela), GetBulkRequest (v2c/v3 — lê grandes blocos de uma vez), SetRequest (altera configuração no agente), Response (resposta do agente), Trap (notificação assíncrona NÃO confirmada do agente), InformRequest (v2c/v3 — Trap CONFIRMADO com Response) e Report."
+      - "Evolução de Segurança: SNMPv1/v2c usavam 'community strings' (public/private) enviadas em TEXTO CLARO! SNMPv3 introduziu autenticação (HMAC-MD5/SHA), criptografia (AES/DES) via USM (User-based Security Model) e controle de acesso granular via VACM."
+    cebraspeTraps:
+      - "PEGADINHA: 'As mensagens Trap no SNMPv1 exigem confirmação (ACK/Response) explícita do gerente para garantir entrega' -> ERRADO! Trap clássico não tem confirmação; quem exige confirmação (Response) é a mensagem InformRequest (introduzida no SNMPv2)."
+      - "PEGADINHA: 'O SNMPv2c adicionou criptografia AES para proteger as community strings em trânsito' -> ERRADO! O SNMPv2c mantém community strings em texto claro; criptografia e autenticação forte (USM) só chegaram no SNMPv3."
+  - title: "3. Multimídia em Redes: Áudio/Vídeo Digital, Streaming e Jitter Buffer"
+    summary: "Tráfego multimídia é altamente sensível a atraso e jitter, tolerando pequenas perdas de pacotes melhor do que retransmissões tardias (Forouzan, Cap. 29)."
+    keyPoints:
+      - "Digitalização e Compressão: voz PCM (64 kbps) comprimida por codecs (G.729 ~8 kbps, Opus); vídeo comprimido espacialmente (JPEG por quadro) e temporalmente (MPEG/H.264/H.265 usando quadros I completos, P preditos e B bidirecionais)."
+      - "Três categorias de aplicação multimídia: (1) Streaming de áudio/vídeo armazenado (tolerante a atraso inicial de buffer; hoje usa HTTP/TCP adaptativo via HLS/DASH); (2) Áudio/vídeo ao vivo unidirecional; (3) Multimídia interativa em tempo real (VoIP/videoconferência — exige atraso ponta a ponta < 150 ms)."
+      - "Problema do Jitter e Playback Buffer (Jitter Buffer): pacotes enviados em intervalos constantes (ex.: 20 ms) chegam em intervalos irregulares devido a filas na rede. O receptor usa Timestamp do pacote para segurar a reprodução em um Jitter Buffer por dezenas de milissegundos, restaurando o ritmo contínuo (ao custo de leve latência adicional)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Para aplicações VoIP interativas em tempo real, o TCP é sempre superior ao UDP porque retransmite pacotes perdidos sem gerar falhas de áudio' -> ERRADO! Retransmissões TCP adicionam RTTs extras que estouram o orçamento de atraso (<150 ms) e congelam o áudio (HoL blocking); VoIP em tempo real prefere UDP + RTP."
+  - title: "4. Protocolos de Tempo Real: RTP e RTCP"
+    summary: "Como o UDP não fornece números de sequência nem timestamps de mídia, o RTP e o RTCP rodam sobre UDP na camada de aplicação para estruturar fluxos em tempo real (Forouzan, Cap. 29)."
+    keyPoints:
+      - "RTP (Real-time Transport Protocol — RFC 3550): roda sobre UDP (tipicamente portas pares dinâmicas, sem porta fixa única; não garante QoS nem retransmite!)."
+      - "Campos essenciais do cabeçalho RTP (12 bytes): Version (2), Payload Type (7b — identifica codec: PCM, H.264, Opus), Sequence Number (16b — detecta perda e reordena pacotes fora de ordem), Timestamp (32b — marca instante de amostragem para sincronismo e Jitter Buffer) e SSRC (32b — identificador único da fonte de sincronização)."
+      - "RTCP (RTP Control Protocol): acompanha o fluxo RTP em porta UDP adjacente (tipicamente porta RTP + 1, ímpar) consumindo ~5% da banda. Envia relatórios periódicos SR (Sender Report) e RR (Receiver Report) informando taxa de perda, jitter medido e sincronismo labial (NTP ↔ RTP timestamp), permitindo adaptação dinâmica de bitrate."
+    cebraspeTraps:
+      - "PEGADINHA: 'O protocolo RTP garante entrega confiável com retransmissão automática de pacotes de áudio perdidos' -> ERRADO! RTP roda sobre UDP e NÃO retransmite pacotes; seu Sequence Number serve para detectar perdas e reordenar no Jitter Buffer."
+  - title: "5. Telefonia IP (VoIP): Sinalização SIP, SDP e Comparação com H.323"
+    summary: "Em sistemas VoIP, a sinalização (estabelecer, negociar e encerrar chamadas) é separada do transporte da mídia (RTP) usando SIP ou H.323 (Forouzan, Cap. 29)."
+    keyPoints:
+      - "SIP (Session Initiation Protocol — RFC 3261): protocolo textual estilo HTTP da IETF operando na porta 5060 (UDP/TCP) ou 5061 (SIPS sobre TLS). Endereça usuários por URI (`sip:joao@empresa.com`)."
+      - "Componentes SIP: User Agent (UAC inicia / UAS responde), Proxy Server (encaminha sinalização), Redirect Server e Registrar Server (mapeia URI SIP → IP atual do usuário)."
+      - "Fluxo de chamada SIP: INVITE (carrega corpo SDP descrevendo IP, porta UDP e codecs suportados) → 100 Trying / 180 Ringing → 200 OK (com SDP escolhido) → ACK → Mídia flui diretamente em RTP ponto a ponto → BYE encerra a chamada."
+      - "SDP (Session Description Protocol): formato textual embutido no SIP que negocia parâmetros de mídia (IP, porta, codec, taxa de amostragem)."
+      - "H.323 (ITU-T): suíte binária mais pesada e antiga (usa Gatekeeper, Gateway, Q.931, H.245), amplamente substituída pelo SIP na Internet moderna."
+    cebraspeTraps:
+      - "PEGADINHA: 'Em uma chamada VoIP com SIP, toda a voz/áudio dos usuários trafega encapsulada dentro de mensagens SIP na porta 5060' -> ERRADO! O SIP (porta 5060/5061) faz apenas a SINALIZAÇÃO (INVITE, 200 OK, BYE); a mídia de áudio/vídeo trafega separadamente via RTP sobre UDP."
+tradeoffs:
+  - approach: "SNMPv2c vs SNMPv3"
+    strengths: "SNMPv2c é simples e rápido de configurar em redes isoladas; SNMPv3 provê autenticação forte e criptografia (USM/VACM)."
+    weaknesses: "SNMPv2c expõe community strings e configurações em texto claro; SNMPv3 exige gestão de usuários/chaves criptográficas."
+    bestFor: "SNMPv3 obrigatório em produção e ambientes corporativos."
+  - approach: "Streaming HTTP Adaptativo (HLS/DASH sobre TCP/QUIC) vs RTP/UDP"
+    strengths: "HLS/DASH atravessa qualquer firewall/CDN usando cache HTTP padrão; RTP/UDP entrega latência sub-segundo."
+    weaknesses: "HLS/DASH tem atraso de vários segundos por segmentação; RTP/UDP sofre com NAT/firewalls e não usa CDN HTTP padrão."
+    bestFor: "HLS/DASH para vídeo sob demanda e lives com tolerância a 3–10s; RTP/UDP (ou WebRTC) para VoIP e videoconferência interativa."
+failureModes:
+  - name: "Áudio Picotado ou Robótico em VoIP por Jitter Buffer Subdimensionado"
+    symptom: "Pacotes chegam atrasados além da janela de reprodução e são descartados como perdidos."
+    mitigation: "Usar Jitter Buffer adaptativo e priorizar tráfego RTP/UDP com QoS DiffServ EF (DSCP 46)."
+  - name: "Vazamento de Topologia e Escrita Indevida via SNMPv1/v2c Padrão"
+    symptom: "Atacante descobre community 'public'/'private' e lê tabelas de roteamento ou altera configurações do roteador."
+    mitigation: "Migrar para SNMPv3 com authPriv (SHA-256 + AES) e restringir acesso por ACL de gerência."
+codeExample:
+  title: "Exemplos Práticos: Consulta SNMPv3 & Fluxo de Sinalização SIP/RTP"
+  language: "bash"
+  summary: "Comando snmpwalk seguro com SNMPv3 e representação do fluxo SIP + SDP + RTP."
+  code: |
+    # Consulta SNMPv3 autenticada e criptografada (authPriv) na árvore system (OID 1.3.6.1.2.1.1)
+    snmpwalk -v3 -l authPriv -u monitor_noc -a SHA -A "SenhaAuthForte" -x AES -X "SenhaPrivForte" 10.0.0.1 1.3.6.1.2.1.1
+
+    # Fluxo de Chamada VoIP (SIP na porta 5060 + Mídia RTP em portas UDP dinâmicas):
+    # Alice --[SIP INVITE + SDP (porta RTP 4000, codec Opus)]--> Proxy --> Bob
+    # Bob   --[SIP 200 OK + SDP (porta RTP 5000, codec Opus)]--> Proxy --> Alice
+    # Alice <=========[ Áudio em tempo real via RTP/UDP 4000 <-> 5000 ]=========> Bob
+    # Alice --[SIP BYE]----------------------------------------------------------> Bob
+quiz:
+  - id: "nm-snmp-ports"
+    question: "Quais portas e protocolo de transporte são usados por padrão pelo SNMP para requisições do gerente (Get/Set) e notificações assíncronas do agente (Trap)?"
+    options:
+      - "TCP 161 (Get/Set) e TCP 162 (Trap)"
+      - "UDP 161 (Agente recebe Get/Set) e UDP 162 (Gerente recebe Trap/Inform)"
+      - "UDP 5060 (Get/Set) e UDP 5061 (Trap)"
+      - "ICMP Type 8 e Type 0"
+    correctIndex: 1
+    explanation: "O SNMP opera sobre UDP: o agente escuta requisições na porta 161 e envia Traps/Informs para o gerente na porta 162."
+  - id: "nm-rtp-rtcp"
+    question: "Qual é o papel do protocolo RTCP em conjunto com o RTP em uma transmissão multimídia?"
+    options:
+      - "Substituir o DNS para localizar servidores de mídia"
+      - "Enviar relatórios periódicos de controle e qualidade (perda de pacotes, jitter, sincronismo) entre participantes"
+      - "Criptografar senhas de acesso do SNMPv3"
+      - "Garantir retransmissão confiável de 100% dos pacotes perdidos"
+    correctIndex: 1
+    explanation: "O RTCP acompanha o fluxo RTP enviando Sender/Receiver Reports sobre perda, jitter e timestamps NTP/RTP para ajuste de qualidade."
+  - id: "nm-sip-media"
+    question: "Em uma sessão VoIP baseada em SIP, qual protocolo descreve os codecs e portas de mídia negociados e qual protocolo transporta o áudio em si?"
+    options:
+      - "HTTP descreve e TCP transporta"
+      - "SDP descreve os parâmetros de mídia dentro do SIP, e RTP sobre UDP transporta o áudio"
+      - "MIB descreve e SNMP transporta"
+      - "ARP descreve e ICMP transporta"
+    correctIndex: 1
+    explanation: "O SIP carrega o corpo SDP (Session Description Protocol) para negociar IP, porta e codec; após o 200 OK/ACK, o áudio flui em pacotes RTP sobre UDP."
+interviewQuestions:
+  - prompt: "Qual a diferença entre Trap e InformRequest no SNMP, e por que o SNMPv3 é exigido em auditorias?"
+    strongAnswerHint: "Trap é enviado pelo agente sem confirmação do gerente; InformRequest exige Response de confirmação. O SNMPv3 é exigido porque v1/v2c transmitem community strings em texto claro, enquanto o v3 usa USM (autenticação HMAC e criptografia AES)."
+  - prompt: "Como o Jitter Buffer atua usando o cabeçalho RTP e qual é o trade-off de aumentá-lo?"
+    strongAnswerHint: "O Jitter Buffer usa Sequence Number e Timestamp RTP para reordenar pacotes e absorver variações de atraso na rede; aumentá-lo reduz falhas por atraso, mas eleva a latência total percebida na conversa."
+furtherReading:
+  - title: "RFC 3411 / RFC 3414 — Architecture and USM for SNMPv3"
+    url: "https://datatracker.ietf.org/doc/html/rfc3414"
+    note: "Especificação de segurança do SNMPv3 (autenticação e privacidade)."
+  - title: "RFC 3550 — RTP: A Transport Protocol for Real-Time Applications"
+    url: "https://datatracker.ietf.org/doc/html/rfc3550"
+    note: "Especificação oficial dos protocolos RTP e RTCP."
+---

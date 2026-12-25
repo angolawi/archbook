@@ -1,0 +1,137 @@
+---
+slug: "multiple-access-wireless-lans"
+title: "Acesso Múltiplo (ALOHA, CSMA, CDMA) & Redes Sem Fio (802.11, Bluetooth)"
+subtitle: "Acesso randômico (ALOHA, CSMA/CD, CSMA/CA), acesso controlado (Polling, Token), canalização (FDMA, TDMA, CDMA), Wi-Fi IEEE 802.11 e Bluetooth."
+moduleId: "networking"
+theory:
+  - title: "1. Taxonomia do Acesso Múltiplo e Protocolos ALOHA"
+    summary: "Quando múltiplas estações compartilham um enlace multiponto/broadcast, a subcamada MAC arbitra quem pode transmitir sem gerar colisões destrutivas (Forouzan, Cap. 12)."
+    keyPoints:
+      - "Três famílias de Acesso Múltiplo: (1) Acesso Randômico / Contenção (sem controle central — ALOHA, CSMA, CSMA/CD, CSMA/CA); (2) Acesso Controlado (estações consultam permissão — Reservation, Polling, Token Passing); (3) Canalização (divide o canal em frequência, tempo ou código — FDMA, TDMA, CDMA)."
+      - "ALOHA Puro: qualquer estação transmite a qualquer momento; se não receber ACK após tempo de espera, aplica backoff aleatório. Tempo de vulnerabilidade = 2 × T_fr (dobra o risco de colisão!). Vazão máxima (S_max) = 1 / (2e) ≈ 0,184 (18,4% para G = 0,5)."
+      - "Slotted ALOHA: divide o tempo em slots de tamanho T_fr e obriga estações a transmitirem apenas no início de um slot. Reduz tempo de vulnerabilidade pela metade (T_fr) e dobra a vazão máxima: S_max = 1 / e ≈ 0,368 (36,8% para G = 1)."
+    cebraspeTraps:
+      - "PEGADINHA: 'A eficiência máxima teórica do protocolo Slotted ALOHA é de aproximadamente 18,4%' -> ERRADO! 18,4% (1/2e) é a do ALOHA PURO; a do Slotted ALOHA é o dobro: 36,8% (1/e)."
+  - title: "2. CSMA (1-Persistente, Não-Persistente, p-Persistente) e CSMA/CD"
+    summary: "Para reduzir colisões do ALOHA, o CSMA (Carrier Sense Multiple Access) implementa o princípio 'escute antes de falar' (listen before talk) (Forouzan, Seção 12.1)."
+    keyPoints:
+      - "Três estratégias de persistência quando o meio está ocupado: (1) 1-Persistente (espera continuamente e transmite com probabilidade 1 assim que fica livre — alta chance de colisão se duas aguardavam); (2) Não-Persistente (espera tempo aleatório antes de escutar novamente — menos colisões, menor eficiência em baixa carga); (3) p-Persistente (usado em canais com slots: transmite com probabilidade p ou espera próximo slot com 1-p)."
+      - "CSMA/CD (Collision Detection — Ethernet Half-Duplex 802.3): monitora o meio ENQUANTO transmite. Se detectar colisão, aborta imediatamente, envia sinal de Jam (32/48 bits) e entra em Binary Exponential Backoff (escolhe k em [0, 2^c - 1] × T_slot)."
+      - "Restrição física do CSMA/CD: o tempo de transmissão de um quadro deve ser no mínimo o dobro do tempo de propagação máximo (T_fr ≥ 2 × T_p), garantindo que o emissor ainda esteja transmitindo quando o sinal da colisão retornar — daí o quadro mínimo Ethernet de 64 bytes (512 bits) a 10 Mbps."
+    cebraspeTraps:
+      - "PEGADINHA: 'No CSMA 1-persistente, se o canal estiver ocupado, a estação desiste e aguarda um tempo aleatório antes de testar novamente' -> ERRADO! Quem aguarda tempo aleatório é o NÃO-persistente; o 1-persistente continua escutando o canal sem parar."
+  - title: "3. CSMA/CA (Collision Avoidance) e o Problema do Terminal Oculto"
+    summary: "Em redes sem fio (Wi-Fi 802.11), uma estação não consegue ouvir o meio enquanto transmite (potência própria abafa o sinal remoto) e há estações fora do alcance umas das outras — exigindo prevenção de colisões (Forouzan, Seções 12.1 e 14.1)."
+    keyPoints:
+      - "Problema do Terminal Oculto (Hidden Station): A e C não se ouvem, mas ambos alcançam B (AP); ambos transmitem para B simultaneamente gerando colisão."
+      - "Problema do Terminal Exposto (Exposed Station): B transmite para A; C ouve B e adia sua transmissão para D sem necessidade, mesmo que D não sofresse interferência de B."
+      - "Três mecanismos do CSMA/CA (802.11 DCF): (1) IFS — Interframe Space (DIFS para dados normais, SIFS mais curto para ACKs/CTS dando prioridade); (2) Contention Window (backoff aleatório em slots mesmo após canal livre por DIFS); (3) RTS/CTS + NAV (Request to Send / Clear to Send reservam o canal virtualmente via Network Allocation Vector, resolvendo o Terminal Oculto)."
+      - "ACK obrigatório na L2: como não há detecção de colisão em RF, toda entrega unicast 802.11 exige um ACK após SIFS."
+    cebraspeTraps:
+      - "PEGADINHA: 'O Wi-Fi (IEEE 802.11) utiliza CSMA/CD com detecção de colisão idêntica ao Ethernet cabeado' -> ERRADO! Wi-Fi usa CSMA/CA (Collision AVOIDANCE) com IFS, Contention Window, RTS/CTS e ACK."
+  - title: "4. Acesso Controlado (Reservation, Polling, Token Passing)"
+    summary: "Métodos determinísticos sem colisões em que cada estação só transmite quando autorizada pelo protocolo (Forouzan, Seção 12.2)."
+    keyPoints:
+      - "Reservation: um quadro de reserva com N minislots precede os dados; estações interessadas marcam seu minislot antes de transmitir."
+      - "Polling (Primária/Secundárias): estação primária controla o enlace enviando mensagens Poll (convida secundária a enviar) e Select (avisa secundária que vai receber dados). Simples, mas gera overhead de polling e SPOF na primária."
+      - "Token Passing (Token Ring 802.5 / FDDI): um quadro especial (Token/Ficha) circula logicamente entre as estações; apenas quem detém o token pode transmitir dados (até o Token Holding Time) e depois libera o token para a próxima estação."
+    cebraspeTraps:
+      - "PEGADINHA: 'No método Polling, o comando Select é usado pela estação primária para pedir dados a uma estação secundária' -> ERRADO! Select avisa que a primária quer ENVIAR dados para a secundária; Poll é que pergunta se a secundária tem dados a enviar."
+  - title: "5. Canalização: FDMA, TDMA e CDMA (Códigos Ortogonais de Walsh)"
+    summary: "Na canalização, a largura de banda disponível do enlace é compartilhada simultaneamente em frequência, tempo ou código entre múltiplas estações (Forouzan, Seção 12.3)."
+    keyPoints:
+      - "FDMA (Frequency-Division Multiple Access): cada estação recebe uma banda de frequência exclusiva permanente (Camada 1/2 — diferente de FDM apenas por ser acesso múltiplo na L2)."
+      - "TDMA (Time-Division Multiple Access): todas as estações usam toda a largura de banda, mas em fatias de tempo (slots) exclusivas e sincronizadas."
+      - "CDMA (Code-Division Multiple Access): todas as estações transmitem SIMULTANEAMENTE na MESMA frequência usando códigos ortogonais (sequências de chip de Walsh). Propriedade ortogonal: produto interno de um código por si mesmo = N (número de estações); produto interno de dois códigos distintos = 0."
+      - "Decodificação CDMA: o sinal somado no meio é multiplicado (produto interno) pelo código do emissor desejado e dividido por N, recuperando exatamente o bit original (+1 ou -1) enquanto os sinais das demais estações zeram."
+    cebraspeTraps:
+      - "PEGADINHA: 'No CDMA, as estações dividem o canal em diferentes faixas de frequência para não interferirem entre si' -> ERRADO! No CDMA todas as estações usam TODA a banda de frequência ao MESMO tempo, separadas por códigos ortogonais."
+  - title: "6. Redes Locais Sem Fio: IEEE 802.11 (Wi-Fi) e Bluetooth (802.15.1)"
+    summary: "Arquiteturas, modos de operação, endereçamento de 4 endereços MAC e evolução física das redes sem fio pessoais e locais (Forouzan, Cap. 14)."
+    keyPoints:
+      - "Arquitetura 802.11: BSS (Basic Service Set — com Access Point em modo Infraestrutura ou sem AP em modo Ad Hoc/IBSS) e ESS (Extended Service Set — múltiplos BSS interligados por um Distribution System / DS)."
+      - "Subcamada MAC 802.11: DCF (Distributed Coordination Function — obrigatório, CSMA/CA) vs PCF (Point Coordination Function — opcional, livre de contenção via polling do AP)."
+      - "4 Endereços MAC no Quadro 802.11: controlados pelos bits `To DS` e `From DS` — permitem identificar simultaneamente Origem Original, Destino Final, AP Transmissor (BSSID) e AP Receptor (necessário em bridges/WDS)."
+      - "Padrões físicos 802.11: 802.11b (2,4 GHz DSSS, 11 Mbps), 802.11a (5 GHz OFDM, 54 Mbps), 802.11g (2,4 GHz OFDM, 54 Mbps), 802.11n / Wi-Fi 4 (MIMO, 2,4/5 GHz, 600 Mbps), 802.11ac / Wi-Fi 5 (5 GHz MU-MIMO), 802.11ax / Wi-Fi 6 (OFDMA, 2,4/5/6 GHz)."
+      - "Bluetooth (IEEE 802.15.1): WPAN na faixa ISM 2,4 GHz com FHSS (1600 saltos/s para evitar interferência); organiza-se em Piconet (1 Master + até 7 Slaves ativos) e Scatternet (piconets interligadas por nós ponte); usa camada L2CAP."
+    cebraspeTraps:
+      - "PEGADINHA: 'Em uma Piconet Bluetooth podem estar ativos simultaneamente até 255 dispositivos escravos em transmissão contínua' -> ERRADO! Uma Piconet suporta 1 Master e no máximo 7 Slaves ATIVOS simultaneamente (endereços de 3 bits: 001 a 111; 000 é broadcast)."
+  - title: "7. WANs Sem Fio: Telefonia Celular (1G–5G) e Satélites (GEO, MEO, LEO)"
+    summary: "Cobertura de grandes áreas geográficas usando reutilização espacial de frequências celulares e constelações orbitais (Forouzan, Cap. 16)."
+    keyPoints:
+      - "Reutilização de Frequência Celular: área dividida em células hexagonais; células adjacentes usam frequências diferentes (fator de reuso N = 7 clássico), permitindo que células distantes reutilizem o mesmo espectro. Handoff (Hard vs Soft) transfere a chamada entre estações-base (BTS) em movimento."
+      - "Gerações Celulares: 1G (AMPS analógico FDMA), 2G (GSM TDMA/FDMA, IS-95 CDMA), 3G (WCDMA/UMTS, CDMA2000 — dados IP), 4G (LTE — tudo IP, OFDMA no downlink) e 5G (NR — baixa latência <1ms, fatiamento de rede/network slicing, mmWave)."
+      - "Satélites por Órbita: GEO (~35.786 km, geoestacionário, cobertura global com 3 satélites, alta latência ~250–280 ms unidirecional), MEO (5.000–15.000 km, ex.: GPS com 24+ satélites e trilateração) e LEO (500–2.000 km, baixa latência ~20–40 ms, exige dezenas/milhares de satélites em constelação com handoff contínuo — ex.: Iridium, Starlink)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Satélites em órbita LEO possuem maior atraso de propagação que satélites GEO por orbitarem mais rápido' -> ERRADO! LEO orbita muito mais perto da Terra (500–2000 km), tendo latência muito MENOR que GEO (~35.786 km)."
+tradeoffs:
+  - approach: "Acesso Randômico (CSMA/CA) vs Canalização (TDMA/OFDMA)"
+    strengths: "CSMA/CA é simples, descentralizado e eficiente sob baixa carga; TDMA/OFDMA garante determinismo e baixa colisão sob alta densidade."
+    weaknesses: "CSMA/CA colapsa em alta densidade de clientes; TDMA/OFDMA exige sincronização rígida e coordenação central (AP/eNodeB)."
+    bestFor: "CSMA/CA no Wi-Fi clássico (802.11 DCF); OFDMA no Wi-Fi 6 (802.11ax) e 4G/5G."
+  - approach: "Satélites GEO vs LEO para Conectividade Internet"
+    strengths: "GEO cobre 1/3 da Terra com um único satélite estacionário; LEO entrega latência comparável à fibra terrestre (~25–40 ms)."
+    weaknesses: "GEO tem RTT > 500 ms (péssimo para VoIP/TCP); LEO requer constelação massiva e antenas de rastreamento."
+    bestFor: "GEO para broadcast de TV/telemetria; LEO para banda larga interativa em áreas remotas."
+failureModes:
+  - name: "Degradação Severa do Wi-Fi por Terminal Oculto e Co-Canal"
+    symptom: "Retransmissões constantes e queda de throughput mesmo com sinal forte próximo ao AP."
+    mitigation: "Habilitar limiar RTS/CTS adequado, usar canais não sobrepostos (1, 6, 11 em 2,4 GHz ou canais de 5/6 GHz) e ajustar potência de TX."
+  - name: "Falha de Colisão Tardia no CSMA/CD por Cabo Fora do Padrão"
+    symptom: "Cabo UTP acima de 100 m em rede half-duplex gera Late Collisions não detectadas a tempo pelo emissor."
+    mitigation: "Respeitar limite de 100 m e operar exclusivamente em switches Full-Duplex."
+codeExample:
+  title: "Exemplo Prático: Ortogonalidade CDMA com Códigos de Walsh"
+  language: "text"
+  summary: "Como duas estações compartilham exatamente a mesma frequência no mesmo instante no CDMA."
+  code: |
+    Códigos ortogonais (N=4): c1 = [+1, +1, +1, +1], c2 = [+1, -1, +1, -1]
+    Produto interno c1 · c2 = (1)(1) + (1)(-1) + (1)(1) + (1)(-1) = 0 (ortogonais!)
+
+    Estação 1 envia bit 1 (+1): s1 = +1 * c1 = [+1, +1, +1, +1]
+    Estação 2 envia bit 0 (-1): s2 = -1 * c2 = [-1, +1, -1, +1]
+    Sinal somado no canal:     S  = s1 + s2  = [ 0, +2,  0, +2]
+
+    Receptor extrai Estação 1: (S · c1) / 4 = (0 + 2 + 0 + 2) / 4 = +1 (bit 1!)
+    Receptor extrai Estação 2: (S · c2) / 4 = (0 - 2 + 0 - 2) / 4 = -1 (bit 0!)
+quiz:
+  - id: "ma-aloha-eff"
+    question: "Qual é a razão entre a vazão máxima do Slotted ALOHA e a do ALOHA Puro?"
+    options:
+      - "São idênticas (~18,4%)"
+      - "O Slotted ALOHA tem o dobro da vazão máxima (~36,8% contra ~18,4%)"
+      - "O ALOHA Puro é duas vezes mais eficiente"
+      - "O Slotted ALOHA atinge 100% de eficiência"
+    correctIndex: 1
+    explanation: "Ao sincronizar transmissões em slots, o período de vulnerabilidade cai de 2×T_fr para T_fr, dobrando a vazão máxima de 1/(2e) ≈ 18,4% para 1/e ≈ 36,8%."
+  - id: "ma-cdma"
+    question: "Qual propriedade matemática permite que o receptor CDMA separe o sinal de uma estação específica a partir da soma de várias transmissões simultâneas na mesma frequência?"
+    options:
+      - "Polinômio gerador CRC módulo-2"
+      - "Ortogonalidade dos códigos de chip (produto interno zero entre códigos distintos)"
+      - "Divisão em bandas de guarda no domínio da frequência"
+      - "Token Passing em anel lógico"
+    correctIndex: 1
+    explanation: "Os códigos de Walsh são ortogonais entre si: o produto interno de códigos distintos é 0, anulando a interferência das outras estações."
+  - id: "ma-wifi-hidden"
+    question: "No IEEE 802.11 (Wi-Fi), qual mecanismo foi projetado especificamente para mitigar o problema do Terminal Oculto (Hidden Station)?"
+    options:
+      - "Sinal de Jam de 32 bits do CSMA/CD"
+      - "Troca de quadros de controle RTS/CTS com reserva temporal via NAV"
+      - "Bit Stuffing de HDLC"
+      - "Spanning Tree Protocol (STP)"
+    correctIndex: 1
+    explanation: "A troca RTS/CTS avisa todas as estações vizinhas (mesmo as que não ouvem o transmissor original) para atualizarem seu temporizador NAV e adiarem transmissões."
+interviewQuestions:
+  - prompt: "Por que o Ethernet cabeado tradicional (half-duplex) usa CSMA/CD enquanto o Wi-Fi (802.11) usa CSMA/CA?"
+    strongAnswerHint: "No cabo elétrico é fácil medir tensão enquanto transmite para detectar colisões. Em rádio (RF), o sinal próprio abafa sinais remotos tornando impossível detectar colisões durante o envio, além do problema do terminal oculto."
+  - prompt: "Compare os trade-offs entre satélites GEO e constelações LEO para aplicações corporativas e VoIP."
+    strongAnswerHint: "GEO cobre área enorme com 3 satélites mas impõe ~500-600 ms de RTT; LEO reduz o RTT para ~25-40 ms viabilizando VoIP/videoconferência, ao custo de constelações com milhares de satélites e handoff frequente."
+furtherReading:
+  - title: "IEEE 802.11 — Wireless LAN Medium Access Control (MAC) and Physical Layer"
+    url: "https://standards.ieee.org/ieee/802.11/7028/"
+    note: "Especificação oficial do Wi-Fi, DCF, CSMA/CA e RTS/CTS."
+  - title: "Behrouz A. Forouzan — Capítulos 12, 14 e 16 (Acesso Múltiplo e Sem Fio)"
+    url: "https://en.wikipedia.org/wiki/ALOHAnet"
+    note: "Análise matemática de ALOHA, CSMA/CD, CSMA/CA e CDMA."
+---

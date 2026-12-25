@@ -1,0 +1,151 @@
+---
+slug: "physical-signals-multiplexing-switching"
+title: "Camada Física: Sinais, Modulação, Multiplexação & Comutação"
+subtitle: "Nyquist e Shannon, codificação de linha, PCM, modulação digital/analógica, FDM/WDM/TDM/Espalhamento e comutação de circuitos vs pacotes."
+moduleId: "networking"
+theory:
+  - title: "1. Dados e Sinais: Analógico, Digital, Tempo e Frequência"
+    summary: "Na Camada Física, informações (dados) precisam ser convertidas em sinais eletromagnéticos para viajar pelo meio de transmissão (Forouzan, Cap. 3)."
+    keyPoints:
+      - "Dados vs Sinais: ambos podem ser analógicos (contínuos no tempo e amplitude) ou digitais (valores discretos). Sinais podem ser periódicos (repetem padrão em T segundos) ou não periódicos."
+      - "Onda Senoidal (3 parâmetros): Amplitude de pico (A), Frequência (f = 1/T, em Hz) e Fase (φ, deslocamento no tempo em graus/radianos). Comprimento de onda: λ = c / f (velocidade da luz dividida pela frequência)."
+      - "Domínio do Tempo vs Domínio da Frequência: pela Análise de Fourier, qualquer sinal composto (incluindo um sinal digital quadrado!) é a soma de infinitas ondas senoidais em frequências harmônicas."
+      - "Largura de Banda (Bandwidth): em sinais analógicos é a diferença f_max - f_min (em Hz); em redes digitais é a taxa máxima de bits por segundo (bps). Um sinal digital ideal exigiria largura de banda infinita; na prática, usa-se a largura de banda efetiva."
+      - "Transmissão em Banda Base (Baseband — envia sinal digital direto em canal passa-baixa sem modulação) vs Banda Larga (Broadband — modula sinal digital em portadora analógica em canal passa-banda)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Um sinal digital ideal ocupa uma única frequência discreta no espectro' -> ERRADO! Um sinal digital (onda quadrada) é um sinal composto por infinitas harmônicas ímpares; quanto maior a taxa de bits, maior a largura de banda em Hz necessária."
+  - title: "2. Perdas na Transmissão: Atenuação, Distorção e Ruído"
+    summary: "Nenhum meio de transmissão é perfeito; sinais sofrem degradação física que limita distância e taxa de dados (Forouzan, Seção 3.4)."
+    keyPoints:
+      - "Atenuação: perda de energia pela resistência do meio, medida em decibéis: dB = 10 log10(P2 / P1). Amplificadores compensam a atenuação em sinais analógicos; repetidores regeneram bits em sinais digitais."
+      - "Distorção: alteração da forma do sinal composto porque cada frequência componente propaga-se em velocidade diferente no meio, chegando fora de fase."
+      - "Ruído: sinais indesejados somados ao sinal útil — Ruído Térmico (agitação de elétrons), Ruído Induzido (motores/eletrodomésticos), Diafonia/Crosstalk (acoplamento entre fios vizinhos) e Ruído Impulsivo (picos de raios/energia, principal causa de erros em rajada)."
+      - "Relação Sinal-Ruído (SNR): SNR = Potência Média do Sinal / Potência Média do Ruído; em decibéis, SNR_dB = 10 log10(SNR)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Um ganho ou atenuação em decibéis igual a 0 dB significa perda total do sinal' -> ERRADO! 0 dB significa P2 = P1 (sem ganho nem perda); perda tem dB negativo (ex.: -3 dB significa queda à metade da potência)."
+  - title: "3. Limites Teóricos de Taxa de Dados: Nyquist e Shannon"
+    summary: "A taxa máxima de bits que um canal físico pode transportar depende da largura de banda B (Hz), dos níveis de sinalização L e da relação sinal-ruído SNR (Forouzan, Seção 3.5)."
+    keyPoints:
+      - "Canal SEM Ruído — Taxa de Nyquist: C = 2 × B × log2(L) bps, onde B é a largura de banda em Hz e L é o número de níveis de sinal usados para representar os dados. Aumentar L eleva a taxa, mas reduz a margem contra ruído no receptor."
+      - "Canal COM Ruído — Capacidade de Shannon: C = B × log2(1 + SNR) bps (SNR em escala linear, não em dB!). Define o limite máximo teórico livre de erros, independentemente de quantos níveis L sejam usados."
+      - "Uso conjunto na engenharia: Shannon define o teto absoluto (C) do canal ruidoso; em seguida, usa-se Nyquist para determinar quantos níveis L são necessários para atingir essa taxa."
+      - "Taxa de Bits (Bit Rate, N, bps) vs Taxa de Bauds (Baud Rate / Signal Rate, S, símbolos/s): S = c × N × (1/r), onde r = bits por elemento de sinal. Um único baud pode carregar múltiplos bits (ex.: QAM-64 carrega 6 bits/símbolo)."
+    cebraspeTraps:
+      - "PEGADINHA: 'A taxa em Bauds é sempre numericamente igual à taxa de bits por segundo (bps)' -> ERRADO! Só são iguais quando cada elemento de sinal representa exatamente 1 bit (r=1). Em modulações multinível (QPSK, 64-QAM), bps = bauds × log2(L)."
+      - "PEGADINHA: 'Na fórmula de Shannon C = B log2(1 + SNR), o valor de SNR deve ser inserido diretamente em decibéis (dB)' -> ERRADO! Deve-se converter SNR_dB para linear antes: SNR = 10^(SNR_dB / 10)."
+  - title: "4. Desempenho de Rede: Latência, Vazão, Produto Banda-Retardo e Jitter"
+    summary: "Critérios quantitativos que medem a qualidade real percebida pelas aplicações sobre a camada física e enlaces (Forouzan, Seção 3.6)."
+    keyPoints:
+      - "Largura de Banda vs Throughput (Vazão): largura de banda é a capacidade teórica do canal; throughput é a taxa real efetivamente medida na prática."
+      - "Latência (Retardo Total) = Tempo de Propagação (Distância / Velocidade de propagação no meio) + Tempo de Transmissão (Tamanho da mensagem em bits / Largura de banda em bps) + Tempo de Fila (Queueing) + Tempo de Processamento."
+      - "Produto Largura de Banda-Retardo (BDP — Bandwidth-Delay Product): BDP = Largura de Banda × RTT (ou atraso de propagação). Representa a quantidade máxima de bits 'em voo' que preenchem o tubo físico (essencial para dimensionar a janela do TCP!)."
+      - "Jitter: variação da latência entre pacotes consecutivos de um mesmo fluxo — crítico para VoIP e videoconferência."
+    cebraspeTraps:
+      - "PEGADINHA: 'Em enlaces de fibra óptica transoceânicos com altíssima largura de banda (100 Gbps), a latência de propagação cai a quase zero' -> ERRADO! Aumentar a largura de banda reduz o tempo de TRANSMISSÃO, mas o tempo de PROPAGAÇÃO depende apenas da distância física e da velocidade da luz na fibra (~2×10^8 m/s)."
+  - title: "5. Conversão Digital-Digital (Codificação de Linha e Blocos) e Analógica-Digital (PCM)"
+    summary: "Técnicas para converter sequências de bits em sinais digitais (codificação de linha) ou digitalizar sinais analógicos de voz/áudio (Forouzan, Cap. 4)."
+    keyPoints:
+      - "Desafios da Codificação de Linha: componente DC (frequência zero que não atravessa transformadores), auto-sincronização (evitar longas sequências de 0s ou 1s sem transição de clock) e detecção de erros embutida."
+      - "Esquemas clássicos: Unipolar (NRZ), Polar NRZ-L (nível) e NRZ-I (inversão no bit 1), RZ (3 níveis, auto-sincronizante mas dobra banda), Manchester (transição no meio do bit: 0=alto→baixo, 1=baixo→alto — usado no Ethernet 10 Mbps; auto-sincronizante sem DC) e Manchester Diferencial (Token Ring)."
+      - "Bipolar AMI (Alternate Mark Inversion: 0=zero volts, 1=alterna +V e -V; sem componente DC) e Pseudoternário; Multinível 2B1Q (2 bits/baud, usado em DSL) e MLT-3 (usado em Fast Ethernet 100Base-TX)."
+      - "Codificação de Blocos (mB/nB): 4B/5B (usado em Fast Ethernet para evitar longas sequências de zeros antes do NRZ-I/MLT-3) e 8B/10B (Gigabit Ethernet, balanceamento DC). Scrambling (B8ZS, HDB3) substitui longas sequências de zeros por violações bipolares controladas."
+      - "PCM (Pulse Code Modulation): digitaliza voz analógica em 3 etapas: Amostragem (Teorema de Nyquist: f_s ≥ 2 × f_max; telefonia 4 kHz → 8000 amostras/s), Quantização (níveis discretos) e Codificação (8 bits/amostra → 64 kbps por canal de voz)."
+    cebraspeTraps:
+      - "PEGADINHA: 'A codificação Manchester consome metade da largura de banda da codificação NRZ' -> ERRADO! Como há pelo menos uma transição por bit (e até duas), a codificação Manchester exige o DOBRO da largura de banda (baud rate = 2 × bit rate) em troca de auto-sincronização."
+  - title: "6. Transmissão Analógica: Modulação Digital-Analógica e Analógica-Analógica"
+    summary: "Quando o meio é passa-banda (rádio, fibra modulada, linha telefônica), dados digitais ou analógicos modulam uma onda portadora senoidal (Forouzan, Cap. 5)."
+    keyPoints:
+      - "Modulação Digital-Analógica (4 famílias): ASK (Amplitude Shift Keying — varia amplitude; muito sensível a ruído), FSK (Frequency Shift Keying — varia frequência), PSK (Phase Shift Keying — varia fase: BPSK 1 bit/símbolo, QPSK 2 bits/símbolo) e QAM (Quadrature Amplitude Modulation — combina variação de amplitude + fase simultaneamente, ex.: 16-QAM, 64-QAM, 256-QAM usados em Wi-Fi, 4G/5G e DOCSIS)."
+      - "Diagrama de Constelação: representa graficamente amplitude (distância da origem) e fase (ângulo) de cada símbolo modulado."
+      - "Modulação Analógica-Analógica: AM (Amplitude Modulation), FM (Frequency Modulation — maior imunidade a ruído, maior largura de banda) e PM (Phase Modulation)."
+    cebraspeTraps:
+      - "PEGADINHA: 'A modulação QAM altera exclusivamente a fase da onda portadora para codificar múltiplos bits' -> ERRADO! A QAM (Quadrature Amplitude Modulation) combina variações simultâneas de AMPLITUDE (ASK) e FASE (PSK)."
+  - title: "7. Multiplexação (FDM, WDM, TDM) e Espalhamento Espectral (FHSS, DSSS)"
+    summary: "A multiplexação permite que múltiplos canais compartilhem um único enlace de alta capacidade; o espalhamento espectral expande o sinal para resistir a interferência e interceptação (Forouzan, Cap. 6)."
+    keyPoints:
+      - "FDM (Frequency-Division Multiplexing): técnica analógica; divide a largura de banda em faixas de frequência distintas separadas por bandas de guarda (ex.: rádio AM/FM, TV a cabo)."
+      - "WDM / DWDM (Wavelength-Division Multiplexing): equivalente óptico do FDM em fibras monomodo — combina múltiplos comprimentos de onda (cores de laser) na mesma fibra, multiplicando a capacidade para Tbps."
+      - "TDM Síncrono (Time-Division Multiplexing): técnica digital; cada fonte recebe um time slot fixo em cada quadro (desperdiça banda se a fonte estiver ociosa; usado em E1/T1 e SONET/SDH)."
+      - "TDM Estatístico (Assíncrono): aloca slots dinamicamente sob demanda apenas para fontes com dados (exige endereço no slot, mas maximiza eficiência do link)."
+      - "Espalhamento Espectral (Spread Spectrum): FHSS (Frequency Hopping — salta pseudoaleatoriamente entre frequências; usado no Bluetooth) e DSSS (Direct Sequence — multiplica cada bit por código chip de alta taxa; base do CDMA e 802.11b)."
+    cebraspeTraps:
+      - "PEGADINHA: 'No TDM síncrono, se uma estação não tem dados a enviar, seu slot de tempo é automaticamente cedido às demais estações' -> ERRADO! No TDM síncrono os slots são fixos e ficam vazios se ociosos; quem aloca slots dinamicamente sob demanda é o TDM Estatístico."
+  - title: "8. Comutação: Circuitos, Datagramas e Circuitos Virtuais"
+    summary: "Em redes amplas (WANs), nós intermediários (comutadores/roteadores) interconectam enlaces usando três paradigmas clássicos de comutação (Forouzan, Cap. 8)."
+    keyPoints:
+      - "Comutação de Circuitos (Camada Física — ex.: telefonia PSTN): estabelece caminho físico dedicado antes da transferência em 3 fases (Setup → Transferência de Dados → Teardown). Recursos reservados (sem disputa após setup), retardo mínimo constante após estabelecimento, porém baixa eficiência se houver silêncio."
+      - "Comutação de Pacotes — Redes de Datagramas (Camada de Rede — ex.: Internet IP): sem fase de setup; cada pacote carrega endereço destino completo e é roteado independentemente (pode seguir rotas distintas e chegar fora de ordem). Alta eficiência estatística, mas sujeita a filas, jitter e perda."
+      - "Comutação de Pacotes — Redes de Circuitos Virtuais (Camada de Enlace/L2.5 — ex.: Frame Relay, ATM, MPLS): combina características de ambos! Possui 3 fases (Setup estabelece VCI nas tabelas, Transferência usando rótulos curtos VCI/VPI/Label no mesmo caminho ordenado, Teardown). Garante ordenação na mesma rota."
+    cebraspeTraps:
+      - "PEGADINHA: 'Na comutação por circuitos virtuais, pacotes de uma mesma conexão podem seguir caminhos diferentes e chegar fora de ordem' -> ERRADO! Em circuitos virtuais, o caminho lógico é fixado na fase de setup e todos os pacotes seguem a mesma rota em ordem; caminhos independentes ocorrem em redes de DATAGRAMAS."
+tradeoffs:
+  - approach: "TDM Síncrono vs TDM Estatístico"
+    strengths: "TDM Síncrono tem atraso determinístico sem overhead de endereçamento por slot; TDM Estatístico aproveita 100% da banda em tráfego em rajadas."
+    weaknesses: "TDM Síncrono desperdiça slots ociosos; TDM Estatístico exige buffers, endereços por slot e pode sofrer congestionamento."
+    bestFor: "TDM Síncrono em redes de telecom (SONET/SDH, E1/T1); TDM Estatístico em redes de pacotes e multiplexadores modernos."
+  - approach: "Comutação de Circuitos vs Datagramas vs Circuitos Virtuais"
+    strengths: "Circuitos garantem banda fixa; Datagramas toleram falhas de enlace dinamicamente; Circuitos Virtuais garantem ordenação e engenharia de tráfego."
+    weaknesses: "Circuitos desperdiçam banda em tráfego intermitente; Datagramas sofrem jitter; Circuitos Virtuais têm sobrecarga de sinalização/setup."
+    bestFor: "Datagramas na Internet IP; Circuitos Virtuais em backbones MPLS/ATM; Circuitos em telefonia dedicada."
+failureModes:
+  - name: "Saturação de Canal por Excesso de Níveis L Acima do Limite de Shannon"
+    symptom: "Aumentar ordem de modulação (ex.: de 16-QAM para 256-QAM) em enlace com baixo SNR dispara taxa de erro de bit (BER) e retransmissões."
+    mitigation: "Aplicar adaptação dinâmica de taxa (Adaptive Modulation and Coding — AMC) reduzindo modulação conforme SNR cai."
+  - name: "Subutilização de Enlace Longo por Janela TCP Menor que o BDP"
+    symptom: "Link de 10 Gbps com RTT de 100 ms atinge apenas poucos Mbps por fluxo único."
+    mitigation: "Habilitar TCP Window Scaling (RFC 7323) para dimensionar buffer/janela acima do BDP (10 Gbps × 0,1 s = 125 MB)."
+codeExample:
+  title: "Cálculos Clássicos de Camada Física (Nyquist, Shannon e Latência)"
+  language: "text"
+  summary: "Fórmulas essenciais e exemplos resolvidos para provas e dimensionamento de enlaces."
+  code: |
+    1) Nyquist (Sem Ruído): C = 2 * B * log2(L)
+       Ex.: B = 3000 Hz, L = 8 níveis -> C = 2 * 3000 * 3 = 18.000 bps
+
+    2) Shannon (Com Ruído): C = B * log2(1 + SNR)
+       Ex.: B = 3000 Hz, SNR_dB = 30 dB -> SNR = 10^(30/10) = 1000
+            C = 3000 * log2(1001) ≈ 3000 * 9,97 ≈ 29.900 bps
+
+    3) BDP (Bandwidth-Delay Product):
+       Ex.: Link 1 Gbps, RTT = 50 ms -> BDP = 10^9 * 0,05 = 50 Mbits = 6,25 MB
+quiz:
+  - id: "phy-nyquist-shannon"
+    question: "Em um canal com largura de banda de 4 kHz e SNR linear de 15, qual é a capacidade máxima teórica segundo o teorema de Shannon?"
+    options:
+      - "8 kbps"
+      - "16 kbps"
+      - "32 kbps"
+      - "64 kbps"
+    correctIndex: 1
+    explanation: "C = B × log2(1 + SNR) = 4.000 × log2(1 + 15) = 4.000 × log2(16) = 4.000 × 4 = 16.000 bps (16 kbps)."
+  - id: "phy-manchester-pcm"
+    question: "Na telefonia digital padrão (PCM), um canal de voz limitado a 4 kHz é amostrado a 8.000 amostras/s com 8 bits por amostra. Qual a taxa resultante?"
+    options:
+      - "32 kbps"
+      - "56 kbps"
+      - "64 kbps"
+      - "128 kbps"
+    correctIndex: 2
+    explanation: "Taxa PCM = taxa de amostragem (2 × 4 kHz = 8.000 Hz) × 8 bits/amostra = 64.000 bps (64 kbps, canal DS0)."
+  - id: "phy-switching"
+    question: "Qual técnica de comutação estabelece um caminho lógico prévio via fase de setup, mantendo os pacotes na mesma ordem usando rótulos curtos (VCI/Label)?"
+    options:
+      - "Comutação de Datagramas"
+      - "Comutação de Circuitos Virtuais"
+      - "Comutação de Circuitos Físicos sem pacotes"
+      - "TDM Síncrono puro"
+    correctIndex: 1
+    explanation: "Redes de Circuitos Virtuais (Frame Relay, ATM, MPLS) usam setup/teardown e encaminham pacotes ordenadamente pelo mesmo caminho usando identificadores curtos."
+interviewQuestions:
+  - prompt: "Qual a diferença entre tempo de transmissão e tempo de propagação, e por que aumentar a banda não reduz a latência mínima transatlântica?"
+    strongAnswerHint: "Tempo de transmissão = tamanho_pacote / banda (cai com mais Mbps/Gbps); tempo de propagação = distância / velocidade_meio (limitado pela velocidade da luz na fibra ~200.000 km/s)."
+  - prompt: "Por que a codificação Manchester ou 4B/5B é usada em vez de NRZ-L puro em enlaces físicos?"
+    strongAnswerHint: "NRZ-L perde sincronismo de clock em longas sequências de 0s ou 1s e gera componente DC; Manchester garante transição no meio de cada bit e 4B/5B garante transições frequentes com menor custo de banda."
+furtherReading:
+  - title: "Behrouz A. Forouzan — Capítulos 3 a 8 (Camada Física e Comutação)"
+    url: "https://en.wikipedia.org/wiki/Shannon%E2%80%93Hartley_theorem"
+    note: "Fundamentos matemáticos de Nyquist, Shannon-Hartley, modulação QAM e multiplexação."
+  - title: "RFC 7323 — TCP Extensions for High Performance (BDP & Window Scaling)"
+    url: "https://datatracker.ietf.org/doc/html/rfc7323"
+    note: "Como o Produto Largura de Banda-Retardo exige escalonamento de janela no TCP."
+---

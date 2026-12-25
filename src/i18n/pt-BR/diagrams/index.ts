@@ -51,6 +51,11 @@ import { overlay as cebraspeIpv4Ipv6Subnetting } from './cebraspe-ipv4-ipv6-subn
 import { overlay as cebraspeL1L2SwitchingVlans } from './cebraspe-l1-l2-switching-vlans';
 import { overlay as cebraspeTcpIpHeadersQos } from './cebraspe-tcp-ip-headers-qos';
 import { overlay as cebraspeSdnMplsForensics } from './cebraspe-sdn-mpls-forensics';
+import { overlay as physicalSignalsMultiplexingSwitching } from './physical-signals-multiplexing-switching';
+import { overlay as datalinkErrorControlArq } from './datalink-error-control-arq';
+import { overlay as multipleAccessWirelessLans } from './multiple-access-wireless-lans';
+import { overlay as routingAlgorithmsMulticast } from './routing-algorithms-multicast';
+import { overlay as networkManagementMultimedia } from './network-management-multimedia';
 import { overlay as devopsCicd } from './devops-cicd';
 import { overlay as containersKubernetes } from './containers-kubernetes';
 import { overlay as devsecopsSupplyChain } from './devsecops-supply-chain';
@@ -114,6 +119,11 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'cebraspe-l1-l2-switching-vlans': cebraspeL1L2SwitchingVlans,
   'cebraspe-tcp-ip-headers-qos': cebraspeTcpIpHeadersQos,
   'cebraspe-sdn-mpls-forensics': cebraspeSdnMplsForensics,
+  'physical-signals-multiplexing-switching': physicalSignalsMultiplexingSwitching,
+  'datalink-error-control-arq': datalinkErrorControlArq,
+  'multiple-access-wireless-lans': multipleAccessWirelessLans,
+  'routing-algorithms-multicast': routingAlgorithmsMulticast,
+  'network-management-multimedia': networkManagementMultimedia,
   'devops-cicd': devopsCicd,
   'containers-kubernetes': containersKubernetes,
   'devsecops-supply-chain': devsecopsSupplyChain,

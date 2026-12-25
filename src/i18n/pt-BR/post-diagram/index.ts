@@ -51,6 +51,11 @@ import { postDiagramPtBr as cebraspeIpv4Ipv6Subnetting } from './cebraspe-ipv4-i
 import { postDiagramPtBr as cebraspeL1L2SwitchingVlans } from './cebraspe-l1-l2-switching-vlans';
 import { postDiagramPtBr as cebraspeTcpIpHeadersQos } from './cebraspe-tcp-ip-headers-qos';
 import { postDiagramPtBr as cebraspeSdnMplsForensics } from './cebraspe-sdn-mpls-forensics';
+import { postDiagramPtBr as physicalSignalsMultiplexingSwitching } from './physical-signals-multiplexing-switching';
+import { postDiagramPtBr as datalinkErrorControlArq } from './datalink-error-control-arq';
+import { postDiagramPtBr as multipleAccessWirelessLans } from './multiple-access-wireless-lans';
+import { postDiagramPtBr as routingAlgorithmsMulticast } from './routing-algorithms-multicast';
+import { postDiagramPtBr as networkManagementMultimedia } from './network-management-multimedia';
 import { postDiagramPtBr as devopsCicd } from './devops-cicd';
 import { postDiagramPtBr as containersKubernetes } from './containers-kubernetes';
 import { postDiagramPtBr as devsecopsSupplyChain } from './devsecops-supply-chain';
@@ -114,6 +119,11 @@ export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'cebraspe-l1-l2-switching-vlans': cebraspeL1L2SwitchingVlans,
   'cebraspe-tcp-ip-headers-qos': cebraspeTcpIpHeadersQos,
   'cebraspe-sdn-mpls-forensics': cebraspeSdnMplsForensics,
+  'physical-signals-multiplexing-switching': physicalSignalsMultiplexingSwitching,
+  'datalink-error-control-arq': datalinkErrorControlArq,
+  'multiple-access-wireless-lans': multipleAccessWirelessLans,
+  'routing-algorithms-multicast': routingAlgorithmsMulticast,
+  'network-management-multimedia': networkManagementMultimedia,
   'devops-cicd': devopsCicd,
   'containers-kubernetes': containersKubernetes,
   'devsecops-supply-chain': devsecopsSupplyChain,

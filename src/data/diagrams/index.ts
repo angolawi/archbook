@@ -51,6 +51,11 @@ import { CEBRASPE_IPV4_IPV6_SUBNETTING_DIAGRAM } from '@/data/diagrams/cebraspe-
 import { CEBRASPE_L1_L2_SWITCHING_VLANS_DIAGRAM } from '@/data/diagrams/cebraspe-l1-l2-switching-vlans';
 import { CEBRASPE_TCP_IP_HEADERS_QOS_DIAGRAM } from '@/data/diagrams/cebraspe-tcp-ip-headers-qos';
 import { CEBRASPE_SDN_MPLS_FORENSICS_DIAGRAM } from '@/data/diagrams/cebraspe-sdn-mpls-forensics';
+import { PHYSICAL_SIGNALS_MULTIPLEXING_SWITCHING_DIAGRAM } from '@/data/diagrams/physical-signals-multiplexing-switching';
+import { DATALINK_ERROR_CONTROL_ARQ_DIAGRAM } from '@/data/diagrams/datalink-error-control-arq';
+import { MULTIPLE_ACCESS_WIRELESS_LANS_DIAGRAM } from '@/data/diagrams/multiple-access-wireless-lans';
+import { ROUTING_ALGORITHMS_MULTICAST_DIAGRAM } from '@/data/diagrams/routing-algorithms-multicast';
+import { NETWORK_MANAGEMENT_MULTIMEDIA_DIAGRAM } from '@/data/diagrams/network-management-multimedia';
 import { DEVOPS_CICD_DIAGRAM } from '@/data/diagrams/devops-cicd';
 import { CONTAINERS_KUBERNETES_DIAGRAM } from '@/data/diagrams/containers-kubernetes';
 import { DEVSECOPS_SUPPLY_CHAIN_DIAGRAM } from '@/data/diagrams/devsecops-supply-chain';
@@ -114,6 +119,11 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'cebraspe-l1-l2-switching-vlans': CEBRASPE_L1_L2_SWITCHING_VLANS_DIAGRAM,
   'cebraspe-tcp-ip-headers-qos': CEBRASPE_TCP_IP_HEADERS_QOS_DIAGRAM,
   'cebraspe-sdn-mpls-forensics': CEBRASPE_SDN_MPLS_FORENSICS_DIAGRAM,
+  'physical-signals-multiplexing-switching': PHYSICAL_SIGNALS_MULTIPLEXING_SWITCHING_DIAGRAM,
+  'datalink-error-control-arq': DATALINK_ERROR_CONTROL_ARQ_DIAGRAM,
+  'multiple-access-wireless-lans': MULTIPLE_ACCESS_WIRELESS_LANS_DIAGRAM,
+  'routing-algorithms-multicast': ROUTING_ALGORITHMS_MULTICAST_DIAGRAM,
+  'network-management-multimedia': NETWORK_MANAGEMENT_MULTIMEDIA_DIAGRAM,
   'devops-cicd': DEVOPS_CICD_DIAGRAM,
   'containers-kubernetes': CONTAINERS_KUBERNETES_DIAGRAM,
   'devsecops-supply-chain': DEVSECOPS_SUPPLY_CHAIN_DIAGRAM,
