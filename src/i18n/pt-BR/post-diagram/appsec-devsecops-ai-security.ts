@@ -28,59 +28,108 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     }
   ],
   codeExample: {
-    title: 'Workflow GitHub Actions com CodeQL SAST & Política de Guardrail IA',
-    summary: 'Pipeline DevSecOps integrando análise semântica CodeQL (SSDF PW.7).'
+    title: 'GitHub Actions com CodeQL SAST & Validador de Guardrail RAG (Python/YAML)',
+    summary: 'Pipeline CodeQL no GitHub Enterprise (SSDF PW.7) com bloqueio de merge em vulnerabilidades críticas.'
   },
   quiz: {
-    'appsec-sast-codeql': {
-      question: 'Sobre ferramentas SAST como SonarQube e CodeQL em pipelines DevSecOps, é correto afirmar que:',
+    'appsec-fgv-1': {
+      question: 'Em um banco, um desenvolvedor criou um endpoint REST `/api/v1/extratos/{idConta}` que valida apenas se o token JWT é autêntico, sem verificar se a conta solicitada pertence ao usuário autenticado. Um atacante altera o parâmetro `idConta` e acessa extratos de terceiros. No OWASP Top 10 (2021), essa falha clássica enquadra-se em:',
       options: [
-        'Operam exclusivamente em tempo de execução simulando ataques HTTP (caixa preta)',
-        'Analisam código-fonte de forma estática sem executar a aplicação, identificando fluxos de dados vulneráveis ainda no Pull Request',
-        'Substituem completamente testes de penetração e controle de acesso em nuvem',
-        'Funcionam apenas para linguagens não compiladas como HTML'
+        'A10 — Server-Side Request Forgery (SSRF)',
+        'A01 — Broken Access Control (IDOR/BOLA)',
+        'A06 — Vulnerable and Outdated Components',
+        'A02 — Cryptographic Failures',
+        'A09 — Security Logging and Monitoring Failures'
       ],
-      explanation: 'SAST realiza análise estática (caixa branca) sobre o código-fonte sem executá-lo.'
+      explanation: 'Permitir que usuário autenticado acesse recursos de outro alterando o identificador (IDOR/BOLA) é Broken Access Control (A01).'
     },
-    'appsec-ssdf-groups': {
-      question: 'No NIST SP 800-218 (SSDF v1.1), as práticas de desenvolvimento seguro de software são organizadas em quatro grupos principais:',
+    'appsec-fgv-2': {
+      question: 'Ao configurar o GitHub Enterprise para elevar a maturidade de AppSec conforme o NIST SP 800-218 (SSDF), a equipe habilita uma ferramenta que transforma o código-fonte em um banco de dados relacional consultável para rastrear fluxos de dados não sanitizados (taint analysis) desde a requisição HTTP até a query SQL. Essa ferramenta e técnica correspondem, respectivamente, a:',
       options: [
-        'Plan, Do, Check, Act',
-        'Prepare the Organization (PO), Protect the Software (PS), Produce Well-Secured Software (PW) e Respond to Vulnerabilities (RV)',
-        'Identify, Protect, Detect, Respond',
-        'Confidentiality, Integrity, Availability, Non-repudiation'
+        'OWASP ZAP e DAST (análise dinâmica)',
+        'CodeQL e SAST (análise estática)',
+        'WAF e virtual patching',
+        'NDR e inspeção de pacotes',
+        'HSM e geração de chaves'
       ],
-      explanation: 'Os 4 grupos do SSDF são PO, PS, PW e RV; o 800-218A estende para GenAI.'
+      explanation: 'CodeQL realiza análise estática semântica (SAST) modelando o código como dados para rastrear fluxos entre sources e sinks.'
     },
-    'appsec-ai-rmf-functions': {
-      question: 'Quais são as quatro funções centrais do NIST AI Risk Management Framework (AI RMF 1.0 — NIST AI 100-1)?',
+    'appsec-fgv-3': {
+      question: 'Uma instituição financeira implantou um assistente baseado em IA Generativa conectado via RAG a uma base de e-mails recebidos de clientes externos e integrado a uma API interna de abertura de chamados. Um cliente envia um e-mail contendo instruções ocultas em texto branco que induzem o modelo a consultar dados de outros clientes e enviá-los na resposta. Esse ataque caracteriza:',
       options: [
-        'Govern, Map, Measure e Manage',
-        'Train, Deploy, Retrain e Retire',
-        'Prevent, Detect, Contain e Recover',
-        'Prompt, Fine-tune, Quantize e Serve'
+        'Buffer Overflow em pilha',
+        'Indirect Prompt Injection combinada com falha de controle de acesso / Excessive Agency',
+        'ARP Spoofing na camada de enlace',
+        'Colisão de hash SHA-3',
+        'Ataque de canal lateral por consumo elétrico'
       ],
-      explanation: 'O AI RMF estrutura a gestão de riscos de IA em Govern, Map, Measure e Manage.'
+      explanation: 'Instruções maliciosas embutidas em documentos recuperados pelo RAG configuram Indirect Prompt Injection (OWASP LLM01).'
     },
-    'appsec-llm-prompt-injection': {
-      question: 'Qual técnica mitiga o risco de "Excessive Agency" quando um LLM tem acesso a ferramentas (tools/APIs) internas?',
-      options: [
-        'Conceder permissão de administrador ao agente para evitar erros de autorização',
-        'Aplicar princípio do menor privilégio nas tools, validação determinística de entradas/saídas e confirmação humana para ações críticas',
-        'Desabilitar logs de auditoria para melhorar a latência do modelo',
-        'Permitir que o usuário escreva SQL diretamente no prompt'
-      ],
-      explanation: 'Restringir escopo das tools e exigir aprovação humana evita danos por prompt injection.'
+    'appsec-fgv-4': {
+      question: 'Um comitê técnico adota o NIST AI 100-1 (AI RMF) para governar modelos de IA utilizados na análise de crédito e prevenção à fraude. A atividade de executar red teaming no modelo para quantificar robustez contra prompts adversariais, viés e risco de vazamento de dados de treino enquadra-se primariamente na função:',
+      options: ['MEASURE', 'GOVERN', 'ARCHIVE', 'DELETE', 'ROUTING'],
+      explanation: 'No AI RMF, MEASURE avalia e testa métricas quantitativas/qualitativas (incluindo red teaming).'
     },
-    'appsec-sdl-clasp': {
-      question: 'Qual é a principal característica do OWASP CLASP em relação a modelos tradicionais pesados de ciclo de vida?',
+    'appsec-fgv-5': {
+      question: 'Para evitar que desenvolvedores enviem acidentalmente chaves de API ou tokens privados para repositórios no GitHub Enterprise, qual mecanismo atua preventivamente no momento do `git push`, bloqueando o envio antes que o segredo seja persistido no histórico?',
       options: [
-        'É um conjunto leve de atividades de segurança centradas em papéis (roles) integráveis a diferentes processos de desenvolvimento',
-        'É um protocolo criptográfico pós-quântico para troca de chaves',
-        'Exige que apenas a equipe de infraestrutura realize testes de segurança após o deploy',
-        'Aplica-se exclusivamente a bancos de dados NoSQL'
+        'Secret Scanning com Push Protection',
+        'DAST após o deploy em produção',
+        'SNMP Trap',
+        'DHCP Snooping',
+        'AES-ECB'
       ],
-      explanation: 'CLASP fornece atividades práticas mapeadas por papéis fáceis de adotar incrementalmente.'
+      explanation: 'O Push Protection do Secret Scanning intercepta segredos no momento do push antes de entrarem no repositório.'
+    },
+    'appsec-ceb-1': {
+      question: '[CEBRASPE] Ferramentas SAST (Static Application Security Testing), como SonarQube e CodeQL, analisam o código-fonte de forma estática sem exigir a execução da aplicação em runtime.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. SAST é análise estática (caixa branca), diferente de DAST.'
+    },
+    'appsec-ceb-2': {
+      question: '[CEBRASPE] O modelo OWASP CLASP caracteriza-se por organizar atividades práticas e leves de segurança de software distribuídas por papéis (roles) da equipe de desenvolvimento.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. CLASP é centrado em papéis para facilitar adoção incremental.'
+    },
+    'appsec-ceb-3': {
+      question: '[CEBRASPE] No Microsoft SDL (Security Development Lifecycle), a modelagem de ameaças (Threat Modeling) é executada exclusivamente após a publicação do sistema em produção.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. A modelagem de ameaças ocorre na fase de Design (antes da codificação).'
+    },
+    'appsec-ceb-4': {
+      question: '[CEBRASPE] O NIST SP 800-218 (SSDF v1.1) estrutura suas práticas em quatro grupos: Prepare the Organization (PO), Protect the Software (PS), Produce Well-Secured Software (PW) e Respond to Vulnerabilities (RV).',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Esses são os 4 grupos de práticas do SSDF.'
+    },
+    'appsec-ceb-5': {
+      question: '[CEBRASPE] O NIST SP 800-218A estende o SSDF com práticas específicas para o desenvolvimento e uso seguro de modelos fundacionais e sistemas de IA Generativa.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. O 800-218A adapta o SSDF aos riscos de dados de treino, alinhamento e GenAI.'
+    },
+    'appsec-ceb-6': {
+      question: '[CEBRASPE] As quatro funções centrais do NIST AI Risk Management Framework (NIST AI 100-1) são Govern, Map, Measure e Manage.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Essas 4 funções formam o núcleo contínuo do AI RMF 1.0.'
+    },
+    'appsec-ceb-7': {
+      question: '[CEBRASPE] A utilização de RAG (Retrieval-Augmented Generation) elimina por completo a necessidade de controle de acesso sobre documentos indexados, pois o LLM filtra automaticamente informações confidenciais.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. O índice vetorial do RAG deve respeitar as ACLs do usuário solicitante.'
+    },
+    'appsec-ceb-8': {
+      question: '[CEBRASPE] O risco de Excessive Agency em agentes de IA é mitigado aplicando o princípio do menor privilégio às ferramentas (tools) integradas e exigindo confirmação humana para ações críticas.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Restringir escopo de tools e usar human-in-the-loop evita ações destrutivas.'
+    },
+    'appsec-ceb-9': {
+      question: '[CEBRASPE] Quality Gates do SonarQube permitem bloquear automaticamente a integração de código quando novas vulnerabilidades críticas ou falhas de cobertura são introduzidas.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Quality Gates automatizam critérios objetivos no pipeline CI.'
+    },
+    'appsec-ceb-10': {
+      question: '[CEBRASPE] Enviar minutas contratuais sigilosas ou dados pessoais de clientes para chatbots públicos gratuitos sem contrato de zero retenção é prática segura desde que o acesso ocorra via HTTPS.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. HTTPS protege apenas o trânsito; o provedor público pode reter e treinar com os prompts.'
     }
   },
   interviewQuestions: [

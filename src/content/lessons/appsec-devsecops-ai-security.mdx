@@ -1,64 +1,98 @@
 ---
 slug: "appsec-devsecops-ai-security"
 title: "AppSec (SDL/CLASP/OWASP), SSDF & Segurança de IA Generativa"
-subtitle: "NIST SP 800-218 (SSDF v1.1), 800-218A (GenAI), SAST (SonarQube, CodeQL, GitHub Enterprise), OWASP Top 10 & LLM Top 10, NIST AI RMF."
+subtitle: "NIST SP 800-218 (SSDF v1.1), 800-218A (GenAI), SAST (SonarQube, GitHub Enterprise, CodeQL), OWASP Top 10 & LLM Top 10, NIST AI 100-1 (AI RMF)."
 moduleId: "cyber-defense-ops"
 theory:
-  - title: "1. Modelos de Desenvolvimento Seguro: SDL, CLASP & OWASP Top 10"
-    summary: "Incorporar segurança desde os requisitos e arquitetura até a operação (Shift-Left)."
+  - title: "1. Definição Precisa & Problema que Resolve"
+    summary: "AppSec (Segurança de Aplicações), DevSecOps e Segurança de IA resolvem a falha estrutural de testar segurança apenas após o sistema ir para produção, incorporando verificações automatizadas no ciclo de desenvolvimento (Shift-Left) e governando ameaças inéditas de Grandes Modelos de Linguagem (LLMs) e IA Generativa."
     keyPoints:
-      - "Microsoft SDL (Security Development Lifecycle): práticas obrigatórias por fase (treinamento, requisitos, design/threat modeling, implementação, verificação, release e resposta)."
-      - "OWASP CLASP (Comprehensive, Lightweight Application Security Process): conjunto leve de atividades organizadas por papéis (arquiteto, dev, QA, gerente)."
-      - "OWASP Top 10: referencia os riscos mais críticos em aplicações web/APIs (ex.: Broken Access Control, Cryptographic Failures, Injection, Insecure Design, SSRF)."
-  - title: "2. SAST, SonarQube, GitHub Enterprise & CodeQL"
-    summary: "Análise estática de código-fonte (Static Application Security Testing) integrada ao fluxo de Pull Requests."
+      - "Custo da correção tardia: corrigir uma falha de design ou acesso em produção custa ordens de grandeza mais caro (e envolve risco de incidente) do que detectá-la na modelagem de ameaças ou no Pull Request."
+      - "Desenvolvimento Seguro & DevSecOps: integra requisitos de segurança, análise de código (SAST), composição de dependências (SCA), segredos e testes dinâmicos (DAST) como gates contínuos do pipeline CI/CD."
+      - "Segurança de IA / GenAI: protege modelos, pipelines de treino/fine-tuning, bases vetoriais (RAG) e dados institucionais contra manipulação de prompts, envenenamento e vazamento de informações."
+  - title: "2. Funcionamento Interno Passo a Passo: SDL, CLASP, SAST/CodeQL, SSDF & AI RMF"
+    summary: "Como ferramentas estáticas analisam grafos de fluxo de dados (AST/taint analysis) e como os frameworks do NIST estruturam o desenvolvimento seguro e a governança de IA."
     keyPoints:
-      - "SAST analisa o código-fonte ou bytecode sem executá-lo (caixa branca), identificando fluxos inseguros (taint analysis) antes do deploy."
-      - "SonarQube: aplica Quality Gates combinando bugs, code smells, cobertura de testes e vulnerabilidades/security hotspots."
-      - "GitHub Enterprise (Advanced Security): integra Dependabot (SCA de dependências), Secret Scanning (detecção de credenciais vazadas) e CodeQL."
-      - "CodeQL: trata o código como banco de dados relacional consultável via queries semânticas sobre AST e fluxo de dados."
+      - "Microsoft SDL (Security Development Lifecycle): processo prescritivo em 7 etapas (Treinamento, Requisitos, Design com Threat Modeling STRIDE e redução de superfície, Implementação com funções seguras, Verificação com SAST/DAST/fuzzing, Release com plano de resposta e Response)."
+      - "OWASP CLASP (Comprehensive, Lightweight Application Security Process): conjunto modular e leve de 24 atividades de segurança organizadas por papéis (Arquiteto, Desenvolvedor, QA, Gerente de Projeto), facilitando adoção incremental."
+      - "OWASP Top 10 (2021): A01 Broken Access Control (#1 — falha de autorização vertical/horizontal como IDOR/BOLA), A02 Cryptographic Failures, A03 Injection (SQLi, XSS, Command Injection), A04 Insecure Design, A05 Security Misconfiguration, A06 Vulnerable and Outdated Components, A07 Identification and Authentication Failures, A08 Software and Data Integrity Failures, A09 Security Logging and Monitoring Failures, A10 SSRF (Server-Side Request Forgery)."
+      - "SAST (Static Application Security Testing): analisa código-fonte ou bytecode sem executá-lo (caixa branca). Constrói a Árvore Sintática Abstrata (AST) e o Grafo de Fluxo de Controle/Dados (CFG/DFG) executando Taint Analysis: rastreia se uma entrada não confiável (Source, ex.: request HTTP) alcança uma função perigosa (Sink, ex.: query SQL ou exec) sem passar por sanitizador/validador (Sanitizer)."
+      - "Ferramentas no Edital BACEN: SonarQube (Quality Gates com métricas de Bugs, Vulnerabilities, Security Hotspots e cobertura), GitHub Enterprise / GitHub Advanced Security (Secret Scanning + Push Protection contra tokens vazados + Dependabot para SCA) e CodeQL (motor semântico que transforma o código em banco de dados relacional consultável via queries QL para rastrear dataflow complexo)."
+      - "NIST SP 800-218 (SSDF v1.1) & NIST SP 800-218A (GenAI): organiza práticas em 4 grupos — PO (Prepare the Organization), PS (Protect the Software — proteger repositórios, builds e artefatos), PW (Produce Well-Secured Software — design, SAST, SBOM, defaults seguros) e RV (Respond to Vulnerabilities). O 800-218A acrescenta práticas para modelos fundacionais e GenAI (curadoria/proveniência de dados de treino, avaliação de alinhamento e red teaming do modelo)."
+      - "NIST AI 100-1 (AI RMF 1.0): estrutura a gestão de riscos de IA em 4 funções contínuas: GOVERN (políticas, papéis, cultura), MAP (contexto de uso, classificação de riscos e impactos), MEASURE (testes quantitativos/qualitativos de robustez, privacidade, viés e segurança) e MANAGE (tratamento de riscos, guardrails e monitoramento pós-implantação)."
     cebraspeTraps:
-      - "PEGADINHA: 'Ferramentas SAST como CodeQL e SonarQube exigem que a aplicação esteja compilada e em execução em ambiente de staging para detectar falhas' -> ERRADO! Essa é a definição de DAST (Dynamic AST); o SAST é estático e não executa a aplicação."
-  - title: "3. NIST SP 800-218 (SSDF v1.1) & 800-218A (GenAI)"
-    summary: "Framework federal dos EUA para produção segura de software, estendido para sistemas com IA Generativa."
+      - "INVERTIDA DE BANCA: 'Ferramentas SAST, como CodeQL e SonarQube, executam a aplicação em ambiente de staging e disparam payloads HTTP maliciosos para identificar falhas em tempo de execução.' -> ERRADO! Isso descreve DAST (Dynamic AST, caixa preta); SAST faz análise estática (caixa branca) sobre código-fonte/bytecode sem executar o sistema."
+      - "INVERTIDA DE BANCA: 'O uso de RAG (Retrieval-Augmented Generation) conectado apenas a documentos internos elimina completamente o risco de Prompt Injection.' -> ERRADO! Documentos indexados (e-mails, chamados, PDFs recebidos de terceiros) podem conter instruções ocultas que executam Indirect Prompt Injection quando recuperados no contexto do LLM."
+      - "INVERTIDA DE BANCA: 'No OWASP Top 10 (2021), ataques de Injection permanecem na primeira posição (A01), acima de Broken Access Control.' -> ERRADO! Desde a edição 2021, Broken Access Control assumiu o 1º lugar (A01), enquanto Injection passou para A03."
+  - title: "3. Ameaças Específicas a IA Generativa (OWASP LLM Top 10) & Proteção de Dados Institucionais"
+    summary: "Vetores exclusivos de sistemas baseados em LLMs e controles arquiteturais para impedir vazamento de informações sigilosas."
     keyPoints:
-      - "4 grupos de práticas do SSDF: PO (Prepare the Organization), PS (Protect the Software), PW (Produce Well-Secured Software) e RV (Respond to Vulnerabilities)."
-      - "NIST SP 800-218A adapta o SSDF para modelos fundacionais e IA Generativa: governança de datasets de treino, avaliação de alinhamento/red teaming de modelos e rastreabilidade."
-  - title: "4. Segurança de IA & IA Generativa: NIST AI 100-1 (AI RMF) & OWASP LLM Top 10"
-    summary: "Riscos específicos de sistemas baseados em Machine Learning e Grandes Modelos de Linguagem (LLMs)."
-    keyPoints:
-      - "NIST AI 100-1 (AI RMF 1.0): 4 funções contínuas — GOVERN (cultura/políticas), MAP (contexto e riscos), MEASURE (testes/métricas de confiabilidade) e MANAGE (mitigação e monitoramento)."
-      - "Ameaças específicas a LLMs: Prompt Injection (direta e indireta via documentos RAG), Sensitive Information Disclosure (vazamento de dados institucionais/treino), Data/Model Poisoning, Excessive Agency (tools sem aprovação) e Supply Chain de modelos."
-      - "Proteção institucional: proibição de envio de dados sigilosos a LLMs públicos não contratados, uso de tenants isolados, DLP, sanitização de saídas e princípio do menor privilégio em plugins/agentes."
-    cebraspeTraps:
-      - "PEGADINHA: 'A técnica de RAG (Retrieval-Augmented Generation) elimina o risco de Prompt Injection porque o modelo consulta apenas documentos internos' -> ERRADO! Documentos indexados (e-mails, PDFs externos, tickets) podem conter instruções ocultas executando Indirect Prompt Injection."
+      - "Prompt Injection (LLM01): Direta (usuário tenta sobrepor system prompt) e Indireta (conteúdo externo em web/RAG/e-mail manipula o modelo). Contramedida: delimitação clara de contexto, validação determinística fora do LLM e nunca confiar na saída do modelo como comando privilegiado."
+      - "Sensitive Information Disclosure (LLM02): vazamento de dados de treino, PII ou segredos institucionais nas respostas; ou envio indevido de dados corporativos para APIs públicas (Shadow AI). Contramedida: tenants corporativos isolados com cláusula zero-data-retention, DLP na entrada/saída, e propagação de ACLs do usuário nas buscas RAG."
+      - "Data & Model Poisoning (LLM03): corrupção de dados de treino/fine-tuning ou embeddings para induzir backdoors ou vieses. Contramedida: proveniência de datasets (SSDF 800-218A) e assinatura de artefatos/modelos."
+      - "Excessive Agency (LLM08): conceder permissões amplas a plugins/tools/MCPs chamados pelo agente. Contramedida: menor privilégio por tool, allowlist de parâmetros e confirmação humana (human-in-the-loop) para ações destrutivas ou financeiras."
+comparativeTables:
+  - title: "Tabela Comparativa 1 — Técnicas de Teste em AppSec (DevSecOps)"
+    headers: ["Técnica", "Abordagem", "Momento no CI/CD", "Exemplo / Ferramenta", "O que Detecta Melhor"]
+    rows:
+      - ["SAST", "Caixa Branca (Estática)", "IDE / Pull Request", "CodeQL, SonarQube", "SQLi, XSS, path traversal, taint flow no código próprio"]
+      - ["SCA", "Composição (Manifestos/SBOM)", "PR / Build", "Dependabot, Trivy, Syft", "CVEs em bibliotecas de terceiros e licenças"]
+      - ["Secret Scanning", "Regex + Entropia + Validação", "Pre-commit / Push", "GitHub Secret Scanning", "Chaves AWS, tokens JWT, senhas hardcoded"]
+      - ["DAST", "Caixa Preta (Dinâmica)", "Staging / Homologação", "OWASP ZAP, Burp", "Erros de config HTTP, headers, auth em runtime"]
+  - title: "Tabela Comparativa 2 — SSDF (800-218) vs AI RMF (AI 100-1)"
+    headers: ["Framework", "Escopo", "Estrutura Central", "Foco no Edital BACEN/ANPD"]
+    rows:
+      - ["NIST SP 800-218 (SSDF v1.1)", "Desenvolvimento seguro de software", "4 grupos: PO, PS, PW, RV", "Integração de controles ao SDLC e Supply Chain"]
+      - ["NIST SP 800-218A", "Software com GenAI / Modelos Fundacionais", "Extensão do SSDF para treino/modelos", "Proveniência de datasets, red teaming e alinhamento"]
+      - ["NIST AI 100-1 (AI RMF)", "Governança e Risco de Sistemas de IA", "4 funções: GOVERN, MAP, MEASURE, MANAGE", "Governança, proteção de dados e controles de IA"]
+normativeRefs:
+  - norm: "NIST SP 800-218 (SSDF v1.1) & SP 800-218A"
+    item: "Groups PO, PS, PW, RV & GenAI Community Profile"
+    summary: "Define práticas fundamentais de desenvolvimento seguro e sua extensão para modelos de IA Generativa."
+    url: "https://csrc.nist.gov/pubs/sp/800/218/final"
+  - norm: "NIST AI 100-1 (AI RMF 1.0)"
+    item: "Functions: GOVERN, MAP, MEASURE, MANAGE"
+    summary: "Framework para gerenciar riscos técnicos, éticos e de segurança ao longo do ciclo de vida de sistemas de IA."
+    url: "https://www.nist.gov/itl/ai-risk-management-framework"
+  - norm: "OWASP Top 10 & OWASP Top 10 for LLM Applications"
+    item: "A01–A10 (2021) & LLM01–LLM10"
+    summary: "Referências abertas dos riscos mais críticos em aplicações web/APIs e aplicações baseadas em LLMs."
+    url: "https://owasp.org/www-project-top-ten/"
+appliedScenario:
+  title: "7. Cenário Aplicado: Assistente de IA Corporativo com RAG & Pipeline CodeQL em Banco"
+  context: "Um banco desenvolve um portal interno com assistente LLM (RAG sobre normativos internos e atendimentos) integrado ao GitHub Enterprise, enquanto proíbe vazamento de dados sigilosos para modelos externos."
+  architectureFlow:
+    - "Pipeline DevSecOps (SSDF + GitHub Enterprise): Todo Pull Request executa Secret Scanning com Push Protection, Dependabot (SCA), SonarQube Quality Gate e análise semântica CodeQL bloqueando falhas A01/A03."
+    - "Proteção de Dados em IA (AI RMF + 800-218A): O LLM roda em tenant privado com zero-data-retention; um proxy DLP bloqueia envio de CPFs/chaves a endpoints públicos (Shadow AI)."
+    - "RAG Seguro & Menor Privilégio: A busca vetorial filtra documentos pelas ACLs do usuário logado (evitando acesso cruzado), sanitiza trechos contra Indirect Prompt Injection e restringe tools do agente a operações read-only."
+  examTakeaway: "Em provas FGV e Cebraspe, segurança em IA combina duas frentes: (1) proteger o código que integra a IA (SAST/CodeQL/SSDF) e (2) proteger o modelo/dados contra Prompt Injection, Poisoning, Excessive Agency e vazamento (AI RMF + DLP + ACL no RAG)."
 tradeoffs:
   - approach: "SAST Bloqueante no PR vs Informativo"
-    strengths: "Gate bloqueante impede que falhas críticas (SQLi, segredos) cheguem à branch principal; informativo evita travar entregas por falsos positivos."
-    weaknesses: "Regras mal calibradas em modo bloqueante geram frustração e bypass pelos desenvolvedores."
-    bestFor: "Bloquear apenas severidade Crítica/Alta de alta confiança (ex.: Secret Scanning e queries CodeQL validadas) e manter o restante como alerta."
-  - approach: "LLM Corporativo Isolado (Private Tenant/On-Prem) vs API Pública"
-    strengths: "Tenant privado com contrato zero-data-retention garante que prompts institucionais não sejam usados para treinar modelos terceiros."
-    weaknesses: "Custo e complexidade operacional maiores que SaaS público."
-    bestFor: "Obrigatório para dados sensíveis, código-fonte proprietário e informações reguladas (LGPD/sigilo bancário)."
+    strengths: "Gate bloqueante impede que falhas críticas cheguem à main; informativo evita travar entregas por falsos positivos."
+    weaknesses: "Regras mal calibradas em modo bloqueante geram bypass."
+    bestFor: "Bloquear severidade Crítica/Alta de alta confiança e alertar o restante."
+  - approach: "LLM Corporativo Isolado vs API Pública"
+    strengths: "Tenant privado com zero-data-retention protege dados institucionais."
+    weaknesses: "Custo e operação maiores que SaaS público."
+    bestFor: "Obrigatório para dados sensíveis e código proprietário."
 failureModes:
-  - name: "Exposição de Dados Institucionais via Shadow AI"
-    symptom: "Servidores colam minutas confidenciais ou código com chaves em chatbots públicos gratuitos."
-    mitigation: "Disponibilizar solução corporativa aprovada, aplicar DLP no proxy/navegador e treinar equipes."
-  - name: "Excessive Agency em Agentes de IA"
-    symptom: "Agente conectado a banco de dados executa DELETE ou envia e-mails externos após ser manipulado por prompt injection."
-    mitigation: "Aplicar permissões read-only por padrão, validação determinística de parâmetros e confirmação humana (human-in-the-loop) para ações destrutivas."
+  - name: "Exposição via Shadow AI"
+    symptom: "Servidores colam dados sigilosos em chatbots públicos."
+    mitigation: "Disponibilizar LLM corporativo, aplicar DLP e treinar equipes."
+  - name: "Excessive Agency em Agentes"
+    symptom: "Agente manipulado por prompt injection executa ação destrutiva."
+    mitigation: "Menor privilégio em tools e confirmação humana para ações críticas."
 codeExample:
-  title: "Workflow GitHub Actions com CodeQL SAST & Política de Guardrail IA"
+  title: "GitHub Actions com CodeQL SAST & Validador de Guardrail RAG (Python/YAML)"
   language: "yaml"
-  summary: "Pipeline DevSecOps integrando análise semântica CodeQL (SSDF PW.7) e validação de segredos antes do merge."
+  summary: "Pipeline CodeQL no GitHub Enterprise (SSDF PW.7) com bloqueio de merge em vulnerabilidades críticas."
   code: |
-    name: "DevSecOps CodeQL & Secret Gate"
+    name: "GitHub Enterprise — CodeQL & Secret Gate"
     on:
       pull_request:
-        branches: ["main"]
+        branches: ["main", "release/*"]
     jobs:
-      analyze:
+      codeql-sast:
         runs-on: ubuntu-latest
         permissions:
           security-events: write
@@ -67,58 +101,166 @@ codeExample:
           - uses: actions/checkout@v4
           - uses: github/codeql-action/init@v3
             with:
-              languages: java, javascript
+              languages: java, python, javascript
               queries: security-extended
           - uses: github/codeql-action/autobuild@v3
           - uses: github/codeql-action/analyze@v3
             with:
-              category: "/language:java-js"
+              category: "/language:multi"
 quiz:
-  - id: "appsec-sast-codeql"
-    question: "Sobre ferramentas SAST como SonarQube e CodeQL em pipelines DevSecOps, é correto afirmar que:"
+  - id: "appsec-fgv-1"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Em um banco, um desenvolvedor criou um endpoint REST `/api/v1/extratos/{idConta}` que valida apenas se o token JWT é autêntico, sem verificar se a conta solicitada pertence ao usuário autenticado. Um atacante altera o parâmetro `idConta` e acessa extratos de terceiros. No OWASP Top 10 (2021), essa falha clássica enquadra-se em:"
     options:
-      - "Operam exclusivamente em tempo de execução simulando ataques HTTP (caixa preta)"
-      - "Analisam código-fonte de forma estática sem executar a aplicação, identificando fluxos de dados vulneráveis ainda no Pull Request"
-      - "Substituem completamente testes de penetração e controle de acesso em nuvem"
-      - "Funcionam apenas para linguagens não compiladas como HTML"
+      - "A10 — Server-Side Request Forgery (SSRF)"
+      - "A01 — Broken Access Control (IDOR/BOLA)"
+      - "A06 — Vulnerable and Outdated Components"
+      - "A02 — Cryptographic Failures"
+      - "A09 — Security Logging and Monitoring Failures"
     correctIndex: 1
-    explanation: "SAST realiza análise estática (caixa branca) sobre o código-fonte; CodeQL modela o código como dados para rastrear fluxos inseguros (taint analysis)."
-  - id: "appsec-ssdf-groups"
-    question: "No NIST SP 800-218 (SSDF v1.1), as práticas de desenvolvimento seguro de software são organizadas em quatro grupos principais:"
+    explanation: "Permitir que um usuário autenticado acesse recursos de outro alterando o identificador (IDOR/BOLA) é o exemplo clássico de Broken Access Control (A01)."
+  - id: "appsec-fgv-2"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Ao configurar o GitHub Enterprise para elevar a maturidade de AppSec conforme o NIST SP 800-218 (SSDF), a equipe habilita uma ferramenta que transforma o código-fonte em um banco de dados relacional consultável para rastrear fluxos de dados não sanitizados (taint analysis) desde a requisição HTTP até a query SQL. Essa ferramenta e técnica correspondem, respectivamente, a:"
     options:
-      - "Plan, Do, Check, Act"
-      - "Prepare the Organization (PO), Protect the Software (PS), Produce Well-Secured Software (PW) e Respond to Vulnerabilities (RV)"
-      - "Identify, Protect, Detect, Respond"
-      - "Confidentiality, Integrity, Availability, Non-repudiation"
+      - "OWASP ZAP e DAST (análise dinâmica)"
+      - "CodeQL e SAST (análise estática)"
+      - "WAF e virtual patching"
+      - "NDR e inspeção de pacotes"
+      - "HSM e geração de chaves"
     correctIndex: 1
-    explanation: "Os 4 grupos do SSDF são PO, PS, PW e RV; o NIST SP 800-218A adiciona práticas voltadas a modelos de IA Generativa."
-  - id: "appsec-ai-rmf-functions"
-    question: "Quais são as quatro funções centrais do NIST AI Risk Management Framework (AI RMF 1.0 — NIST AI 100-1)?"
+    explanation: "O CodeQL realiza análise estática semântica (SAST) modelando o código como dados para rastrear fluxos entre sources e sinks."
+  - id: "appsec-fgv-3"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Uma instituição financeira implantou um assistente baseado em IA Generativa conectado via RAG a uma base de e-mails recebidos de clientes externos e integrado a uma API interna de abertura de chamados. Um cliente envia um e-mail contendo instruções ocultas em texto branco que induzem o modelo a consultar dados de outros clientes e enviá-los na resposta. Esse ataque caracteriza:"
     options:
-      - "Govern, Map, Measure e Manage"
-      - "Train, Deploy, Retrain e Retire"
-      - "Prevent, Detect, Contain e Recover"
-      - "Prompt, Fine-tune, Quantize e Serve"
+      - "Buffer Overflow em pilha"
+      - "Indirect Prompt Injection combinada com falha de controle de acesso / Excessive Agency"
+      - "ARP Spoofing na camada de enlace"
+      - "Colisão de hash SHA-3"
+      - "Ataque de canal lateral por consumo elétrico"
+    correctIndex: 1
+    explanation: "Instruções maliciosas embutidas em documentos recuperados pelo RAG configuram Indirect Prompt Injection (OWASP LLM01)."
+  - id: "appsec-fgv-4"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Um comitê técnico adota o NIST AI 100-1 (AI RMF) para governar modelos de IA utilizados na análise de crédito e prevenção à fraude. A atividade de executar red teaming no modelo para quantificar robustez contra prompts adversariais, viés e risco de vazamento de dados de treino enquadra-se primariamente na função:"
+    options:
+      - "MEASURE"
+      - "GOVERN"
+      - "ARCHIVE"
+      - "DELETE"
+      - "ROUTING"
     correctIndex: 0
-    explanation: "O AI RMF estrutura a governança e gestão de riscos de IA nas funções contínuas Govern, Map, Measure e Manage."
-  - id: "appsec-llm-prompt-injection"
-    question: "Qual técnica mitiga o risco de 'Excessive Agency' quando um LLM tem acesso a ferramentas (tools/APIs) internas?"
+    explanation: "No AI RMF, GOVERN define políticas/papéis, MAP contextualiza riscos, MEASURE avalia/testa métricas quantitativas e qualitativas e MANAGE aplica mitigações."
+  - id: "appsec-fgv-5"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Para evitar que desenvolvedores enviem acidentalmente chaves de API ou tokens privados para repositórios no GitHub Enterprise, qual mecanismo atua preventivamente no momento do `git push`, bloqueando o envio antes que o segredo seja persistido no histórico?"
     options:
-      - "Conceder permissão de administrador ao agente para evitar erros de autorização"
-      - "Aplicar princípio do menor privilégio nas tools, validação determinística de entradas/saídas e confirmação humana para ações críticas"
-      - "Desabilitar logs de auditoria para melhorar a latência do modelo"
-      - "Permitir que o usuário escreva SQL diretamente no prompt"
-    correctIndex: 1
-    explanation: "Restringir escopo de ferramentas e exigir aprovação humana em ações de impacto evita que prompt injections causem danos irreversíveis."
-  - id: "appsec-sdl-clasp"
-    question: "Qual é a principal característica do OWASP CLASP em relação a modelos tradicionais pesados de ciclo de vida?"
-    options:
-      - "É um conjunto leve de atividades de segurança centradas em papéis (roles) integráveis a diferentes processos de desenvolvimento"
-      - "É um protocolo criptográfico pós-quântico para troca de chaves"
-      - "Exige que apenas a equipe de infraestrutura realize testes de segurança após o deploy"
-      - "Aplica-se exclusivamente a bancos de dados NoSQL"
+      - "Secret Scanning com Push Protection"
+      - "DAST após o deploy em produção"
+      - "SNMP Trap"
+      - "DHCP Snooping"
+      - "AES-ECB"
     correctIndex: 0
-    explanation: "CLASP fornece atividades práticas mapeadas por papéis (arquiteto, desenvolvedor, testador, gerente) fáceis de adotar incrementalmente."
+    explanation: "O Push Protection do Secret Scanning intercepta segredos detectados no momento do push antes de entrarem no repositório."
+  - id: "appsec-ceb-1"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] Ferramentas SAST (Static Application Security Testing), como SonarQube e CodeQL, analisam o código-fonte de forma estática sem exigir a execução da aplicação em runtime."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. SAST é análise estática (caixa branca) sobre código-fonte/bytecode, diferente de DAST."
+  - id: "appsec-ceb-2"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O modelo OWASP CLASP caracteriza-se por organizar atividades práticas e leves de segurança de software distribuídas por papéis (roles) da equipe de desenvolvimento."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. CLASP é centrado em papéis (arquiteto, dev, QA, gerente) para facilitar adoção incremental."
+  - id: "appsec-ceb-3"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] No Microsoft SDL (Security Development Lifecycle), a modelagem de ameaças (Threat Modeling) é executada exclusivamente após a publicação do sistema em produção."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. A modelagem de ameaças ocorre na fase de Design (antes da codificação) para corrigir falhas arquiteturais cedo."
+  - id: "appsec-ceb-4"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O NIST SP 800-218 (SSDF v1.1) estrutura suas práticas em quatro grupos: Prepare the Organization (PO), Protect the Software (PS), Produce Well-Secured Software (PW) e Respond to Vulnerabilities (RV)."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Esses são exatamente os 4 grupos de práticas do SSDF."
+  - id: "appsec-ceb-5"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O NIST SP 800-218A estende o SSDF com práticas específicas para o desenvolvimento e uso seguro de modelos fundacionais e sistemas de IA Generativa."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. O 800-218A adapta o SSDF aos riscos de dados de treino, alinhamento e avaliação de GenAI."
+  - id: "appsec-ceb-6"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] As quatro funções centrais do NIST AI Risk Management Framework (NIST AI 100-1) são Govern, Map, Measure e Manage."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Essas 4 funções formam o núcleo contínuo do AI RMF 1.0."
+  - id: "appsec-ceb-7"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] A utilização de RAG (Retrieval-Augmented Generation) elimina por completo a necessidade de controle de acesso sobre documentos indexados, pois o LLM filtra automaticamente informações confidenciais."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. O índice vetorial do RAG deve respeitar as ACLs do usuário solicitante; caso contrário, o LLM pode expor documentos restritos."
+  - id: "appsec-ceb-8"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O risco de Excessive Agency em agentes de IA é mitigado aplicando o princípio do menor privilégio às ferramentas (tools) integradas e exigindo confirmação humana para ações críticas."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Restringir escopo de tools e usar human-in-the-loop impede que manipulações de prompt executem ações destrutivas."
+  - id: "appsec-ceb-9"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] Quality Gates do SonarQube permitem bloquear automaticamente a integração de código quando novas vulnerabilidades críticas ou falhas de cobertura são introduzidas."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Quality Gates automatizam critérios objetivos de aprovação/reprovação no pipeline CI."
+  - id: "appsec-ceb-10"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] Enviar minutas contratuais sigilosas ou dados pessoais de clientes para chatbots públicos gratuitos sem contrato de zero retenção é prática segura desde que o acesso ocorra via HTTPS."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. HTTPS protege apenas o trânsito; o provedor público pode reter e usar os prompts para treinamento, configurando vazamento de dados (Shadow AI)."
+discursivas:
+  - bank: "FGV"
+    exam: "BACEN 2026 — Auditor, Perfil 4 (Segurança Cibernética)"
+    maxLines: 30
+    prompt: "Uma autarquia financeira deseja disponibilizar aos seus analistas um assistente interno baseado em IA Generativa (LLM com RAG conectado a documentos institucionais sigilosos e APIs internas) e, ao mesmo tempo, endurecer seu pipeline de desenvolvimento no GitHub Enterprise. Elabore uma especificação técnica de segurança (até 30 linhas) contemplando: (1) integração de controles DevSecOps e SAST no SDLC (citando SSDF/NIST SP 800-218, CodeQL e SonarQube); (2) ameaças específicas a sistemas de IA/LLMs e controles técnicos para proteção dos dados institucionais; e (3) governança contínua segundo o NIST AI 100-1 (AI RMF) e NIST SP 800-218A."
+    rubric:
+      - criterion: "1. DevSecOps, SAST & SSDF (800-218)"
+        points: "7,0 pts"
+        expected: "Integrar SDL/Threat Modeling no design; Secret Scanning com Push Protection, Dependabot (SCA), SonarQube Quality Gate e CodeQL (taint analysis) bloqueando falhas OWASP Top 10 (A01/A03) no PR; mapear aos grupos PO/PS/PW/RV do SSDF."
+      - criterion: "2. Ameaças a IA/LLMs & Proteção de Dados Institucionais"
+        points: "7,0 pts"
+        expected: "Abordar Prompt Injection (direta e indireta via RAG), Data Poisoning, vazamento de dados (Shadow AI) e Excessive Agency; propor tenant privado zero-data-retention, DLP na entrada/saída, ACLs no índice vetorial do RAG e menor privilégio/human-in-the-loop em tools."
+      - criterion: "3. Governança Contínua (AI RMF & 800-218A)"
+        points: "6,0 pts"
+        expected: "Estruturar pelas 4 funções do AI RMF (Govern, Map, Measure com red teaming IA, Manage) e proveniência/avaliação de modelos do NIST SP 800-218A."
+    modelAnswer: |
+      Para assegurar tanto o código das aplicações quanto o ecossistema de IA Generativa, a arquitetura deve combinar práticas DevSecOps (NIST SP 800-218 — SSDF) com governança específica de IA (NIST AI 100-1 e SP 800-218A).
+
+      No ciclo de desenvolvimento (SDLC), adota-se modelagem de ameaças (SDL/STRIDE) na fase de design e controles automatizados no GitHub Enterprise antes do merge: Secret Scanning com Push Protection para bloquear credenciais no push, Dependabot (SCA) com geração de SBOM, Quality Gates no SonarQube e análise estática semântica via CodeQL (rastreando fluxos não sanitizados contra Injection e Broken Access Control do OWASP Top 10). Essas ações materializam os grupos PS (proteção de repositórios/builds) e PW (produção segura) do SSDF, complementados por DAST em homologação e resposta rápida (RV).
+
+      Quanto à IA Generativa, o sistema está exposto a Prompt Injection (direta e indireta em documentos indexados no RAG), Data Poisoning, vazamento de informações sigilosas (Shadow AI / LLM02) e Excessive Agency em chamadas a APIs. Para proteger dados institucionais, o LLM deve operar em tenant corporativo isolado com política contratual de zero-data-retention e bloqueio via DLP de chatbots públicos. No RAG, as consultas vetoriais devem propagar as ACLs do usuário autenticado e sanitizar conteúdos externos antes do contexto. As tools conectadas ao agente devem seguir o menor privilégio (read-only por padrão) com validação determinística de parâmetros e confirmação humana para ações críticas.
+
+      Por fim, a governança contínua seguirá o NIST AI RMF: GOVERN (política institucional de uso de IA), MAP (inventário e classificação de risco dos casos de uso), MEASURE (red teaming adversarial e métricas de vazamento/robustez alinhadas ao NIST SP 800-218A) e MANAGE (monitoramento em produção, auditoria de prompts/respostas e plano de resposta a incidentes de IA).
 interviewQuestions:
   - prompt: "Um órgão público deseja adotar um assistente baseado em LLM conectado a documentos internos (RAG). Quais controles você exigiria com base no NIST AI RMF e SSDF?"
     strongAnswerHint: "Governança e classificação de dados (Govern/Map), tenant privado sem retenção para treino, ACLs propagadas no índice vetorial (evitar vazamento cross-user), sanitização contra indirect prompt injection, DLP na saída, menor privilégio em tools e monitoramento/red teaming contínuo (Measure/Manage)."

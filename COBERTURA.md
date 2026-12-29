@@ -16,14 +16,14 @@
 
 | Item do Edital BACEN P4 | Peso | Aula Existente no Archbook | Status | Banca(s) | Prioridade |
 | :--- | :---: | :--- | :---: | :---: | :---: |
-| **1. Gestão de ameaças, vulnerabilidades e riscos cibernéticos** (1.1–1.8: GAV, classificação/priorização, avaliação/tratamento, impacto, risco residual, planos, KRIs, redução superfície de ataque) | 8 pts | `risk-vulnerability-patch` | raso | FGV + Cebraspe | **1** |
-| **2.1–2.6 Defesa, Teams & CTI** (Red/Blue/Purple Team, BAS, TTPs, CTI, IoCs, MITRE ATT&CK) | 8 pts | `cti-purple-incident-response`, `network-app-attacks` | raso | FGV + Cebraspe | **1** |
-| **2.7–2.8 SOC & Soluções** (SOC arquitetura/processos, SIEM, SOAR, EDR, XDR, NDR) | 8 pts | `network-defense-soc`, `cti-purple-incident-response` | raso | FGV + Cebraspe | **1** |
-| **2.9–2.11 Resposta a Incidentes** (Identificação, classificação, investigação, contenção, erradicação, recuperação, prevenção de recorrência) | 8 pts | `cti-purple-incident-response` | raso | FGV + Cebraspe | **1** |
-| **3.1–3.5 AppSec & DevSecOps** (Desenvolvimento seguro, DevSecOps, SAST, SonarQube, GitHub Enterprise, CodeQL, SDLC) | 8 pts | `appsec-devsecops-ai-security`, `devsecops-supply-chain` | raso | FGV + Cebraspe | **1** |
-| **3.6–3.9 Segurança de IA e IA Generativa** (Riscos de IA/GenAI, proteção de dados institucionais, ameaças a IA, governança/controles) | 8 pts | `appsec-devsecops-ai-security`, `mlops-lifecycle` | raso | FGV + Cebraspe | **1** |
-| **4.1–4.5 Segurança em Nuvem** (Pública/privada/híbrida/multicloud, IAM/Microsoft Entra ID, config segura, workloads/dados, responsabilidade compartilhada) | 8 pts | `cloud-containers-openshift` | raso | FGV + Cebraspe | **1** |
-| **4.6–4.11 Contêineres, K8s & OpenShift** (Contêineres, K8s, Red Hat OpenShift, imagens/registros, segredos, isolamento/NetworkPolicy, CI/CD, runtime) | 8 pts | `cloud-containers-openshift`, `containers-kubernetes` | raso | FGV + Cebraspe | **1** |
+| **1. Gestão de ameaças, vulnerabilidades e riscos cibernéticos** (1.1–1.8: GAV, classificação/priorização, avaliação/tratamento, impacto, risco residual, planos, KRIs, redução superfície de ataque) | 8 pts | `risk-vulnerability-patch` | **completo** | FGV + Cebraspe | **1** |
+| **2.1–2.6 Defesa, Teams & CTI** (Red/Blue/Purple Team, BAS, TTPs, CTI, IoCs, MITRE ATT&CK) | 8 pts | `cti-purple-incident-response`, `network-app-attacks` | **completo** | FGV + Cebraspe | **1** |
+| **2.7–2.8 SOC & Soluções** (SOC arquitetura/processos, SIEM, SOAR, EDR, XDR, NDR) | 8 pts | `network-defense-soc`, `cti-purple-incident-response` | **completo** (`cti-purple-incident-response`; `network-defense-soc` raso) | FGV + Cebraspe | **1** |
+| **2.9–2.11 Resposta a Incidentes** (Identificação, classificação, investigação, contenção, erradicação, recuperação, prevenção de recorrência) | 8 pts | `cti-purple-incident-response` | **completo** | FGV + Cebraspe | **1** |
+| **3.1–3.5 AppSec & DevSecOps** (Desenvolvimento seguro, DevSecOps, SAST, SonarQube, GitHub Enterprise, CodeQL, SDLC) | 8 pts | `appsec-devsecops-ai-security`, `devsecops-supply-chain` | **completo** | FGV + Cebraspe | **1** |
+| **3.6–3.9 Segurança de IA e IA Generativa** (Riscos de IA/GenAI, proteção de dados institucionais, ameaças a IA, governança/controles) | 8 pts | `appsec-devsecops-ai-security`, `mlops-lifecycle` | **completo** | FGV + Cebraspe | **1** |
+| **4.1–4.5 Segurança em Nuvem** (Pública/privada/híbrida/multicloud, IAM/Microsoft Entra ID, config segura, workloads/dados, responsabilidade compartilhada) | 8 pts | `cloud-containers-openshift` | **completo** | FGV + Cebraspe | **1** |
+| **4.6–4.11 Contêineres, K8s & OpenShift** (Contêineres, K8s, Red Hat OpenShift, imagens/registros, segredos, isolamento/NetworkPolicy, CI/CD, runtime) | 8 pts | `cloud-containers-openshift`, `containers-kubernetes` | **completo** | FGV + Cebraspe | **1** |
 | **5.1–5.3 Redes & Perímetro** (Arquitetura/segmentação, firewalls, proxies web, NAC, monitoramento de tráfego) | 8 pts | `zero-trust-iam-ad-hardening`, `network-defense-soc` | raso | FGV + Cebraspe | **1** |
 | **5.4–5.7 Identidades, AD & Zero Trust** (Autenticação, privilégios, Active Directory hardening DCs/ataques, Zero Trust, acesso contextual) | 8 pts | `zero-trust-iam-ad-hardening`, `oauth2-oidc`, `jwt-security`, `api-security` | raso | FGV + Cebraspe | **1** |
 | **5.8–5.13 SOs, Hardening & Patching** (Windows Server, RHEL, Windows 11, hardening SOs, atualizações, auditoria, endpoints/credenciais) | 8 pts | `zero-trust-iam-ad-hardening`, `risk-vulnerability-patch` | raso | FGV + Cebraspe | **1** |
@@ -44,15 +44,15 @@
 | :--- | :--- | :---: | :---: | :---: |
 | **SI 1–2: Normas e Frameworks** (NBR ISO/IEC 27001:2022 e 27002:2022, CIS Controls, NIST CSF) | `risk-vulnerability-patch`, `governance-ppsi-csf-itil` | raso | Cebraspe + FGV | **1** |
 | **SI 3: IAM, SSO, SAML, OAuth 2.0, OIDC, MFA, FIDO2/WebAuthn, Biometria** | `oauth2-oidc`, `jwt-security`, `zero-trust-iam-ad-hardening` | raso | Cebraspe + FGV | **1** |
-| **SI 4: Desenvolvimento Seguro** (SDL, CLASP, OWASP Top 10) | `appsec-devsecops-ai-security`, `api-security` | raso | Cebraspe + FGV | **1** |
-| **SI 5: Segurança de Contêineres** (Docker, Kubernetes, runtime security) | `cloud-containers-openshift`, `containers-kubernetes` | raso | Cebraspe + FGV | **1** |
+| **SI 4: Desenvolvimento Seguro** (SDL, CLASP, OWASP Top 10) | `appsec-devsecops-ai-security`, `api-security` | **completo** | Cebraspe + FGV | **1** |
+| **SI 5: Segurança de Contêineres** (Docker, Kubernetes, runtime security) | `cloud-containers-openshift`, `containers-kubernetes` | **completo** | Cebraspe + FGV | **1** |
 | **SI 6–7: Inteligência de Ameaças, OSINT, Esteganografia, Coleta de Evidências & Cadeia de Custódia** | `digital-forensics-custody-os`, `cti-purple-incident-response` | raso | Cebraspe (+ FGV CTI) | **1** |
 | **Redes Seg 1.1: Firewall, IDS/IPS, AV, EDR, XDR, SOAR, SIEM, NAT, Proxy, VPN** | `network-defense-soc` | raso | Cebraspe + FGV | **1** |
 | **Redes Seg 1.2: IPsec, DNSSEC, DMARC, DKIM, SPF** | `network-email-security-protocols` | raso | Cebraspe | **3** |
 | **Redes Seg 1.3: Segurança Wi-Fi** (EAP, WEP, WPA, WPA2, WPA3, contexto, 802.1X) | `wireless-security` | raso | Cebraspe | **3** |
 | **Redes Seg 1.4: Sniffers e Traffic Shaping** | `cebraspe-tcp-ip-headers-qos`, `network-defense-soc` | raso | Cebraspe | **3** |
 | **Redes Seg 1.5: Ataques** (DoS/DDoS, botnets, phishing, zero-day, ping da morte, UDP/MAC flood, IP/ARP spoofing, buffer overflow, SQLi, XSS, DNS poisoning) | `network-app-attacks` | raso | Cebraspe + FGV | **1** |
-| **Redes Seg 1.6: MITRE ATT&CK e APTs** | `cti-purple-incident-response` | raso | Cebraspe + FGV | **1** |
+| **Redes Seg 1.6: MITRE ATT&CK e APTs** | `cti-purple-incident-response` | **completo** | Cebraspe + FGV | **1** |
 | **Redes Seg 1.7–1.10: PNCiber, PNSI, E-Ciber, PPSI (SGD/MGI)** | `governance-ppsi-csf-itil` | raso | Cebraspe + FGV | **1** |
 | **Criptografia 1.1–1.3: Cifras Simétricas/Assimétricas & Modos** (RSA, AES, ECC, IDEA, Twofish, Blowfish, 3DES, RC4, modos de operação) | `crypto-classic-pki-signal` | **completo** | Cebraspe + FGV | **1** |
 | **Criptografia 1.4–1.5: Diffie-Hellman, Protocolo Signal & Certificação Digital** | `crypto-classic-pki-signal`, `tls-mtls` | **completo** (`crypto-classic-pki-signal`; `tls-mtls` raso) | Cebraspe + FGV | **1** |
@@ -64,7 +64,7 @@
 | **Dev Web, APIs & Linguagens 1–6: HTML/XML/JSON/REST/GraphQL, C/Java/JS/Python, POO vs Procedural, Controle, Tradutores (compiladores/ligadores/interpretadores), SonarQube** | `api-security`, `appsec-devsecops-ai-security` | **ausente** (linguagens, tradutores, HTML/XML/GraphQL) | Cebraspe | **3** |
 | **SOs, Auditoria & Forense 1–4: Kernel/Memória/E/S, Sistemas de Arquivos (NTFS, FAT32, exFAT, EXT3/4, XFS), Recuperação Local/Nuvem, Windows/Linux/Android/iOS** | `digital-forensics-custody-os`, `zero-trust-iam-ad-hardening` | raso | Cebraspe + FGV | **1** |
 | **Redes & Nuvem 1–7: Topologias, Comutação, Interconexão, OSI/TCP-IP/P2P, Ethernet/802.11/Bluetooth/Celular, Protocolos (IP/TCP/UDP/SCTP/ARP/TLS/OSPF/BGP/DNS/DHCP/ICMP/FTP/SFTP/SSH/HTTP/SMTP/IMAP/POP3), Redes TOR** | `osi-tcpip-architectures`, `core-ip-transport-routing`, `application-transfer-protocols`, `multiple-access-wireless-lans`, `routing-algorithms-multicast` | raso (falta Redes TOR dedicado e padronização 9 pontos) | Cebraspe | **3** |
-| **Redes & Nuvem 8–10: Computação em Nuvem (modelos, infra, serviços)** | `cloud-containers-openshift` | raso | Cebraspe + FGV | **1** |
+| **Redes & Nuvem 8–10: Computação em Nuvem (modelos, infra, serviços)** | `cloud-containers-openshift` | **completo** | Cebraspe + FGV | **1** |
 | **Governança TI & Legislação 1–3: ITIL 4, Marco Civil (logs), Res. CD/ANPD nº 15/2024** | `governance-ppsi-csf-itil`, `lgpd-anpd-marco-civil-eca` | raso | Cebraspe + FGV | **1** |
 
 ### 2.2 Conhecimentos Gerais / Proteção de Dados (ANPD)
