@@ -24,9 +24,9 @@
 | **3.6–3.9 Segurança de IA e IA Generativa** (Riscos de IA/GenAI, proteção de dados institucionais, ameaças a IA, governança/controles) | 8 pts | `appsec-devsecops-ai-security`, `mlops-lifecycle` | **completo** | FGV + Cebraspe | **1** |
 | **4.1–4.5 Segurança em Nuvem** (Pública/privada/híbrida/multicloud, IAM/Microsoft Entra ID, config segura, workloads/dados, responsabilidade compartilhada) | 8 pts | `cloud-containers-openshift` | **completo** | FGV + Cebraspe | **1** |
 | **4.6–4.11 Contêineres, K8s & OpenShift** (Contêineres, K8s, Red Hat OpenShift, imagens/registros, segredos, isolamento/NetworkPolicy, CI/CD, runtime) | 8 pts | `cloud-containers-openshift`, `containers-kubernetes` | **completo** | FGV + Cebraspe | **1** |
-| **5.1–5.3 Redes & Perímetro** (Arquitetura/segmentação, firewalls, proxies web, NAC, monitoramento de tráfego) | 8 pts | `zero-trust-iam-ad-hardening`, `network-defense-soc` | raso | FGV + Cebraspe | **1** |
-| **5.4–5.7 Identidades, AD & Zero Trust** (Autenticação, privilégios, Active Directory hardening DCs/ataques, Zero Trust, acesso contextual) | 8 pts | `zero-trust-iam-ad-hardening`, `oauth2-oidc`, `jwt-security`, `api-security` | raso | FGV + Cebraspe | **1** |
-| **5.8–5.13 SOs, Hardening & Patching** (Windows Server, RHEL, Windows 11, hardening SOs, atualizações, auditoria, endpoints/credenciais) | 8 pts | `zero-trust-iam-ad-hardening`, `risk-vulnerability-patch` | raso | FGV + Cebraspe | **1** |
+| **5.1–5.3 Redes & Perímetro** (Arquitetura/segmentação, firewalls, proxies web, NAC, monitoramento de tráfego) | 8 pts | `zero-trust-iam-ad-hardening`, `network-defense-soc` | **completo** (`zero-trust-iam-ad-hardening`; `network-defense-soc` raso) | FGV + Cebraspe | **1** |
+| **5.4–5.7 Identidades, AD & Zero Trust** (Autenticação, privilégios, Active Directory hardening DCs/ataques, Zero Trust, acesso contextual) | 8 pts | `zero-trust-iam-ad-hardening`, `oauth2-oidc`, `jwt-security`, `api-security` | **completo** (`zero-trust-iam-ad-hardening`; `oauth2-oidc` raso) | FGV + Cebraspe | **1** |
+| **5.8–5.13 SOs, Hardening & Patching** (Windows Server, RHEL, Windows 11, hardening SOs, atualizações, auditoria, endpoints/credenciais) | 8 pts | `zero-trust-iam-ad-hardening`, `risk-vulnerability-patch` | **completo** | FGV + Cebraspe | **1** |
 | **6.1–6.4 Criptografia Pós-Quântica (PQC)** (Fundamentos PQC, impactos quânticos, algoritmos/padrões FIPS 203-205, riscos e migração) | 8 pts | `post-quantum-hsm-pam` | **completo** | FGV | **2** |
 | **6.5–6.7 HSM & Ciclo de Vida de Chaves** (Arquitetura/funcionamento HSM, geração, armazenamento, proteção, ciclo de vida, integração com apps) | 8 pts | `post-quantum-hsm-pam` | **completo** | FGV | **2** |
 | **6.8–6.11 PAM** (Cofres de senhas, credenciais privilegiadas, MFA, menor privilégio, controle/monitoramento de sessões) | 8 pts | `post-quantum-hsm-pam` | **completo** | FGV (+ Cebraspe MFA) | **2** |
@@ -43,7 +43,7 @@
 | Item do Edital ANPD Cargo 4 (TI) | Aula Existente no Archbook | Status | Banca(s) | Prioridade |
 | :--- | :--- | :---: | :---: | :---: |
 | **SI 1–2: Normas e Frameworks** (NBR ISO/IEC 27001:2022 e 27002:2022, CIS Controls, NIST CSF) | `risk-vulnerability-patch`, `governance-ppsi-csf-itil` | raso | Cebraspe + FGV | **1** |
-| **SI 3: IAM, SSO, SAML, OAuth 2.0, OIDC, MFA, FIDO2/WebAuthn, Biometria** | `oauth2-oidc`, `jwt-security`, `zero-trust-iam-ad-hardening` | raso | Cebraspe + FGV | **1** |
+| **SI 3: IAM, SSO, SAML, OAuth 2.0, OIDC, MFA, FIDO2/WebAuthn, Biometria** | `oauth2-oidc`, `jwt-security`, `zero-trust-iam-ad-hardening` | **completo** (`zero-trust-iam-ad-hardening`; `oauth2-oidc` raso) | Cebraspe + FGV | **1** |
 | **SI 4: Desenvolvimento Seguro** (SDL, CLASP, OWASP Top 10) | `appsec-devsecops-ai-security`, `api-security` | **completo** | Cebraspe + FGV | **1** |
 | **SI 5: Segurança de Contêineres** (Docker, Kubernetes, runtime security) | `cloud-containers-openshift`, `containers-kubernetes` | **completo** | Cebraspe + FGV | **1** |
 | **SI 6–7: Inteligência de Ameaças, OSINT, Esteganografia, Coleta de Evidências & Cadeia de Custódia** | `digital-forensics-custody-os`, `cti-purple-incident-response` | raso | Cebraspe (+ FGV CTI) | **1** |

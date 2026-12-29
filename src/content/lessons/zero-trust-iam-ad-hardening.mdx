@@ -1,111 +1,253 @@
 ---
 slug: "zero-trust-iam-ad-hardening"
 title: "Zero Trust (800-207), IAM (800-63), Active Directory & Hardening"
-subtitle: "PDP/PEP no NIST 800-207, NIST 800-63-3/4 (IAL/AAL/FAL), SAML, FIDO2/WebAuthn, Biometria, hardening de AD, Windows 11/Server, RHEL e Firewalls (800-41)."
+subtitle: "PDP/PEP no NIST SP 800-207, NIST SP 800-63-3/4 (IAL/AAL/FAL), SAML, FIDO2/WebAuthn, Biometria, Active Directory, Windows 11/Server, RHEL e Firewalls (800-41 r1)."
 moduleId: "identity-crypto-pqc"
 theory:
-  - title: "1. Arquitetura Zero Trust (NIST SP 800-207)"
-    summary: "Modelo de segurança que abandona a confiança implícita baseada em perímetro de rede ('Nunca confie, sempre verifique')."
+  - title: "1. Definição Precisa & Problema que Resolve"
+    summary: "A arquitetura Zero Trust, a Gestão de Identidades (IAM) e o Hardening de Sistemas Operacionais resolvem o colapso do modelo tradicional de 'castelo e fosso' (perímetro confiável interno), onde um único endpoint comprometido ou credencial vazada permitia movimento lateral irrestrito até o Active Directory."
     keyPoints:
-      - "Decisão contínua por sessão/requisição baseada em identidade, postura do dispositivo, localização e sensibilidade do recurso."
-      - "Componentes lógicos: Policy Engine (PE — decide), Policy Administrator (PA — abre/fecha o caminho de acesso) — juntos formam o PDP — e Policy Enforcement Point (PEP — aplica a decisão no plano de dados)."
-      - "Microsegmentação e controle de acesso contextual reduzem o movimento lateral após comprometimento."
+      - "Princípio Zero Trust (NIST SP 800-207): 'Nunca confie, sempre verifique' — a localização na rede (LAN corporativa ou VPN) não confere confiança implícita; toda sessão é autenticada, autorizada e criptografada por recurso."
+      - "Identidade como novo perímetro: federação moderna (SAML 2.0, OIDC), MFA resistente a phishing (FIDO2/WebAuthn) e biometria protegem a entrada antes de qualquer acesso."
+      - "Hardening de AD e SOs (Windows 11/Server e RHEL): reduz a superfície de ataque local e bloqueia técnicas pós-exploração (extração de hashes LSASS, Kerberoasting, escalação de privilégio)."
+  - title: "2. Funcionamento Interno Passo a Passo: NIST 800-207, NIST 800-63-3/4, AD & SOs"
+    summary: "Arquitetura lógica PDP/PEP, níveis de garantia digital (IAL/AAL/FAL), protocolos de autenticação e mecanismos nativos de proteção no AD, Windows e Linux RHEL."
+    keyPoints:
+      - "NIST SP 800-207 — Componentes Lógicos: (1) Policy Engine (PE): avalia políticas + sinais contextuais (identidade, postura do endpoint, risco, hora) e decide liberar/negar/revogar; (2) Policy Administrator (PA): comunica-se com o PEP para abrir/fechar o túnel por sessão e emitir tokens efêmeros (PE + PA formam o PDP — Policy Decision Point no plano de controle); (3) Policy Enforcement Point (PEP): aplica a decisão no plano de dados (proxy ZTNA, gateway ou agente)."
+      - "NIST SP 800-63-3 / 800-63-4 — 3 Dimensões de Garantia Digital: IAL (Identity Assurance Level 1–3: rigor da prova de identidade no cadastro); AAL (Authenticator Assurance Level 1–3: força do autenticador, onde AAL3 exige autenticador criptográfico baseado em hardware resistente a phishing/personificação); FAL (Federation Assurance Level 1–3: proteção da asserção federada SAML 2.0 / OIDC)."
+      - "SAML 2.0 vs FIDO2/WebAuthn & Biometria: SAML 2.0 troca asserções XML assinadas entre IdP e Service Provider (SP); FIDO2/WebAuthn usa par de chaves assimétricas vinculado criptograficamente à origem (RP ID / domínio), tornando proxies de phishing (AiTM) ineficazes. Biometria classifica-se em fisiológica (digital, facial, íris, voz) e comportamental (padrão de digitação/mouse), exigindo detecção de prova de vida (liveness) e proteção irreversível de templates."
+      - "Active Directory — Ataques & Hardening de DCs: Pass-the-Hash (reuso do hash NTLM sem saber a senha), Kerberoasting (solicita TGS de contas com SPN cifrado em RC4 para quebra offline), AS-REP Roasting (contas sem pré-autenticação Kerberos), Golden Ticket (forja TGTs com hash da conta KRBTGT) e DCSync (simula replicação AD para extrair todos os hashes). Hardening: Modelo de Tiering (Tier 0 exclusivo para DCs/PKI/Admins), grupo `Protected Users` (bloqueia NTLM, DES/RC4 e delegação irrestrita), Windows LAPS (senhas locais únicas rotacionadas por máquina), desabilitar SMBv1/NTLM e impor assinatura SMB/LDAP."
+      - "Windows 11 / Windows Server Hardening: UEFI Secure Boot + TPM 2.0, BitLocker (cifragem de disco vinculada ao TPM), Credential Guard (usa Virtualization-Based Security — VBS para isolar segredos do LSASS contra Mimikatz), WDAC/AppLocker (allowlist de binários) e CIS Benchmarks."
+      - "Red Hat Enterprise Linux (RHEL) Hardening: SELinux em modo `Enforcing` (Controle de Acesso Obrigatório — MAC, confinando daemons mesmo se comprometidos), `fapolicyd` (allowlist de execução), `firewalld`, SSH endurecido (sem root/senha, apenas chave/MFA), `PAM` (Pluggable Authentication Modules) e `auditd`."
+      - "Firewalls & Segmentação (NIST SP 800-41 r1): arquitetura em zonas (DMZ, produção, gerenciamento), política base Default-Deny (liberação estrita por exceção), inspeção stateful/L7 (NGFW) e revisão periódica de regras."
     cebraspeTraps:
-      - "PEGADINHA: 'Na arquitetura Zero Trust do NIST SP 800-207, o Policy Enforcement Point (PEP) é responsável por calcular a pontuação de risco e emitir a decisão final da política sem consultar o Policy Engine' -> ERRADO! Quem decide é o Policy Engine (PE/PDP); o PEP apenas aplica a decisão no tráfego."
-  - title: "2. Identidade Digital (NIST SP 800-63-3/4), SAML, FIDO2 & Biometria"
-    summary: "Padronização de prova de identidade, força de autenticação e federação."
+      - "INVERTIDA DE BANCA: 'Na arquitetura Zero Trust do NIST SP 800-207, o Policy Enforcement Point (PEP) calcula o risco da sessão de forma autônoma sem depender do Policy Engine.' -> ERRADO! Quem decide é o Policy Engine (PE/PDP); o PEP apenas habilita, monitora e encerra conexões conforme ordenado pelo PA/PE."
+      - "INVERTIDA DE BANCA: 'O padrão FIDO2/WebAuthn baseia-se no envio de códigos TOTP de 6 dígitos que podem ser capturados por proxies reversos de phishing (AiTM).' -> ERRADO! FIDO2 utiliza assinatura assimétrica vinculada à origem (domain binding), resistindo a phishing em proxy."
+      - "INVERTIDA DE BANCA: 'No Active Directory, a simples troca de senha dos usuários comuns invalida Golden Tickets já forjados por um atacante que obteve o hash da conta KRBTGT.' -> ERRADO! Para invalidar Golden Tickets é obrigatório rotacionar a senha da própria conta KRBTGT duas vezes (com intervalo de replicação)."
+  - title: "3. Limitações, Falhas Comuns & Contramedidas"
+    summary: "Armadilhas operacionais que anulam investimentos em Zero Trust, AD e hardening."
     keyPoints:
-      - "3 dimensões do NIST 800-63-3/4: IAL (Identity Assurance Level — prova de quem é a pessoa), AAL (Authenticator Assurance Level — força do autenticador) e FAL (Federation Assurance Level — SAML/OIDC)."
-      - "AAL1 (fator único ou MFA básico), AAL2 (MFA criptográfico/TOTP/push), AAL3 (autenticador criptográfico baseado em hardware resistente a phishing e personificação, ex.: FIDO2/WebAuthn com chave de segurança)."
-      - "FIDO2/WebAuthn: usa criptografia assimétrica vinculada à origem (domain binding), tornando ataques de phishing em proxy transparentes ineficazes."
-      - "Biometria: fisiológica (impressão digital, íris, facial, voz) vs comportamental (dinâmica de digitação, padrão de uso). Nunca deve ser usada isoladamente sem prova de vida (liveness) e proteção de template."
-  - title: "3. Segurança do Active Directory & Ataques Clássicos"
-    summary: "O AD é o alvo principal de movimento lateral e escalação de privilégio em redes corporativas."
-    keyPoints:
-      - "Ataques comuns: Pass-the-Hash (reuso de hash NTLM), Kerberoasting (solicita TGS de contas com SPN para quebra offline), AS-REP Roasting, Golden Ticket (forja TGT usando hash da conta KRBTGT) e DCSync (replicação maliciosa)."
-      - "Hardening de DCs e AD: Modelo de Tiering (Tier 0 isolado para DCs/Admins), grupo Protected Users (bloqueia NTLM e delegação), Windows LAPS (senhas locais únicas por máquina), desabilitar SMBv1/NTLM onde possível e usar AES para Kerberos."
-  - title: "4. Hardening de Windows 11/Server, RHEL & Firewalls (NIST SP 800-41 r1)"
-    summary: "Endurecimento de endpoints, servidores Linux e controle de acesso em rede."
-    keyPoints:
-      - "Windows 11/Server: Secure Boot + TPM 2.0, BitLocker, Credential Guard (isola segredos LSASS via virtualização), WDAC/AppLocker, CIS Benchmarks."
-      - "Red Hat Enterprise Linux (RHEL): SELinux em modo Enforcing (MAC — Mandatory Access Control), fapolicyd, firewalld, PAM endurecido, SSH sem root/senha e auditd."
-      - "NIST SP 800-41 r1 (Firewalls): política base Default-Deny, zonas DMZ/internas, revisão periódica de regras e logging."
+      - "Contas de serviço com SPN e senhas fracas em RC4: alvo imediato de Kerberoasting. Contramedida: gMSA (Group Managed Service Accounts) com senhas automáticas de 120 bytes e AES-256."
+      - "SELinux colocado em `Permissive` ou `Disabled` para 'fazer o sistema funcionar': remove confinamento MAC do kernel. Contramedida: manter `Enforcing` e ajustar contextos (`semanage`/`audit2allow`) em homologação."
+      - "Regras `any-any` temporárias esquecidas no firewall: violam NIST SP 800-41 r1 e permitem movimento lateral."
+comparativeTables:
+  - title: "Tabela Comparativa 1 — Níveis de Garantia Digital (NIST SP 800-63-3/4)"
+    headers: ["Dimensão", "Nível 1", "Nível 2", "Nível 3"]
+    rows:
+      - ["IAL (Prova de Identidade)", "Autodeclaração (sem verificação)", "Verificação remota ou presencial de documentos", "Verificação presencial rigorosa com validação biométrica/documental"]
+      - ["AAL (Autenticação)", "Fator único ou MFA básico", "MFA (ex.: TOTP, Push, criptográfico)", "MFA baseado em hardware resistente a phishing (FIDO2/PKI)"]
+      - ["FAL (Federação)", "Asserção assinada (bearer)", "Asserção assinada e cifrada para o SP", "Asserção cifrada + vinculação criptográfica (holder-of-key)"]
+  - title: "Tabela Comparativa 2 — Ataques ao Active Directory & Contramedidas"
+    headers: ["Ataque AD", "Mecanismo Explorado", "Contramedida Principal"]
+    rows:
+      - ["Pass-the-Hash (PtH)", "Reuso de hash NTLM em sessões laterais", "Protected Users, desabilitar NTLM, Credential Guard, Tiering"]
+      - ["Kerberoasting", "Extração de TGS de contas com SPN (RC4) para quebra offline", "gMSA + senhas longas + AES-256 no Kerberos"]
+      - ["Golden Ticket", "Forja de TGT usando hash da conta KRBTGT", "Proteger Tier 0 + rotacionar KRBTGT duas vezes"]
+      - ["DCSync", "Abuso de permissões de replicação AD para extrair hashes", "Auditar ACLs de replicação + Tier 0 exclusivo"]
+normativeRefs:
+  - norm: "NIST SP 800-207"
+    item: "Zero Trust Architecture (Seções 2 e 3)"
+    summary: "Define os 7 princípios Zero Trust e a arquitetura lógica PDP (PE + PA) e PEP."
+    url: "https://csrc.nist.gov/pubs/sp/800/207/final"
+  - norm: "NIST SP 800-63-3 & 800-63-4"
+    item: "Digital Identity Guidelines (IAL, AAL, FAL)"
+    summary: "Padroniza prova de identidade, autenticadores resistentes a phishing (AAL3) e federação."
+    url: "https://pages.nist.gov/800-63-4/"
+  - norm: "NIST SP 800-41 Rev. 1"
+    item: "Guidelines on Firewalls and Firewall Policy"
+    summary: "Orienta política Default-Deny, segmentação em zonas/DMZ e revisão de regras."
+    url: "https://csrc.nist.gov/pubs/sp/800/41/r1/final"
+appliedScenario:
+  title: "7. Cenário Aplicado: Acesso Contextual Zero Trust & Hardening de Tier 0 em Banco"
+  context: "Um banco deseja substituir sua VPN ampla (que dava acesso a toda a sub-rede corporativa após login com senha + SMS) e endurecer seus Controladores de Domínio e servidores RHEL/Windows."
+  architectureFlow:
+    - "Autenticação (800-63 AAL3): Substitui SMS por chaves de segurança FIDO2/WebAuthn para todos os usuários e administradores."
+    - "Acesso Contextual (800-207): O PEP (ZTNA) intercepta cada acesso e consulta o PDP, que verifica identidade FIDO2 + postura do endpoint (Windows 11 com TPM 2.0/BitLocker/Credential Guard ou RHEL com SELinux Enforcing) antes de abrir micro-túnel apenas para a aplicação autorizada."
+    - "Hardening Interno: DCs isolados em Tier 0, contas críticas no grupo `Protected Users`, Windows LAPS nas estações, gMSA para serviços e firewalls internos sob política Default-Deny (800-41 r1)."
+  examTakeaway: "Em provas FGV (BACEN) e Cebraspe (ANPD), Zero Trust não é um único produto: é a combinação de PDP/PEP (800-207) + AAL3/FIDO2 (800-63) + postura do dispositivo (hardening Windows/RHEL) + microsegmentação (800-41)."
+codeExample:
+  title: "Comandos de Hardening RHEL (SELinux/auditd) & Active Directory (PowerShell)"
+  language: "bash"
+  summary: "Verificação de controles obrigatórios em RHEL Server e proteção de contas privilegiadas no AD."
+  code: |
+    # 1) Red Hat Enterprise Linux (RHEL) — MAC, Allowlist & Auditoria
+    getenforce                          # Deve retornar: Enforcing
+    systemctl enable --now fapolicyd    # Restringe execução de binários não confiáveis
+    systemctl enable --now auditd       # Registra eventos críticos do kernel
+
+    # 2) Active Directory (PowerShell) — Protected Users & AES Kerberos
+    Add-ADGroupMember -Identity "Protected Users" -Members "adm_tier0"
+    Set-ADUser -Identity "svc_pagamento" -KerberosEncryptionType AES256
 tradeoffs:
   - approach: "FIDO2/WebAuthn (AAL3) vs TOTP/SMS (AAL2/Legado)"
-    strengths: "FIDO2 é resistente a phishing por vinculação de origem criptográfica; SMS/TOTP são vulneráveis a SIM swap e proxies AiTM."
-    weaknesses: "FIDO2 exige tokens físicos ou autenticadores de plataforma compatíveis e fluxo de recuperação."
-    bestFor: "Obrigatório para contas privilegiadas, acesso remoto e sistemas críticos (AAL3)."
+    strengths: "FIDO2 é resistente a phishing por vinculação de origem; SMS/TOTP sofrem com SIM swap e AiTM."
+    weaknesses: "FIDO2 exige tokens físicos ou autenticadores de plataforma compatíveis."
+    bestFor: "Obrigatório para contas privilegiadas e sistemas críticos (AAL3)."
   - approach: "SELinux Enforcing vs Permissive/Disabled no RHEL"
-    strengths: "Enforcing bloqueia processos comprometidos mesmo quando rodam com UID elevados via políticas MAC."
-    weaknesses: "Exige conhecimento de contextos/booleans para não bloquear aplicações customizadas."
-    bestFor: "Manter Enforcing em produção e usar `audit2allow` / políticas dedicadas em homologação."
+    strengths: "Enforcing bloqueia processos comprometidos via políticas MAC."
+    weaknesses: "Exige ajuste de contextos/booleans para apps customizadas."
+    bestFor: "Manter Enforcing em produção com políticas dedicadas."
 failureModes:
   - name: "Conta KRBTGT Nunca Rotacionada Após Incidente"
-    symptom: "Atacante mantém Golden Tickets válidos por meses mesmo após troca de senha de usuários."
-    mitigation: "Rotacionar a senha da conta KRBTGT duas vezes (com intervalo de replicação) após qualquer suspeita de comprometimento de Tier 0."
-  - name: "Regras Any-Any Temporárias Esquecidas no Firewall"
-    symptom: "Regra aberta durante troubleshooting expõe banco ou RDP à rede corporativa inteira."
-    mitigation: "Aplicar política Default-Deny (NIST 800-41 r1) com expiração automática e revisão periódica de regras."
-codeExample:
-  title: "Política Zero Trust (Rego/OPA) & Comandos de Hardening RHEL/AD"
-  language: "bash"
-  summary: "Verificação de postura Zero Trust e comandos essenciais de hardening em RHEL (SELinux/auditd) e Active Directory."
-  code: |
-    # 1) RHEL Hardening — Confirmar SELinux Enforcing e política fapolicyd
-    getenforce                          # Deve retornar: Enforcing
-    systemctl enable --now fapolicyd    # Allowlist de execução de binários
-    systemctl enable --now auditd       # Trilha de auditoria do kernel
-
-    # 2) Active Directory (PowerShell) — Proteger contas sensíveis
-    Add-ADGroupMember -Identity "Protected Users" -Members "svc_tier0_admin"
-    # Habilitar AES-128/256 e desabilitar RC4 no Kerberos para contas de serviço
-    Set-ADUser -Identity "svc_app" -KerberosEncryptionType AES256
+    symptom: "Golden Tickets permanecem válidos mesmo após troca de senhas."
+    mitigation: "Rotacionar KRBTGT duas vezes após suspeita de comprometimento Tier 0."
+  - name: "Regras Any-Any Esquecidas no Firewall"
+    symptom: 'Exposição acidental de portas administrativas.'
+    mitigation: "Política Default-Deny (NIST 800-41 r1) com expiração automática."
 quiz:
-  - id: "zt-800-207-pdp-pep"
-    question: "Na arquitetura Zero Trust definida pelo NIST SP 800-207, quais componentes lógicos formam o plano de controle (decisão) e o plano de dados (aplicação)?"
+  - id: "zt-fgv-1"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Em uma instituição financeira que adota a arquitetura Zero Trust do NIST SP 800-207, um gateway proxy no plano de dados intercepta uma requisição para uma API interna e consulta o plano de controle para decidir se libera a sessão com base na identidade do usuário e na conformidade do dispositivo. Os componentes que decidem e que aplicam a política são, respectivamente:"
     options:
-      - "O PEP decide a política e o Firewall Stateless gera os tokens"
-      - "Policy Engine (PE) e Policy Administrator (PA) compõem a decisão (PDP), enquanto o Policy Enforcement Point (PEP) aplica a conexão no plano de dados"
-      - "Apenas o servidor DNS atua como PEP"
-      - "O Active Directory substitui o PEP dispensando verificação de dispositivo"
+      - "Policy Enforcement Point (PEP) e Switch L2"
+      - "Policy Decision Point (PDP = Policy Engine + Policy Administrator) e Policy Enforcement Point (PEP)"
+      - "Servidor DHCP e DNSSEC"
+      - "WAF stateless e Roteador BGP"
+      - "Active Directory e Protocolo SNMP"
     correctIndex: 1
-    explanation: "No NIST 800-207, PE + PA formam o Policy Decision Point (PDP) no plano de controle; o PEP habilita, monitora e encerra conexões no plano de dados."
-  - id: "zt-800-63-aal3"
-    question: "De acordo com o NIST SP 800-63-3/4, qual nível de garantia de autenticação (AAL) exige autenticador criptográfico baseado em hardware resistente a phishing?"
+    explanation: "No NIST SP 800-207, PE + PA formam o PDP (plano de controle que decide e orquestra), enquanto o PEP atua no plano de dados aplicando a decisão."
+  - id: "zt-fgv-2"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Analistas de um banco foram alvo de uma campanha de phishing com proxy reverso em tempo real (Adversary-in-the-Middle — AiTM) que capturou senhas e códigos TOTP de 6 dígitos. Para atingir o nível AAL3 do NIST SP 800-63-4 e neutralizar esse vetor de phishing, a instituição deve migrar a autenticação para:"
     options:
-      - "IAL1"
-      - "AAL1"
-      - "AAL2"
-      - "AAL3"
-    correctIndex: 3
-    explanation: "AAL3 exige MFA baseado em hardware com resistência a phishing/personificação (ex.: FIDO2/WebAuthn ou smartcard PKI)."
-  - id: "zt-ad-golden-ticket"
-    question: "Qual ataque ao Active Directory consiste em forjar Tickets Granting Tickets (TGT) arbitrários a partir do comprometimento do hash da conta KRBTGT?"
-    options:
-      - "ARP Spoofing"
-      - "Golden Ticket"
-      - "SQL Injection"
-      - "SYN Flood"
+      - "Códigos enviados por SMS"
+      - "FIDO2 / WebAuthn com autenticador baseado em hardware (vinculação criptográfica de origem)"
+      - "Perguntas secretas de segurança"
+      - "Autenticação básica HTTP em Base64"
+      - "Aumento do tamanho da senha para 12 caracteres sem MFA"
     correctIndex: 1
-    explanation: "O Golden Ticket usa o segredo da conta KRBTGT para assinar TGTs forjados com privilégios máximos e validade estendida."
-  - id: "zt-win-rhel-hardening"
-    question: "Sobre mecanismos nativos de hardening em Windows 11/Server e Red Hat Enterprise Linux (RHEL), assinale a associação correta:"
+    explanation: "AAL3 exige autenticador criptográfico baseado em hardware resistente a phishing; FIDO2 vincula a assinatura ao domínio real (RP ID), bloqueando proxies AiTM."
+  - id: "zt-fgv-3"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Durante um teste de invasão interna no Active Directory, o Red Team extraiu hashes NTLM da memória do processo LSASS em uma estação Windows 11 e os reutilizou para autenticar lateralmente em servidores (Pass-the-Hash). Qual combinação de controles nativos mitiga diretamente essa cadeia de ataque?"
     options:
-      - "Windows Credential Guard usa virtualização para proteger segredos LSASS; no RHEL, o SELinux em modo Enforcing aplica Controle de Acesso Obrigatório (MAC)"
-      - "SELinux substitui criptografia TLS em redes públicas"
-      - "BitLocker desativa o TPM 2.0 para melhorar desempenho"
-      - "Windows LAPS compartilha a mesma senha local de administrador em todas as máquinas"
+      - "Desabilitar o BitLocker e liberar SMBv1"
+      - "Habilitar Windows Defender Credential Guard (VBS), implantar Windows LAPS e incluir contas privilegiadas no grupo Protected Users"
+      - "Compartilhar a senha de Administrador local em todas as estações"
+      - "Configurar o SELinux em modo Disabled"
+      - "Permitir delegação irrestrita de Kerberos para todas as máquinas"
+    correctIndex: 1
+    explanation: "Credential Guard isola segredos do LSASS via virtualização; LAPS elimina senhas locais iguais; Protected Users bloqueia NTLM e cache de credenciais."
+  - id: "zt-fgv-4"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Um administrador de servidores Red Hat Enterprise Linux (RHEL) percebe que um daemon web comprometido tentou ler `/etc/shadow`, mas foi bloqueado pelo kernel mesmo rodando com privilégios elevados. O mecanismo nativo do RHEL responsável por impor esse Controle de Acesso Obrigatório (MAC) é:"
+    options:
+      - "SELinux em modo Enforcing"
+      - "NAT estático"
+      - "Protocolo POP3"
+      - "AES-ECB"
+      - "DHCP Relay"
     correctIndex: 0
-    explanation: "Credential Guard isola credenciais na VSM (Virtualization-based Security) e SELinux Enforcing impõe políticas MAC no kernel Linux."
-  - id: "zt-800-41-firewall"
-    question: "Segundo o NIST SP 800-41 r1, qual princípio fundamental deve reger a criação de regras em firewalls corporativos?"
+    explanation: "O SELinux em modo Enforcing aplica políticas MAC baseadas em rótulos/contextos, confinando processos mesmo quando comprometidos."
+  - id: "zt-fgv-5"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Após um incidente em que um invasor obteve acesso temporário a um Controlador de Domínio (Tier 0), a equipe trocou as senhas de todos os usuários do banco, mas o invasor continuou gerando Golden Tickets válidos. A falha ocorreu porque a equipe deixou de:"
     options:
-      - "Permitir todo tráfego por padrão e bloquear apenas portas conhecidas"
-      - "Default-Deny: negar todo tráfego por padrão e liberar explicitamente apenas o necessário ao negócio"
-      - "Desabilitar logs de conexões negadas"
-      - "Remover a DMZ para simplificar o roteamento"
+      - "Reiniciar os switches da camada de acesso"
+      - "Rotacionar a senha da conta KRBTGT duas vezes (com intervalo de replicação entre as trocas)"
+      - "Alterar o endereço IP do servidor DNS"
+      - "Desativar o protocolo NTP"
+      - "Remover o TPM 2.0 das estações"
     correctIndex: 1
-    explanation: "A postura Default-Deny (whitelist) garante que apenas fluxos autorizados e documentados atravessem fronteiras de rede."
+    explanation: "Golden Tickets são assinados com o segredo da conta KRBTGT; o AD mantém a senha atual e a anterior da KRBTGT, exigindo dupla rotação para invalidar tickets antigos."
+  - id: "zt-ceb-1"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] Na arquitetura Zero Trust (NIST SP 800-207), estar conectado à rede interna corporativa ou a uma VPN tradicional não deve conferir confiança implícita automática aos recursos."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. O princípio central do Zero Trust é eliminar confiança baseada na localização de rede."
+  - id: "zt-ceb-2"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] No NIST SP 800-63-4, o nível IAL (Identity Assurance Level) mede a força criptográfica do token MFA utilizado no momento do login diário."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. IAL mede o rigor da prova de identidade no cadastro (identity proofing); a força do autenticador é medida pelo AAL."
+  - id: "zt-ceb-3"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O ataque de Kerberoasting no Active Directory consiste em solicitar tickets de serviço (TGS) para contas com SPN registrado e submetê-los à quebra de senha offline."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Qualquer usuário autenticado no domínio pode solicitar um TGS de um SPN e tentar quebrar a senha da conta de serviço offline (mitigável com gMSA + AES)."
+  - id: "zt-ceb-4"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] A biometria comportamental analisa características físicas estáticas e imutáveis do corpo humano, como o padrão da íris e a impressão digital."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. Íris, digital, face e voz são biometrias fisiológicas; biometria comportamental analisa padrões de ação (dinâmica de digitação, uso do mouse, marcha)."
+  - id: "zt-ceb-5"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O protocolo SAML 2.0 utiliza asserções em formato XML assinadas digitalmente para viabilizar Single Sign-On (SSO) federado entre Provedor de Identidade (IdP) e Provedor de Serviço (SP)."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. SAML 2.0 é padrão consolidado de SSO corporativo baseado em asserções XML assinadas (e opcionalmente cifradas)."
+  - id: "zt-ceb-6"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] Segundo o NIST SP 800-41 r1, a política base recomendada para firewalls corporativos é permitir todo tráfego por padrão (Default-Permit) e bloquear apenas portas sabidamente maliciosas."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. A política recomendada pelo NIST SP 800-41 r1 é Default-Deny (negar tudo por padrão e liberar apenas o necessário)."
+  - id: "zt-ceb-7"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O modelo de Tiering administrativo no Active Directory visa impedir que credenciais de administradores de domínio (Tier 0) sejam expostas em estações de trabalho comuns (Tier 2)."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Separar planos administrativos impede que um malware em estação comum capture credenciais de Tier 0."
+  - id: "zt-ceb-8"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] No Windows 11, a combinação de UEFI Secure Boot, TPM 2.0 e BitLocker protege a integridade da inicialização e os dados em repouso contra acesso físico offline."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Secure Boot valida a cadeia de boot, o TPM 2.0 sela chaves de medição e o BitLocker cifra o volume."
+  - id: "zt-ceb-9"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] No Red Hat Enterprise Linux (RHEL), alterar o SELinux para o modo `Permissive` faz com que o kernel continue bloqueando violações de política MAC, porém sem gerar logs."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. É exatamente o inverso: em `Permissive`, o SELinux apenas registra os avisos em log (AVC denials), mas NÃO bloqueia as ações."
+  - id: "zt-ceb-10"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O uso de gMSA (Group Managed Service Accounts) no Active Directory automatiza a rotação de senhas complexas de contas de serviço, dificultando ataques de Kerberoasting."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. gMSAs geram senhas aleatórias de 120 bytes gerenciadas pelo próprio AD com rotação automática."
+discursivas:
+  - bank: "FGV"
+    exam: "BACEN 2026 — Auditor, Perfil 4 (Segurança Cibernética)"
+    maxLines: 30
+    prompt: "Uma instituição financeira opera com VPN corporativa tradicional que concede acesso irrestrito à rede interna após login com senha e SMS. Seu Active Directory não possui segregação de privilégios (admins fazem logon em estações Windows 11 comuns) e os servidores RHEL rodam com SELinux desativado. Elabore um plano técnico de modernização e hardening (até 30 linhas) fundamentado no NIST SP 800-207, NIST SP 800-63-4 e NIST SP 800-41 r1, contemplando: (1) transição para arquitetura Zero Trust (PDP/PEP) e autenticação resistente a phishing; (2) hardening do Active Directory contra movimentos laterais; e (3) endurecimento das estações Windows 11 e servidores RHEL."
+    rubric:
+      - criterion: "1. Zero Trust (800-207) & Autenticação (800-63-4)"
+        points: "7,0 pts"
+        expected: "Substituir VPN ampla por ZTNA/PEP por aplicação consultando PDP (PE+PA) com sinais contextuais; substituir SMS por FIDO2/WebAuthn (AAL3) e firewalls Default-Deny (800-41 r1)."
+      - criterion: "2. Hardening do Active Directory"
+        points: "7,0 pts"
+        expected: "Implantar modelo de Tiering (isolar Tier 0 / DCs), grupo Protected Users, gMSA + AES Kerberos (contra Kerberoasting), Windows LAPS, desabilitar NTLM/SMBv1."
+      - criterion: "3. Hardening Windows 11 & RHEL"
+        points: "6,0 pts"
+        expected: "Windows 11: Secure Boot + TPM 2.0 + BitLocker + Credential Guard (LSASS) + WDAC; RHEL: SELinux Enforcing + fapolicyd + firewalld + auditd + SSH endurecido."
+    modelAnswer: |
+      O cenário atual viola o princípio central do Zero Trust (NIST SP 800-207), pois concede acesso amplo à rede interna a partir de um fator vulnerável (SMS) e expõe credenciais administrativas em estações comuns. A modernização deve ocorrer em três frentes integradas.
+
+      Na camada de acesso e identidade, deve-se substituir a VPN ampla por um gateway ZTNA atuando como Policy Enforcement Point (PEP), conectado a um Policy Decision Point (PDP = Policy Engine + Policy Administrator). Cada requisição será avaliada continuamente por identidade, localização e postura do dispositivo. A autenticação deve evoluir para o nível AAL3 do NIST SP 800-63-4 mediante chaves FIDO2/WebAuthn resistentes a phishing, apoiadas por firewalls internos sob política Default-Deny e segmentação em zonas (NIST SP 800-41 r1).
+
+      No Active Directory, para neutralizar Pass-the-Hash, Kerberoasting e Golden Ticket, deve-se implantar o modelo de Tiering, proibindo o logon de contas Tier 0 (Domain Admins/DCs) em estações Tier 2. Contas privilegiadas devem integrar o grupo Protected Users (bloqueando NTLM e delegação irrestrita), estações devem usar Windows LAPS para senhas locais únicas, contas de serviço devem migrar para gMSA com AES-256 no Kerberos, e protocolos legados como SMBv1 e NTLM devem ser desativados.
+
+      Por fim, nos sistemas operacionais, as estações Windows 11 e Windows Server devem habilitar UEFI Secure Boot, TPM 2.0, BitLocker, Credential Guard (isolando segredos LSASS via VBS) e WDAC/AppLocker. Nos servidores Red Hat Enterprise Linux (RHEL), deve-se ativar o SELinux em modo Enforcing (controle MAC), `fapolicyd` para allowlist de execução, `firewalld`, SSH sem login root/senha e trilha de auditoria centralizada via `auditd`.
 interviewQuestions:
   - prompt: "Como migrar uma rede corporativa tradicional baseada em VPN + Active Directory para uma arquitetura Zero Trust conforme o NIST SP 800-207?"
     strongAnswerHint: "Inventariar ativos/fluxos, implantar IdP com FIDO2 (AAL3), avaliar postura de endpoints (Credential Guard/SELinux), substituir VPN ampla por ZTNA/PEP por aplicação, segmentar AD em Tiers e monitorar continuamente."
