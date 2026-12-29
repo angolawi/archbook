@@ -78,4 +78,36 @@ describe('spaced repetition (SM-2) and JSON backup', () => {
       expect(badLocale.state.preferences.locale).toBe('en');
     }
   });
+
+  it('preserves and normalizes pdfHighlights across legacy and current backups', () => {
+    const legacy = parseImportStateJson(JSON.stringify({ version: 1 }));
+    expect(legacy.ok).toBe(true);
+    if (legacy.ok) {
+      expect(legacy.state.pdfHighlights).toEqual({});
+    }
+
+    const withHighlights = parseImportStateJson(
+      JSON.stringify({
+        version: 1,
+        pdfHighlights: {
+          'ortografia-classes-estrutura-frase': [
+            {
+              id: 'hl-1',
+              lessonSlug: 'ortografia-classes-estrutura-frase',
+              page: 3,
+              color: 'yellow',
+              text: 'paroxítona terminada em ditongo',
+              rects: [{ x: 0.1, y: 0.2, w: 0.4, h: 0.02 }],
+              createdAt: '2026-12-29T15:00:00.000Z'
+            }
+          ]
+        }
+      })
+    );
+    expect(withHighlights.ok).toBe(true);
+    if (withHighlights.ok) {
+      expect(withHighlights.state.pdfHighlights['ortografia-classes-estrutura-frase']).toHaveLength(1);
+      expect(withHighlights.state.pdfHighlights['ortografia-classes-estrutura-frase'][0].color).toBe('yellow');
+    }
+  });
 });

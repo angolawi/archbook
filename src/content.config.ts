@@ -117,6 +117,15 @@ const lessons = defineCollection({
           modelAnswer: z.string()
         })
       )
+      .optional(),
+    grammarPdf: z
+      .object({
+        title: z.string(),
+        file: z.string(),
+        chaptersLabel: z.string(),
+        pageRangeLabel: z.string(),
+        defaultPage: z.number().int().optional()
+      })
       .optional()
   })
 });

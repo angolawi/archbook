@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   AlertOctagon,
   BookOpen,
@@ -9,11 +9,15 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  FileText,
   HelpCircle,
   MessageSquare,
   StickyNote,
   XCircle
 } from 'lucide-react';
+import type { GrammarPdfConfig } from '@/components/PdfHighlightViewer';
+
+const PdfHighlightViewer = lazy(() => import('@/components/PdfHighlightViewer'));
 import { getUiStrings } from '@/i18n/ui';
 import { GlossaryText } from '@/components/GlossaryText';
 import { recordQuizResult, saveLessonNote, type Locale } from '@/lib/storage';
@@ -97,6 +101,7 @@ export interface PostDiagramData {
     }>;
     modelAnswer: string;
   }>;
+  grammarPdf?: GrammarPdfConfig;
 }
 
 interface AccordionProps {
@@ -685,6 +690,25 @@ export default function PostDiagramDrawer({
           ))}
         </ul>
       </CollapsibleSection>
+
+      {/* 4.5. Grammar PDF Viewer with Highlighting (Celso Cunha & Lindley Cintra) */}
+      {data.grammarPdf && (
+        <CollapsibleSection
+          title="Gramática de Referência (PDF com Marca-Texto)"
+          badge={data.grammarPdf.chaptersLabel}
+          icon={<FileText className="h-3.5 w-3.5" />}
+        >
+          <Suspense
+            fallback={
+              <div className="p-4 text-xs text-[var(--muted)]">
+                Carregando leitor interativo de PDF...
+              </div>
+            }
+          >
+            <PdfHighlightViewer lessonSlug={data.slug} config={data.grammarPdf} />
+          </Suspense>
+        </CollapsibleSection>
+      )}
 
       {/* 5. Personal Study Notes (localStorage) */}
       <CollapsibleSection

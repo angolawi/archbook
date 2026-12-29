@@ -30,6 +30,26 @@ export interface SrsCard {
   lastMissedAt?: string;
 }
 
+export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink';
+
+export interface HighlightRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface PdfHighlight {
+  id: string;
+  lessonSlug: string;
+  page: number;
+  color: HighlightColor;
+  text: string;
+  note?: string;
+  rects: HighlightRect[];
+  createdAt: string;
+}
+
 export interface ArchbookState {
   version: 1;
   completedSteps: Record<string, number[]>;
@@ -38,6 +58,7 @@ export interface ArchbookState {
   quizResults: Record<string, QuizAttempt>;
   srsCards: Record<string, SrsCard>;
   notes: Record<string, string>;
+  pdfHighlights: Record<string, PdfHighlight[]>;
   preferences: {
     theme: ThemePreference;
     speed: number;
@@ -54,6 +75,7 @@ export function createEmptyState(): ArchbookState {
     quizResults: {},
     srsCards: {},
     notes: {},
+    pdfHighlights: {},
     preferences: {
       theme: 'light',
       speed: 1,
@@ -98,6 +120,8 @@ export function normalizeState(input: unknown): ArchbookState {
     quizResults: obj.quizResults && typeof obj.quizResults === 'object' ? obj.quizResults : {},
     srsCards: obj.srsCards && typeof obj.srsCards === 'object' ? obj.srsCards : {},
     notes: obj.notes && typeof obj.notes === 'object' ? obj.notes : {},
+    pdfHighlights:
+      obj.pdfHighlights && typeof obj.pdfHighlights === 'object' ? obj.pdfHighlights : {},
     preferences: {
       theme: obj.preferences?.theme === 'dark' ? 'dark' : 'light',
       speed:
@@ -355,6 +379,13 @@ export function importStateJson(
       (a, b) => a - b
     );
   }
+  const mergedHighlights: Record<string, PdfHighlight[]> = { ...current.pdfHighlights };
+  for (const [slug, list] of Object.entries(parsed.state.pdfHighlights)) {
+    const byId = new Map<string, PdfHighlight>();
+    for (const item of mergedHighlights[slug] ?? []) byId.set(item.id, item);
+    for (const item of list ?? []) byId.set(item.id, item);
+    mergedHighlights[slug] = Array.from(byId.values());
+  }
   const merged: ArchbookState = {
     version: 1,
     completedSteps: mergedSteps,
@@ -365,8 +396,53 @@ export function importStateJson(
     quizResults: { ...current.quizResults, ...parsed.state.quizResults },
     srsCards: { ...current.srsCards, ...parsed.state.srsCards },
     notes: { ...current.notes, ...parsed.state.notes },
+    pdfHighlights: mergedHighlights,
     preferences: parsed.state.preferences
   };
   saveState(merged);
   return { ok: true, state: merged };
+}
+
+export function addPdfHighlight(
+  slug: string,
+  highlight: Omit<PdfHighlight, 'id' | 'lessonSlug' | 'createdAt'>
+): ArchbookState {
+  const entry: PdfHighlight = {
+    ...highlight,
+    id:
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `hl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    lessonSlug: slug,
+    createdAt: new Date().toISOString()
+  };
+  return updateState((prev) => ({
+    ...prev,
+    pdfHighlights: {
+      ...prev.pdfHighlights,
+      [slug]: [...(prev.pdfHighlights[slug] ?? []), entry]
+    }
+  }));
+}
+
+export function updatePdfHighlightNote(slug: string, id: string, note: string): ArchbookState {
+  return updateState((prev) => ({
+    ...prev,
+    pdfHighlights: {
+      ...prev.pdfHighlights,
+      [slug]: (prev.pdfHighlights[slug] ?? []).map((item) =>
+        item.id === id ? { ...item, note: note.trim() || undefined } : item
+      )
+    }
+  }));
+}
+
+export function removePdfHighlight(slug: string, id: string): ArchbookState {
+  return updateState((prev) => ({
+    ...prev,
+    pdfHighlights: {
+      ...prev.pdfHighlights,
+      [slug]: (prev.pdfHighlights[slug] ?? []).filter((item) => item.id !== id)
+    }
+  }));
 }
