@@ -1,0 +1,113 @@
+---
+slug: "governance-ppsi-csf-itil"
+title: "Governança de SI/TI, NIST CSF 2.0, PPSI (MGI), CIS & ITIL 4"
+subtitle: "NIST CSWP 29 (CSF 2.0), PPSI/SGD/MGI, maturidade, PNSI, PNCiber, E-Ciber, CIS Controls, ISO/IEC 27001/27002:2022 e ITIL 4."
+moduleId: "governance-lgpd-ppsi"
+theory:
+  - title: "1. NIST CSF 2.0 (CSWP 29) & CIS Controls v8"
+    summary: "Frameworks de referência mundial para governança, priorização de controles e avaliação de maturidade cibernética."
+    keyPoints:
+      - "NIST CSF 2.0 (2024): adicionou a 6ª função central — GOVERN (GV) — ao lado de Identify (ID), Protect (PR), Detect (DE), Respond (RS) e Recover (RC), além de Tiers de Implementação (Tier 1 Parcial a Tier 4 Adaptativo) e Perfis (Atual vs Alvo)."
+      - "CIS Controls v8: 18 controles críticos (153 salvaguardas) organizados em Grupos de Implementação: IG1 (higiene cibernética essencial para qualquer organização), IG2 e IG3."
+    cebraspeTraps:
+      - "PEGADINHA: 'O NIST Cybersecurity Framework (CSF) 2.0 manteve exatamente as mesmas 5 funções da versão 1.1, sem criar novas funções' -> ERRADO! O CSF 2.0 criou a função GOVERN (GV) como núcleo transversal."
+  - title: "2. PPSI (SGD/MGI), PNSI, PNCiber & E-Ciber"
+    summary: "Arcabouço normativo e de maturidade em privacidade e segurança da informação do Governo Federal brasileiro."
+    keyPoints:
+      - "PPSI (Programa de Privacidade e Segurança da Informação da SGD/MGI): orienta órgãos do SISP com guias operacionais, diagnóstico de maturidade (iESPP / questionários baseados em CIS/NIST/LGPD) e planos de trabalho para elevar a conformidade."
+      - "PNSI (Decreto nº 9.637/2018): Política Nacional de Segurança da Informação (abrange segurança cibernética, defesa cibernética, segurança física e proteção de dados organizacionais)."
+      - "PNCiber (Decreto nº 11.856/2023): Política Nacional de Cibersegurança, instituindo o Comitê Nacional de Cibersegurança (CNCiber) e princípios de resiliência, cooperação e soberania."
+      - "E-Ciber: Estratégia Nacional de Cibersegurança, desdobrando objetivos estratégicos para o país e setor público/crítico."
+  - title: "3. Gerenciamento de Serviços de TI: ITIL 4"
+    summary: "Estrutura moderna de criação de valor em serviços de TI cobrada no edital ANPD."
+    keyPoints:
+      - "SVS (Sistema de Valor de Serviço): Princípios Orientadores, Governança, Cadeia de Valor de Serviço (SVC), Práticas e Melhoria Contínua."
+      - "4 Dimensões do Gerenciamento de Serviços: Organizações e Pessoas; Informação e Tecnologia; Parceiros e Fornecedores; Fluxos de Valor e Processos."
+      - "Práticas essenciais: Gerenciamento de Incidentes (restaurar serviço rapidamente), Gerenciamento de Problemas (investigar causa raiz e erros conhecidos), Habilitação de Mudança (Change Enablement — avaliar risco antes de alterar produção) e Gerenciamento de Segurança da Informação."
+    cebraspeTraps:
+      - "PEGADINHA: 'Na ITIL 4, o Gerenciamento de Problemas tem como objetivo restaurar a operação normal do serviço o mais rápido possível usando soluções de contorno' -> ERRADO! Restaurar rapidamente é papel do Gerenciamento de Incidentes; o Gerenciamento de Problemas investiga a causa raiz para prevenir recorrências."
+tradeoffs:
+  - approach: "Maturidade por CIS IG1 Primeiro vs Implementar Todos os Controles Simultaneamente"
+    strengths: "Focar no IG1 (inventário, MFA, patching, backup) entrega redução imediata de risco com menor custo."
+    weaknesses: "Não atende sozinho requisitos avançados de setores regulados (IG2/IG3)."
+    bestFor: "Evolução em ondas (IG1 -> IG2 -> IG3) alinhada ao diagnóstico do PPSI."
+failureModes:
+  - name: "Diagnóstico de Maturidade Sem Plano de Ação e Dono"
+    symptom: "Órgão preenche o questionário do PPSI anualmente, mas mantém as mesmas lacunas por falta de orçamento e priorização."
+    mitigation: "Vincular lacunas do diagnóstico a metas trimestrais, KRIs e comitê de governança (CSF GOVERN)."
+codeExample:
+  title: "Mapeamento de Perfil Alvo CSF 2.0 & Plano PPSI (YAML)"
+  language: "yaml"
+  summary: "Estrutura de perfil alvo (NIST CSF 2.0) integrada a metas do PPSI/MGI e práticas ITIL 4."
+  code: |
+    governance_profile:
+      framework: "NIST_CSF_2.0 + PPSI_MGI"
+      functions:
+        GV_Govern: "Comitê SI + Política + Gestão C-SCRM"
+        ID_Identify: "Inventário CMDB + BIA + GAV"
+        PR_Protect: "CIS IG1/IG2 + MFA FIDO2 + Zero Trust"
+        DE_Detect: "SIEM + NDR + Logs 800-92"
+        RS_Respond: "CSIRT 800-61 r3 + ITIL Incident Mgmt"
+        RC_Recover: "DRP 800-34 + Backup 3-2-1-1-0"
+quiz:
+  - id: "gov-csf-2-govern"
+    question: "Qual nova função foi adicionada ao núcleo do NIST Cybersecurity Framework (CSF) na versão 2.0?"
+    options: [
+      "Prevent (PV)",
+      "Govern (GV)",
+      "Sanitize (SN)",
+      "Encrypt (EN)"
+    ]
+    correctIndex: 1
+    explanation: "O CSF 2.0 adicionou a função GOVERN (GV) no centro das cinco funções anteriores (Identify, Protect, Detect, Respond, Recover)."
+  - id: "gov-ppsi-mgi"
+    question: "O Programa de Privacidade e Segurança da Informação (PPSI), conduzido pela SGD/MGI, tem como finalidade principal:"
+    options: [
+      "Substituir o protocolo TCP/IP nos órgãos federais",
+      "Elevar a maturidade e a conformidade dos órgãos e entidades do SISP em privacidade (LGPD) e segurança da informação por meio de diagnóstico e planos de adequação",
+      "Regular taxas de juros do Sistema Financeiro Nacional",
+      "Proibir o uso de computação em nuvem no setor público"
+    ]
+    correctIndex: 1
+    explanation: "O PPSI fornece instrumentos de diagnóstico, guias e metas para estruturar SI e privacidade na Administração Pública Federal."
+  - id: "gov-pnciber-decree"
+    question: "Qual instrumento normativo instituiu a Política Nacional de Cibersegurança (PNCiber) e o Comitê Nacional de Cibersegurança (CNCiber)?"
+    options: [
+      "Decreto nº 11.856/2023",
+      "Lei nº 8.112/1990",
+      "Resolução CD/ANPD nº 15/2024",
+      "NIST FIPS 203"
+    ]
+    correctIndex: 0
+    explanation: "A PNCiber foi instituída pelo Decreto nº 11.856/2023 em complemento à E-Ciber e à PNSI (Decreto nº 9.637/2018)."
+  - id: "gov-itil4-incident-problem"
+    question: "Na ITIL 4, qual é a distinção correta entre as práticas de Gerenciamento de Incidentes e Gerenciamento de Problemas?"
+    options: [
+      "Incidentes buscam restaurar a operação normal do serviço o mais rápido possível; Problemas investigam a causa raiz de um ou mais incidentes para evitar recorrências",
+      "Problemas são tratados apenas pelo usuário final e Incidentes apenas por fornecedores",
+      "Gerenciamento de Problemas substitui completamente o Gerenciamento de Mudanças",
+      "Não há diferença entre incidente e problema na ITIL 4"
+    ]
+    correctIndex: 0
+    explanation: "Incidente foca na restauração rápida do serviço (mesmo via workaround); Problema foca na causa raiz e erros conhecidos."
+  - id: "gov-cis-ig1"
+    question: "Nos CIS Controls v8, o Grupo de Implementação 1 (IG1) representa:"
+    options: [
+      "Controles exclusivos para agências espaciais",
+      "A higiene cibernética básica e essencial que toda organização deve implementar como linha de base prioritária",
+      "Apenas controles físicos de data centers",
+      "Algoritmos de criptografia pós-quântica"
+    ]
+    correctIndex: 1
+    explanation: "O IG1 reúne as salvaguardas fundamentais de menor complexidade e maior retorno na redução de ataques comuns."
+interviewQuestions:
+  - prompt: "Como alinhar o diagnóstico do PPSI (MGI) ao NIST CSF 2.0 e à ITIL 4 em uma autarquia federal?"
+    strongAnswerHint: "Usar o CSF 2.0 GOVERN para patrocínio e papéis, aplicar o diagnóstico PPSI/CIS IG1-IG2 para mapear lacunas (Perfil Atual vs Alvo), priorizar por risco e operacionalizar via práticas ITIL 4 (Incident, Problem, Change Enablement)."
+furtherReading:
+  - title: "NIST CSF 2.0 (CSWP 29)"
+    url: "https://www.nist.gov/cyberframework"
+    note: "Documentação oficial do Cybersecurity Framework 2.0."
+  - title: "PPSI — Programa de Privacidade e Segurança da Informação (SGD/MGI)"
+    url: "https://www.gov.br/governodigital/pt-br/privacidade-e-seguranca"
+    note: "Guias e instrumentos de maturidade do Governo Federal."
+---

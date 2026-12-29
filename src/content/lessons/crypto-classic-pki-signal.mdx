@@ -1,0 +1,117 @@
+---
+slug: "crypto-classic-pki-signal"
+title: "Criptografia Clássica, Hashes, PKI, Signal & Blockchain"
+subtitle: "AES, RSA, ECC, 3DES, Blowfish, Twofish, IDEA, RC4, modos de operação, Diffie-Hellman, Protocolo Signal, MD5/SHA-1/2/3, ataques e Blockchain."
+moduleId: "identity-crypto-pqc"
+theory:
+  - title: "1. Cifras Simétricas & Modos de Operação"
+    summary: "Mesma chave secreta compartilha sigilo com alta velocidade para grandes volumes de dados."
+    keyPoints:
+      - "Algoritmos: AES (128/192/256 bits, blocos de 128 bits, padrão atual); Twofish e Blowfish (64 bits, legado); IDEA (64 bits); 3DES (112 bits efetivos, depreciado); RC4 (cifra de fluxo com vieses estatísticos graves — proibida)."
+      - "Modos de operação: ECB (Electronic Codebook — blocos iguais geram saídas iguais, vaza padrões); CBC (encadeia com IV aleatório, apenas confidencialidade); CTR (transforma bloco em fluxo via contador); GCM (Galois/Counter Mode — AEAD: confidencialidade + integridade/autenticidade)."
+    cebraspeTraps:
+      - "PEGADINHA: 'O modo ECB do AES é recomendado para cifrar imagens e bancos de dados porque cada bloco é cifrado de forma independente com o mesmo resultado' -> ERRADO! Exatamente por blocos idênticos gerarem textos cifrados idênticos, o ECB vaza padrões semânticos."
+  - title: "2. Criptografia Assimétrica, Diffie-Hellman & Protocolo Signal"
+    summary: "Par de chaves (pública/privada) resolve distribuição de chaves, autenticação e não-repúdio."
+    keyPoints:
+      - "RSA (baseado na dificuldade de fatorar números primos grandes) vs ECC (Curvas Elípticas — oferece mesma segurança com chaves muito menores: ECC 256 bits ≈ RSA 3072 bits)."
+      - "Diffie-Hellman (DH / ECDHE): protocolo de acordo de chaves sobre canal público; a variante efêmera (ECDHE) garante Sigilo Perfeito Futuro (Forward Secrecy)."
+      - "Protocolo Signal: base da mensageria segura moderna (Signal, WhatsApp). Combina X3DH (acordo assíncrono inicial) + Double Ratchet (deriva novas chaves efêmeras a cada mensagem, garantindo Forward Secrecy e Post-Compromise Security)."
+  - title: "3. Hashes Criptográficos & Certificação Digital (PKI)"
+    summary: "Funções unidirecionais que garantem integridade e sustentam assinaturas digitais."
+    keyPoints:
+      - "Propriedades: resistência à pré-imagem, segunda pré-imagem e resistência a colisões."
+      - "Famílias: MD5 (128 bits) e SHA-1 (160 bits) possuem colisões práticas conhecidas (obsoletos para segurança). SHA-2 (SHA-256, SHA-512) e SHA-3 (Keccak/Sponge) são seguros."
+      - "Certificação Digital: certificado X.509 assinado por Autoridade Certificadora (AC) vincula chave pública ao titular; revogação verificada via CRL (LCR) ou OCSP."
+  - title: "4. Ataques Criptográficos & Blockchain"
+    summary: "Vulnerabilidades de implementação, ataques matemáticos e registros distribuídos."
+    keyPoints:
+      - "Ataques: Força bruta (espaço de chaves), criptoanálise (texto conhecido/escolhido), Man-in-the-Middle (MITM — sem autenticação do acordo de chaves) e Canal Lateral (Side-Channel: mede tempo de execução, consumo de energia ou radiação eletromagnética)."
+      - "Blockchain: registro distribuído encadeando blocos via hashes criptográficos (Merkle Trees) e assinaturas digitais, oferecendo imutabilidade e consenso sem autoridade central."
+tradeoffs:
+  - approach: "AES-GCM (AEAD) vs AES-CBC + HMAC"
+    strengths: "AES-GCM entrega confidencialidade e autenticidade em uma única passagem paralelizável (suporte em hardware AES-NI)."
+    weaknesses: "Reuso de nonce/IV no GCM é catastrófico (quebra autenticidade e vaza keystream)."
+    bestFor: "Padrão moderno (TLS 1.3, IPsec, armazenamento) com geração estrita de nonce único."
+  - approach: "ECC (ECDSA/Ed25519) vs RSA-3072"
+    strengths: "Chaves 12x menores, handshakes muito mais rápidos e menor consumo de bateria/CPU."
+    weaknesses: "Ambos são vulneráveis a computadores quânticos futuros (Algoritmo de Shor)."
+    bestFor: "Sistemas clássicos modernos até a migração para PQC."
+failureModes:
+  - name: "Reuso de Nonce em AES-GCM ou CTR"
+    symptom: "XOR de dois ciphertexts com mesma chave e mesmo nonce cancela o keystream e expõe o texto claro."
+    mitigation: "Usar geradores determinísticos/contadores únicos ou XChaCha20-Poly1305 / AES-GCM-SIV."
+  - name: "Uso de SHA-1 ou MD5 em Assinaturas"
+    symptom: "Atacante gera dois documentos diferentes com o mesmo hash (colisão) invalidando o não-repúdio."
+    mitigation: "Migrar integralmente para SHA-256/SHA-384/SHA-3."
+codeExample:
+  title: "Cifragem Autenticada AES-256-GCM em Python (cryptography)"
+  language: "python"
+  summary: "Uso correto de cifra AEAD com nonce aleatório de 96 bits e dados associados (AAD)."
+  code: |
+    import os
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    key = AESGCM.generate_key(bit_length=256)
+    aesgcm = AESGCM(key)
+    nonce = os.urandom(12)  # 96 bits únicos por operação!
+    aad = b"header-nao-cifrado-mas-autenticado"
+    ciphertext = aesgcm.encrypt(nonce, b"dados-sensiveis-anpd", aad)
+    plaintext = aesgcm.decrypt(nonce, ciphertext, aad)
+quiz:
+  - id: "cry-ecb-vs-gcm"
+    question: "Por que o modo de operação AES-GCM é preferido ao AES-ECB em sistemas modernos?"
+    options:
+      - "Porque o ECB utiliza chaves assimétricas mais lentas"
+      - "Porque o ECB cifra blocos idênticos de forma idêntica vazando padrões, enquanto o GCM é AEAD garantindo confidencialidade e autenticidade"
+      - "Porque o GCM dispensa o uso de chave secreta"
+      - "Porque o ECB é resistente à computação quântica"
+    correctIndex: 1
+    explanation: "ECB não usa IV nem difusão entre blocos; GCM combina modo CTR com autenticação GHASH (AEAD)."
+  - id: "cry-signal-ratchet"
+    question: "Qual combinação de mecanismos permite ao Protocolo Signal garantir Forward Secrecy e Post-Compromise Security em conversas assíncronas?"
+    options:
+      - "RC4 e MD5 com chave estática"
+      - "X3DH (acordo inicial) e Double Ratchet (renovação contínua de chaves por mensagem)"
+      - "Apenas AES-ECB com chave pré-compartilhada"
+      - "FTP sobre UDP"
+    correctIndex: 1
+    explanation: "O Double Ratchet avança cadeias criptográficas (simétrica + Diffie-Hellman) a cada mensagem trocada."
+  - id: "cry-hash-collisions"
+    question: "Quais algoritmos de hash criptográfico são considerados obsoletos para assinaturas digitais devido a ataques práticos de colisão?"
+    options:
+      - "SHA-256 e SHA-3"
+      - "MD5 e SHA-1"
+      - "SHA-512 e BLAKE3"
+      - "SHA-384 e SHA3-256"
+    correctIndex: 1
+    explanation: "MD5 (128 bits) e SHA-1 (160 bits) têm colisões demonstradas na prática e foram descontinuados."
+  - id: "cry-ecc-vs-rsa"
+    question: "Em comparação ao RSA, qual é a principal vantagem prática da Criptografia de Curvas Elípticas (ECC)?"
+    options:
+      - "Alcança nível de segurança equivalente com tamanhos de chave significativamente menores e menor custo computacional"
+      - "Não depende de matemática modular nem de chaves privadas"
+      - "É imune ao algoritmo quântico de Shor"
+      - "Substitui funções hash em certificados X.509"
+    correctIndex: 0
+    explanation: "Uma chave ECC de 256 bits oferece segurança comparável a uma chave RSA de 3072 bits."
+  - id: "cry-side-channel"
+    question: "Um atacante que mede variações de tempo de resposta ou consumo energético de um cartão inteligente para deduzir bits da chave privada está executando um:"
+    options:
+      - "Ataque de canal lateral (Side-Channel Attack)"
+      - "DNS Poisoning"
+      - "MAC Flooding"
+      - "Buffer Overflow"
+    correctIndex: 0
+    explanation: "Ataques de canal lateral exploram vazamentos físicos ou temporais da implementação, não fraquezas matemáticas do algoritmo."
+interviewQuestions:
+  - prompt: "Explique a diferença entre confidencialidade, integridade, autenticidade e não-repúdio usando AES-GCM, SHA-256 e RSA/ECDSA."
+    strongAnswerHint: "AES-GCM garante confidencialidade + integridade/autenticidade simétrica (sem não-repúdio, pois ambos têm a chave); assinatura digital (Hash SHA-256 + chave privada RSA/ECDSA) garante integridade, autenticidade e não-repúdio."
+furtherReading:
+  - title: "NIST SP 800-38D — Recommendation for Block Cipher Modes: GCM"
+    url: "https://csrc.nist.gov/pubs/sp/800/38/d/final"
+    note: "Especificação oficial do modo AEAD GCM."
+  - title: "Signal Protocol Specifications"
+    url: "https://signal.org/docs/"
+    note: "Documentação oficial de X3DH e Double Ratchet."
+---

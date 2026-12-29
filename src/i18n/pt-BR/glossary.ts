@@ -578,5 +578,47 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Separação entre planos de controle e dados (SDN), comutação por rótulos (MPLS) e compartilhamento de IPv4 público (CGNAT).',
     details:
       'O SDN centraliza decisões em um controlador programável (OpenFlow). O MPLS encaminha pacotes por rótulos L2.5 sem consultar tabela IP completa. No CGNAT (`100.64.0.0/10`), a perícia exige IP + Porta de Origem + Timestamp UTC para identificar o assinante.'
+  },
+  'pqc-ml-kem-dsa': {
+    term: 'PQC (ML-KEM, ML-DSA, SLH-DSA)',
+    summary: 'Padrões NIST FIPS 203, 204 e 205 de criptografia pós-quântica resistentes ao algoritmo de Shor.',
+    details:
+      'FIPS 203 (ML-KEM / Kyber) realiza encapsulamento de chaves; FIPS 204 (ML-DSA / Dilithium) e FIPS 205 (SLH-DSA / SPHINCS+) proveem assinaturas digitais resistentes à computação quântica.'
+  },
+  'hsm-pam': {
+    term: 'HSM & PAM',
+    summary: 'Custódia física de chaves em hardware (HSM FIPS 140-3) e cofre/proxy de acessos privilegiados Just-in-Time (PAM).',
+    details:
+      'O HSM gera e protege chaves em hardware tamper-responsive sem expô-las em texto claro. O PAM elimina senhas compartilhadas, aplicando MFA, aprovação JIT e gravação de sessões.'
+  },
+  'zero-trust-pdp-pep': {
+    term: 'Zero Trust (NIST SP 800-207)',
+    summary: 'Modelo sem confiança implícita na rede, baseado em verificação contínua via PDP (Policy Engine/Admin) e PEP.',
+    details:
+      'Cada requisição é avaliada por identidade, postura do dispositivo e contexto antes do PEP liberar o acesso ao recurso específico.'
+  },
+  'mitre-attack-cti': {
+    term: 'MITRE ATT&CK & CTI (STIX/TAXII)',
+    summary: 'Matriz de táticas e técnicas adversárias (TTPs) e padrões de troca de inteligência de ameaças (NIST SP 800-150).',
+    details:
+      'Enquanto IoCs (hashes/IPs) mudam rapidamente, mapear TTPs no MITRE ATT&CK e compartilhar via STIX/TAXII eleva a detecção resiliente no SOC/NDR.'
+  },
+  'nist-csf-2-ppsi': {
+    term: 'NIST CSF 2.0 & PPSI (MGI)',
+    summary: 'Framework de cibersegurança em 6 funções (Govern no centro) e Programa de Privacidade e SI da SGD/MGI.',
+    details:
+      'O CSF 2.0 adicionou a função GOVERN às funções Identify, Protect, Detect, Respond e Recover. O PPSI estrutura diagnóstico e maturidade em órgãos do SISP.'
+  },
+  'rto-rpo-bia': {
+    term: 'BIA, RTO, RPO & MTD',
+    summary: 'Métricas de continuidade de negócios (NIST SP 800-34 r1) para perda aceitável de dados (RPO) e tempo de retomada (RTO).',
+    details:
+      'A BIA identifica processos críticos. O RPO define a janela máxima de perda de dados; o RTO define o tempo máximo de restauração (sempre ≤ MTD).'
+  },
+  'lgpd-res-15-anpd': {
+    term: 'LGPD & Res. CD/ANPD nº 15/2024',
+    summary: 'Lei Geral de Proteção de Dados (13.709/2018) e regulamento de comunicação de incidentes à ANPD em 3 dias úteis.',
+    details:
+      'Estabelece bases legais (Art. 7º e 11), direitos dos titulares, papel do Encarregado (Res. 18/2024) e comunicação de incidentes com risco relevante em até 3 dias úteis.'
   }
 };

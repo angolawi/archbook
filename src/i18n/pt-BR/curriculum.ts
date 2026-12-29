@@ -66,6 +66,30 @@ export const PT_BR_MODULES: Record<string, ModuleTranslation> = {
     shortTitle: 'Redes',
     description:
       'Modelos OSI e TCP/IP, arquiteturas cliente-servidor e P2P, protocolos de transporte, roteamento e aplicação.'
+  },
+  'cyber-defense-ops': {
+    title: 'Riscos, Defesa Cibernética & Incidentes',
+    shortTitle: 'Defesa Cibernética',
+    description:
+      'GAV, NIST 800-30/40/61/150/218, MITRE ATT&CK, CTI, NDR, AppSec/IA (AI RMF) e Cloud/OpenShift.'
+  },
+  'identity-crypto-pqc': {
+    title: 'Identidades, Zero Trust, Criptografia & PQC',
+    shortTitle: 'Zero Trust & PQC',
+    description:
+      'Zero Trust (NIST 800-207), Active Directory, Hardening Windows/RHEL, Criptografia Clássica, PQC (FIPS 203-205), HSM e PAM.'
+  },
+  'forensics-malware-os': {
+    title: 'Forense Digital, Malware & Sistemas Operacionais',
+    shortTitle: 'Forense & Malware',
+    description:
+      'Análise de malware, engenharia reversa, cadeia de custódia, NIST 800-86/88/101, sistemas de arquivos e recuperação.'
+  },
+  'governance-lgpd-ppsi': {
+    title: 'Governança, Continuidade, PPSI & LGPD',
+    shortTitle: 'Governança & LGPD',
+    description:
+      'NIST 800-53/34/161, CSF 2.0, PPSI/MGI, ITIL 4, LGPD, Resoluções ANPD, Marco Civil e ECA Digital.'
   }
 };
 
@@ -695,6 +719,122 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     objectives: [
       'Descrever a arquitetura de gerenciamento FCAPS/SNMP (SMI, MIB, PDUs Get/Set/Trap/Inform e segurança SNMPv3)',
       'Explicar transporte multimídia em tempo real (Jitter Buffer, RTP/RTCP) e sinalização VoIP com SIP/SDP'
+    ]
+  },
+
+  // 12. Riscos, Defesa Cibernética & Incidentes
+  'risk-vulnerability-patch': {
+    title: 'Gestão de Riscos, Ameaças, Vulnerabilidades & Patching',
+    subtitle:
+      'NIST SP 800-30 r1, NIST SP 800-40 r4, GAV, risco residual, KRIs, redução da superfície de ataque e ISO/IEC 27001/27002.',
+    objectives: [
+      'Aplicar avaliação de riscos (ameaça, vulnerabilidade, impacto, probabilidade e risco residual) conforme NIST SP 800-30 r1',
+      'Estruturar Gestão de Ameaças e Vulnerabilidades (GAV) e ciclo corporativo de Patch Management (NIST SP 800-40 r4)'
+    ]
+  },
+  'cti-purple-incident-response': {
+    title: 'CTI, Purple Team, MITRE ATT&CK, NDR & Resposta a Incidentes',
+    subtitle:
+      'Red/Blue/Purple Team, IoCs, TTPs, STIX/TAXII (NIST SP 800-150), NDR, ciclo de resposta NIST SP 800-61 r3 e gestão de logs (800-92).',
+    objectives: [
+      'Integrar Cyber Threat Intelligence (STIX/TAXII, IoCs, MITRE ATT&CK) e exercícios Purple Team ao SOC',
+      'Executar o ciclo de resposta a incidentes do NIST SP 800-61 r3 apoiado por NDR e gestão centralizada de logs (NIST SP 800-92)'
+    ]
+  },
+  'appsec-devsecops-ai-security': {
+    title: 'AppSec (SDL/CLASP/OWASP), SSDF & Segurança de IA Generativa',
+    subtitle:
+      'NIST SP 800-218 (SSDF v1.1), 800-218A (GenAI), SAST (SonarQube, CodeQL, GitHub Enterprise), OWASP Top 10 & LLM Top 10, NIST AI RMF.',
+    objectives: [
+      'Integrar SDL, CLASP, SAST (SonarQube/CodeQL) e práticas SSDF (NIST 800-218) ao ciclo DevSecOps',
+      'Mitigar ameaças a LLMs e IA Generativa aplicando NIST AI 100-1 (AI RMF) e NIST SP 800-218A'
+    ]
+  },
+  'cloud-containers-openshift': {
+    title: 'Segurança em Nuvem (Entra ID/Multicloud) & Contêineres/OpenShift',
+    subtitle:
+      'NIST SP 800-145, responsabilidade compartilhada, IAM em nuvem (Microsoft Entra ID), NIST SP 800-190, Kubernetes, OpenShift e runtime security.',
+    objectives: [
+      'Delimitar responsabilidades de segurança em IaaS/PaaS/SaaS (NIST 800-145) e governar identidades com Entra ID',
+      'Endurecer imagens, registros, Network Policies e runtime de contêineres no Kubernetes/OpenShift (NIST 800-190)'
+    ]
+  },
+
+  // 13. Identidades, Zero Trust, Criptografia & PQC
+  'zero-trust-iam-ad-hardening': {
+    title: 'Zero Trust (800-207), IAM (800-63), Active Directory & Hardening',
+    subtitle:
+      'PDP/PEP no NIST 800-207, NIST 800-63-3/4 (IAL/AAL/FAL), SAML, FIDO2/WebAuthn, Biometria, hardening de AD, Windows 11/Server, RHEL e Firewalls (800-41).',
+    objectives: [
+      'Arquitetar controle de acesso contextual Zero Trust (PDP/PEP) e níveis de garantia digital (NIST SP 800-63-4)',
+      'Aplicar hardening em Active Directory, controladores de domínio, Windows 11/Server e Red Hat Enterprise Linux'
+    ]
+  },
+  'crypto-classic-pki-signal': {
+    title: 'Criptografia Clássica, Hashes, PKI, Signal & Blockchain',
+    subtitle:
+      'AES, RSA, ECC, 3DES, Blowfish, Twofish, IDEA, RC4, modos de operação, Diffie-Hellman, Protocolo Signal, MD5/SHA-1/2/3, ataques e Blockchain.',
+    objectives: [
+      'Comparar cifras simétricas, assimétricas, modos de operação, funções hash e vulnerabilidades clássicas',
+      'Explicar troca de chaves (Diffie-Hellman, Signal), certificação digital (PKI) e registros distribuídos (Blockchain)'
+    ]
+  },
+  'post-quantum-hsm-pam': {
+    title: 'Criptografia Pós-Quântica (PQC), HSMs & Gestão de Privilégios (PAM)',
+    subtitle:
+      'Impacto quântico (Shor/Grover), padrões NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) e FIPS 205 (SLH-DSA), HSMs e arquitetura PAM.',
+    objectives: [
+      'Avaliar o impacto de algoritmos quânticos e planejar migração para FIPS 203 (ML-KEM), 204 (ML-DSA) e 205 (SLH-DSA)',
+      'Integrar HSMs para ciclo de vida de chaves e cofres PAM com MFA, menor privilégio e gravação de sessões'
+    ]
+  },
+
+  // 14. Forense Digital, Malware & Sistemas Operacionais
+  'malware-reverse-engineering': {
+    title: 'Análise de Código Malicioso & Engenharia Reversa',
+    subtitle:
+      'Taxonomia de malware (ransomware, rootkit, fileless, polimórfico, etc.), análise estática/dinâmica, sandboxing, packers, debuggers e Assembly.',
+    objectives: [
+      'Classificar tipos de malware (vírus, worm, trojan, rootkit, fileless, ransomware, polimórfico) e seus vetores',
+      'Diferenciar análise estática e dinâmica, técnicas de ofuscação/packers, descompilação e debuggers em Assembly'
+    ]
+  },
+  'digital-forensics-custody-os': {
+    title: 'Forense Digital, Cadeia de Custódia, Sistemas de Arquivos & Nuvem',
+    subtitle:
+      'NIST SP 800-86, 800-101 r1 (Mobile), 800-88 r1 (Sanitização), OSINT, esteganografia, NTFS/FAT32/exFAT/EXT3/EXT4/XFS e recuperação em nuvem.',
+    objectives: [
+      'Aplicar preservação da cadeia de custódia, forense computacional/mobile (NIST 800-86/101) e sanitização (800-88)',
+      'Comparar organização e metadados de sistemas de arquivos (NTFS, EXT4, XFS) e segurança em Windows, Linux, Android e iOS'
+    ]
+  },
+
+  // 15. Governança, Continuidade, PPSI & Proteção de Dados
+  'security-architecture-bcm-dr': {
+    title: 'Arquitetura de Controles, C-SCRM, Continuidade (BCM) & DRP',
+    subtitle:
+      'NIST SP 800-53 r5, 800-171 r3, 800-161 r1 (C-SCRM), 800-34 r1 (Contingency Planning), BIA, RTO/RPO, backups e testes de recuperação.',
+    objectives: [
+      'Integrar controles preventivos, detectivos e responsivos (NIST 800-53 r5) e riscos na cadeia de suprimentos (800-161 r1)',
+      'Estruturar BIA, métricas RTO/RPO/MTD, planos de continuidade/DR (NIST 800-34 r1) e estratégias de backup resiliente'
+    ]
+  },
+  'governance-ppsi-csf-itil': {
+    title: 'Governança de SI/TI, NIST CSF 2.0, PPSI (MGI), CIS & ITIL 4',
+    subtitle:
+      'NIST CSWP 29 (CSF 2.0), PPSI/SGD/MGI, maturidade, PNSI, PNCiber, E-Ciber, CIS Controls, ISO/IEC 27001/27002:2022 e ITIL 4.',
+    objectives: [
+      'Dominar funções e governança do NIST CSF 2.0, CIS Controls e estrutura do PPSI/MGI na Administração Pública',
+      'Relacionar PNSI, PNCiber, E-Ciber e gerenciamento de serviços ITIL 4 à evolução da maturidade cibernética'
+    ]
+  },
+  'lgpd-anpd-marco-civil-eca': {
+    title: 'LGPD, Resoluções ANPD, Marco Civil & ECA Digital',
+    subtitle:
+      'Lei 13.709/2018, Res. CD/ANPD 15/2024, 18/2024 e 36/2026, Marco Civil (Lei 12.965/2014 + Decretos 12.975/12.976 de 2026) e Lei 15.211/2025.',
+    objectives: [
+      'Aplicar bases legais, direitos dos titulares, papel do Encarregado (Res. 18/2024) e comunicação de incidentes (Res. 15/2024)',
+      'Compreender obrigações de plataformas, Marco Civil (Decretos 12.975 e 12.976/2026) e proteção infantojuvenil (Lei 15.211/2025)'
     ]
   }
 };

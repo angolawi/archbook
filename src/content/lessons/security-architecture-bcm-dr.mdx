@@ -1,0 +1,119 @@
+---
+slug: "security-architecture-bcm-dr"
+title: "Arquitetura de Controles, C-SCRM, Continuidade (BCM) & DRP"
+subtitle: "NIST SP 800-53 r5, 800-171 r3, 800-161 r1 (C-SCRM), 800-34 r1 (Contingency Planning), BIA, RTO/RPO, backups e testes de recuperação."
+moduleId: "governance-lgpd-ppsi"
+theory:
+  - title: "1. Arquitetura de Controles & Catálogo NIST SP 800-53 r5 / 800-171 r3"
+    summary: "Definição integrada de controles preventivos, detectivos e responsivos alinhados aos riscos institucionais."
+    keyPoints:
+      - "Controles Preventivos (impedem o evento: MFA, WAF, criptografia, ACL), Detectivos (identificam: SIEM, IDS, auditoria) e Responsivos/Corretivos (contêm e restauram: SOAR, DRP, rollback)."
+      - "NIST SP 800-53 r5: catálogo abrangente com 20 famílias de controles de segurança e privacidade (ex.: AC Access Control, AU Audit, CM Configuration Management, CP Contingency Planning, IR Incident Response, SC System & Comms Protection, SR Supply Chain Risk Management, PT PII Processing)."
+      - "NIST SP 800-171 r3: requisitos derivados para proteger CUI (Controlled Unclassified Information) em ambientes não federais/parceiros."
+  - title: "2. Riscos na Cadeia de Suprimentos (NIST SP 800-161 r1 — C-SCRM)"
+    summary: "Gestão de riscos cibernéticos em fornecedores, software de terceiros, nuvem e componentes."
+    keyPoints:
+      - "C-SCRM (Cybersecurity Supply Chain Risk Management) avalia criticidade de fornecedores, exige SBOM (Software Bill of Materials), verificação de proveniência, cláusulas de notificação de incidentes e menor privilégio em integrações B2B."
+  - title: "3. Continuidade de Negócios (NIST SP 800-34 r1): BIA, RTO, RPO & MTD"
+    summary: "Planejamento de contingência para garantir sobrevivência operacional diante de desastres ou ataques destrutivos."
+    keyPoints:
+      - "BIA (Business Impact Analysis): etapa inicial que identifica processos críticos, dependências e quantifica o impacto da indisponibilidade ao longo do tempo."
+      - "RPO (Recovery Point Objective): perda máxima tolerável de dados medida no tempo (define a frequência de backup/replicação)."
+      - "RTO (Recovery Time Objective): tempo máximo aceitável para restaurar o serviço após um desastre."
+      - "MTD (Maximum Tolerable Downtime): tempo máximo que a organização suporta antes de danos irreversíveis. Regra obrigatória: RTO ≤ MTD."
+    cebraspeTraps:
+      - "PEGADINHA: 'O RPO representa o tempo máximo que o sistema pode ficar indisponível após um desastre até ser restabelecido' -> ERRADO! O tempo máximo para restabelecer o serviço é o RTO; o RPO refere-se à perda máxima aceitável de dados (ponto no tempo do último backup)."
+  - title: "4. Estratégias de Backup (3-2-1-1-0) & Testes de DRP"
+    summary: "Resiliência contra ransomware e validação prática dos planos de recuperação."
+    keyPoints:
+      - "Regra 3-2-1-1-0: 3 cópias dos dados, em 2 mídias diferentes, 1 cópia offsite, 1 cópia imutável/air-gapped (protegida contra cifragem/exclusão por ransomware) e 0 erros em testes de restauração."
+      - "Testes periódicos: Checklist -> Tabletop (simulado de mesa) -> Simulação funcional -> Failover paralelo/completo."
+tradeoffs:
+  - approach: "Ativo-Ativo Multi-Região vs Warm Standby vs Cold Backup"
+    strengths: "Ativo-Ativo entrega RTO/RPO próximos de zero; Cold Backup tem custo mínimo."
+    weaknesses: "Ativo-Ativo exige replicação síncrona/complexa e dobra custo de infraestrutura; Cold Backup tem RTO de horas/dias."
+    bestFor: "Ativo-Ativo/Warm Standby para sistemas Tier-0 (Pix/Core); Cold/Imutável para arquivamento."
+failureModes:
+  - name: "Backups Online Cifrados Junto com a Produção"
+    symptom: "Ransomware com credenciais administrativas apaga ou cifra snapshots e compartilhamentos SMB de backup."
+    mitigation: "Exigir cofres imutáveis (Object Lock/WORM) com credenciais segregadas (fora do AD principal)."
+codeExample:
+  title: "Matriz BIA & Política de Backup Imutável (YAML)"
+  language: "yaml"
+  summary: "Definição de objetivos RTO/RPO por criticidade e política WORM alinhada ao NIST SP 800-34 r1."
+  code: |
+    bcm_tiers:
+      tier_0_pagamentos:
+        mtd_minutes: 60
+        rto_minutes: 15
+        rpo_minutes: 0
+        dr_strategy: "active_active_sync"
+      tier_1_corporativo:
+        mtd_hours: 24
+        rto_hours: 4
+        rpo_minutes: 15
+        backup_policy: "3-2-1-1-0"
+        immutability_worm_days: 30
+        restore_test_frequency: "monthly"
+quiz:
+  - id: "bcm-rto-vs-rpo"
+    question: "Em Gestão de Continuidade de Negócios (NIST SP 800-34 r1), qual é a diferença exata entre RPO e RTO?"
+    options: [
+      "RPO mede o custo financeiro do servidor e RTO mede o número de usuários",
+      "RPO define a perda máxima aceitável de dados (no tempo), enquanto RTO define o tempo máximo tolerável para restaurar o serviço",
+      "RTO deve ser sempre maior que o MTD (Maximum Tolerable Downtime)",
+      "Ambos referem-se exclusivamente à largura de banda da rede"
+    ]
+    correctIndex: 1
+    explanation: "RPO (Recovery Point Objective) trata da perda de dados; RTO (Recovery Time Objective) trata do tempo de retomada, devendo ser ≤ MTD."
+  - id: "bcm-bia-purpose"
+    question: "Qual instrumento do planejamento de continuidade identifica os processos críticos de negócio, suas dependências e o impacto da interrupção para definir RTO e RPO?"
+    options: [
+      "Análise de Impacto nos Negócios (BIA — Business Impact Analysis)",
+      "Tabela ARP",
+      "Regra YARA",
+      "Protocolo OSPF"
+    ]
+    correctIndex: 0
+    explanation: "A BIA fundamenta as decisões de prioridade, RTO, RPO e investimentos em DRP."
+  - id: "bcm-backup-32110"
+    question: "Na estratégia moderna de backup 3-2-1-1-0 contra ransomware, o segundo '1' e o '0' representam respectivamente:"
+    options: [
+      "1 servidor na nuvem e 0 criptografia",
+      "1 cópia imutável ou air-gapped e 0 erros verificados em testes periódicos de restauração",
+      "1 fita LTO e 0 usuários autenticados",
+      "1 semana de retenção e 0 redundância"
+    ]
+    correctIndex: 1
+    explanation: "Imutabilidade (WORM/air-gap) impede que o ransomware destrua backups, e testes garantem restauração sem erros."
+  - id: "bcm-800-53-control-types"
+    question: "Um sistema SIEM que correlaciona logs para gerar alertas de invasão e um firewall que bloqueia conexões não autorizadas classificam-se, respectivamente, como controles:"
+    options: [
+      "Corretivo e Físico",
+      "Detectivo e Preventivo",
+      "Preventivo e Responsivo",
+      "Dissuasivo e Compensatório apenas"
+    ]
+    correctIndex: 1
+    explanation: "Firewall bloqueia antes (Preventivo); SIEM identifica e alerta (Detectivo); SOAR/DRP respondem e recuperam (Responsivo/Corretivo)."
+  - id: "bcm-800-161-cscrm"
+    question: "O foco principal do NIST SP 800-161 r1 (C-SCRM) é:"
+    options: [
+      "Configurar sub-redes IPv6 SLAAC",
+      "Gerenciar riscos de segurança cibernética na cadeia de suprimentos (fornecedores, software de terceiros, componentes e serviços)",
+      "Substituir a LGPD no setor privado",
+      "Realizar engenharia reversa de malware em Assembly"
+    ]
+    correctIndex: 1
+    explanation: "C-SCRM trata da identificação, avaliação e mitigação de riscos introduzidos por fornecedores e cadeia de software."
+interviewQuestions:
+  - prompt: "Um sistema crítico exige RPO = 15 min e RTO = 1 hora, mas um ransomware comprometeu o datacenter primário. Como o DRP garante a retomada?"
+    strongAnswerHint: "Via BIA prévia, replicação contínua (RPO ≤ 15 min), backups imutáveis (WORM/air-gap) fora do domínio AD comprometido, runbooks de failover testados e validação de integridade antes de religar."
+furtherReading:
+  - title: "NIST SP 800-34 r1 — Contingency Planning Guide"
+    url: "https://csrc.nist.gov/pubs/sp/800/34/r1/final"
+    note: "Guia de continuidade de negócios, BIA, RTO/RPO e DRP."
+  - title: "NIST SP 800-53 r5 — Security and Privacy Controls"
+    url: "https://csrc.nist.gov/pubs/sp/800/53/r5/final"
+    note: "Catálogo completo de 20 famílias de controles."
+---

@@ -65,6 +65,18 @@ import { overlay as caseChatSystem } from './case-chat-system';
 import { overlay as caseNewsFeed } from './case-news-feed';
 import { overlay as caseInstantPayments } from './case-instant-payments';
 import { overlay as caseMedicalAppointments } from './case-medical-appointments';
+import { overlay as riskVulnerabilityPatch } from './risk-vulnerability-patch';
+import { overlay as ctiPurpleIncidentResponse } from './cti-purple-incident-response';
+import { overlay as appsecDevsecopsAiSecurity } from './appsec-devsecops-ai-security';
+import { overlay as cloudContainersOpenshift } from './cloud-containers-openshift';
+import { overlay as zeroTrustIamAdHardening } from './zero-trust-iam-ad-hardening';
+import { overlay as cryptoClassicPkiSignal } from './crypto-classic-pki-signal';
+import { overlay as postQuantumHsmPam } from './post-quantum-hsm-pam';
+import { overlay as malwareReverseEngineering } from './malware-reverse-engineering';
+import { overlay as digitalForensicsCustodyOs } from './digital-forensics-custody-os';
+import { overlay as securityArchitectureBcmDr } from './security-architecture-bcm-dr';
+import { overlay as governancePpsiCsfItil } from './governance-ppsi-csf-itil';
+import { overlay as lgpdAnpdMarcoCivilEca } from './lgpd-anpd-marco-civil-eca';
 
 export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'requirements-constraints': requirementsConstraints,
@@ -132,5 +144,17 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'case-chat-system': caseChatSystem,
   'case-news-feed': caseNewsFeed,
   'case-instant-payments': caseInstantPayments,
-  'case-medical-appointments': caseMedicalAppointments
+  'case-medical-appointments': caseMedicalAppointments,
+  'risk-vulnerability-patch': riskVulnerabilityPatch,
+  'cti-purple-incident-response': ctiPurpleIncidentResponse,
+  'appsec-devsecops-ai-security': appsecDevsecopsAiSecurity,
+  'cloud-containers-openshift': cloudContainersOpenshift,
+  'zero-trust-iam-ad-hardening': zeroTrustIamAdHardening,
+  'crypto-classic-pki-signal': cryptoClassicPkiSignal,
+  'post-quantum-hsm-pam': postQuantumHsmPam,
+  'malware-reverse-engineering': malwareReverseEngineering,
+  'digital-forensics-custody-os': digitalForensicsCustodyOs,
+  'security-architecture-bcm-dr': securityArchitectureBcmDr,
+  'governance-ppsi-csf-itil': governancePpsiCsfItil,
+  'lgpd-anpd-marco-civil-eca': lgpdAnpdMarcoCivilEca
 };

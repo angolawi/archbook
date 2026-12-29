@@ -112,6 +112,38 @@ export const MODULES: ModuleMeta[] = [
     shortTitle: 'Redes',
     color: '#0d9488',
     description: 'Modelos OSI e TCP/IP, arquiteturas cliente-servidor e P2P, protocolos de transporte, roteamento e aplicação.'
+  },
+  {
+    id: 'cyber-defense-ops',
+    number: '12',
+    title: 'Riscos, Defesa Cibernética & Incidentes',
+    shortTitle: 'Defesa Cibernética',
+    color: '#dc2626',
+    description: 'GAV, NIST 800-30/40/61/150/218, MITRE ATT&CK, CTI, NDR, AppSec/IA (AI RMF) e Cloud/OpenShift.'
+  },
+  {
+    id: 'identity-crypto-pqc',
+    number: '13',
+    title: 'Identidades, Zero Trust, Criptografia & PQC',
+    shortTitle: 'Zero Trust & PQC',
+    color: '#9333ea',
+    description: 'Zero Trust (NIST 800-207), Active Directory, Hardening Windows/RHEL, Criptografia Clássica, PQC (FIPS 203-205), HSM e PAM.'
+  },
+  {
+    id: 'forensics-malware-os',
+    number: '14',
+    title: 'Forense Digital, Malware & Sistemas Operacionais',
+    shortTitle: 'Forense & Malware',
+    color: '#d97706',
+    description: 'Análise de malware, engenharia reversa, cadeia de custódia, NIST 800-86/88/101, sistemas de arquivos e recuperação.'
+  },
+  {
+    id: 'governance-lgpd-ppsi',
+    number: '15',
+    title: 'Governança, Continuidade, PPSI & LGPD',
+    shortTitle: 'Governança & LGPD',
+    color: '#0284c7',
+    description: 'NIST 800-53/34/161, CSF 2.0, PPSI/MGI, ITIL 4, LGPD, Resoluções ANPD, Marco Civil e ECA Digital.'
   }
 ];
 
@@ -1084,6 +1116,206 @@ export const LESSONS: LessonMeta[] = [
       'Explicar transporte multimídia em tempo real (Jitter Buffer, RTP/RTCP) e sinalização VoIP com SIP/SDP'
     ],
     tags: ['snmp', 'mib', 'smi', 'rtp', 'rtcp', 'sip', 'voip', 'multimedia']
+  },
+
+  // 12. Riscos, Defesa Cibernética & Incidentes
+  {
+    slug: 'risk-vulnerability-patch',
+    moduleId: 'cyber-defense-ops',
+    order: 1,
+    title: 'Gestão de Riscos, Ameaças, Vulnerabilidades & Patching',
+    subtitle: 'NIST SP 800-30 r1, NIST SP 800-40 r4, GAV, risco residual, KRIs, redução da superfície de ataque e ISO/IEC 27001/27002.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 7,
+    status: 'published',
+    objectives: [
+      'Aplicar avaliação de riscos (ameaça, vulnerabilidade, impacto, probabilidade e risco residual) conforme NIST SP 800-30 r1',
+      'Estruturar Gestão de Ameaças e Vulnerabilidades (GAV) e ciclo corporativo de Patch Management (NIST SP 800-40 r4)'
+    ],
+    tags: ['nist-800-30', 'nist-800-40', 'gav', 'risk-management', 'iso-27001', 'patch-management']
+  },
+  {
+    slug: 'cti-purple-incident-response',
+    moduleId: 'cyber-defense-ops',
+    order: 2,
+    title: 'CTI, Purple Team, MITRE ATT&CK, NDR & Resposta a Incidentes',
+    subtitle: 'Red/Blue/Purple Team, IoCs, TTPs, STIX/TAXII (NIST SP 800-150), NDR, ciclo de resposta NIST SP 800-61 r3 e gestão de logs (800-92).',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 6,
+    status: 'published',
+    objectives: [
+      'Integrar Cyber Threat Intelligence (STIX/TAXII, IoCs, MITRE ATT&CK) e exercícios Purple Team ao SOC',
+      'Executar o ciclo de resposta a incidentes do NIST SP 800-61 r3 apoiado por NDR e gestão centralizada de logs (NIST SP 800-92)'
+    ],
+    tags: ['cti', 'mitre-attack', 'nist-800-61', 'nist-800-150', 'nist-800-92', 'ndr', 'purple-team']
+  },
+  {
+    slug: 'appsec-devsecops-ai-security',
+    moduleId: 'cyber-defense-ops',
+    order: 3,
+    title: 'AppSec (SDL/CLASP/OWASP), SSDF & Segurança de IA Generativa',
+    subtitle: 'NIST SP 800-218 (SSDF v1.1), 800-218A (GenAI), SAST (SonarQube, CodeQL, GitHub Enterprise), OWASP Top 10 & LLM Top 10, NIST AI RMF.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 6,
+    status: 'published',
+    objectives: [
+      'Integrar SDL, CLASP, SAST (SonarQube/CodeQL) e práticas SSDF (NIST 800-218) ao ciclo DevSecOps',
+      'Mitigar ameaças a LLMs e IA Generativa aplicando NIST AI 100-1 (AI RMF) e NIST SP 800-218A'
+    ],
+    tags: ['appsec', 'ssdf', 'nist-800-218', 'ai-rmf', 'owasp', 'sonarqube', 'codeql', 'genai']
+  },
+  {
+    slug: 'cloud-containers-openshift',
+    moduleId: 'cyber-defense-ops',
+    order: 4,
+    title: 'Segurança em Nuvem (Entra ID/Multicloud) & Contêineres/OpenShift',
+    subtitle: 'NIST SP 800-145, responsabilidade compartilhada, IAM em nuvem (Microsoft Entra ID), NIST SP 800-190, Kubernetes, OpenShift e runtime security.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 6,
+    status: 'published',
+    objectives: [
+      'Delimitar responsabilidades de segurança em IaaS/PaaS/SaaS (NIST 800-145) e governar identidades com Entra ID',
+      'Endurecer imagens, registros, Network Policies e runtime de contêineres no Kubernetes/OpenShift (NIST 800-190)'
+    ],
+    tags: ['cloud-security', 'entra-id', 'nist-800-145', 'nist-800-190', 'openshift', 'kubernetes']
+  },
+
+  // 13. Identidades, Zero Trust, Criptografia & PQC
+  {
+    slug: 'zero-trust-iam-ad-hardening',
+    moduleId: 'identity-crypto-pqc',
+    order: 1,
+    title: 'Zero Trust (800-207), IAM (800-63), Active Directory & Hardening',
+    subtitle: 'PDP/PEP no NIST 800-207, NIST 800-63-3/4 (IAL/AAL/FAL), SAML, FIDO2/WebAuthn, Biometria, hardening de AD, Windows 11/Server, RHEL e Firewalls (800-41).',
+    duration: '18 min',
+    difficulty: 'Advanced',
+    stepCount: 6,
+    status: 'published',
+    objectives: [
+      'Arquitetar controle de acesso contextual Zero Trust (PDP/PEP) e níveis de garantia digital (NIST SP 800-63-4)',
+      'Aplicar hardening em Active Directory, controladores de domínio, Windows 11/Server e Red Hat Enterprise Linux'
+    ],
+    tags: ['zero-trust', 'nist-800-207', 'nist-800-63', 'active-directory', 'hardening', 'fido2', 'saml']
+  },
+  {
+    slug: 'crypto-classic-pki-signal',
+    moduleId: 'identity-crypto-pqc',
+    order: 2,
+    title: 'Criptografia Clássica, Hashes, PKI, Signal & Blockchain',
+    subtitle: 'AES, RSA, ECC, 3DES, Blowfish, Twofish, IDEA, RC4, modos de operação, Diffie-Hellman, Protocolo Signal, MD5/SHA-1/2/3, ataques e Blockchain.',
+    duration: '16 min',
+    difficulty: 'Intermediate',
+    stepCount: 5,
+    status: 'published',
+    objectives: [
+      'Comparar cifras simétricas, assimétricas, modos de operação, funções hash e vulnerabilidades clássicas',
+      'Explicar troca de chaves (Diffie-Hellman, Signal), certificação digital (PKI) e registros distribuídos (Blockchain)'
+    ],
+    tags: ['cryptography', 'aes', 'rsa', 'ecc', 'sha3', 'signal', 'pki', 'blockchain']
+  },
+  {
+    slug: 'post-quantum-hsm-pam',
+    moduleId: 'identity-crypto-pqc',
+    order: 3,
+    title: 'Criptografia Pós-Quântica (PQC), HSMs & Gestão de Privilégios (PAM)',
+    subtitle: 'Impacto quântico (Shor/Grover), padrões NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) e FIPS 205 (SLH-DSA), HSMs e arquitetura PAM.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 6,
+    status: 'published',
+    objectives: [
+      'Avaliar o impacto de algoritmos quânticos e planejar migração para FIPS 203 (ML-KEM), 204 (ML-DSA) e 205 (SLH-DSA)',
+      'Integrar HSMs para ciclo de vida de chaves e cofres PAM com MFA, menor privilégio e gravação de sessões'
+    ],
+    tags: ['pqc', 'fips-203', 'fips-204', 'fips-205', 'hsm', 'pam', 'quantum']
+  },
+
+  // 14. Forense Digital, Malware & Sistemas Operacionais
+  {
+    slug: 'malware-reverse-engineering',
+    moduleId: 'forensics-malware-os',
+    order: 1,
+    title: 'Análise de Código Malicioso & Engenharia Reversa',
+    subtitle: 'Taxonomia de malware (ransomware, rootkit, fileless, polimórfico, etc.), análise estática/dinâmica, sandboxing, packers, debuggers e Assembly.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 5,
+    status: 'published',
+    objectives: [
+      'Classificar tipos de malware (vírus, worm, trojan, rootkit, fileless, ransomware, polimórfico) e seus vetores',
+      'Diferenciar análise estática e dinâmica, técnicas de ofuscação/packers, descompilação e debuggers em Assembly'
+    ],
+    tags: ['malware', 'reverse-engineering', 'ransomware', 'fileless', 'sandbox', 'assembly']
+  },
+  {
+    slug: 'digital-forensics-custody-os',
+    moduleId: 'forensics-malware-os',
+    order: 2,
+    title: 'Forense Digital, Cadeia de Custódia, Sistemas de Arquivos & Nuvem',
+    subtitle: 'NIST SP 800-86, 800-101 r1 (Mobile), 800-88 r1 (Sanitização), OSINT, esteganografia, NTFS/FAT32/exFAT/EXT3/EXT4/XFS e recuperação em nuvem.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Aplicar preservação da cadeia de custódia, forense computacional/mobile (NIST 800-86/101) e sanitização (800-88)',
+      'Comparar organização e metadados de sistemas de arquivos (NTFS, EXT4, XFS) e segurança em Windows, Linux, Android e iOS'
+    ],
+    tags: ['forensics', 'nist-800-86', 'nist-800-88', 'nist-800-101', 'filesystems', 'custody', 'osint']
+  },
+
+  // 15. Governança, Continuidade, PPSI & Proteção de Dados
+  {
+    slug: 'security-architecture-bcm-dr',
+    moduleId: 'governance-lgpd-ppsi',
+    order: 1,
+    title: 'Arquitetura de Controles, C-SCRM, Continuidade (BCM) & DRP',
+    subtitle: 'NIST SP 800-53 r5, 800-171 r3, 800-161 r1 (C-SCRM), 800-34 r1 (Contingency Planning), BIA, RTO/RPO, backups e testes de recuperação.',
+    duration: '16 min',
+    difficulty: 'Advanced',
+    stepCount: 5,
+    status: 'published',
+    objectives: [
+      'Integrar controles preventivos, detectivos e responsivos (NIST 800-53 r5) e riscos na cadeia de suprimentos (800-161 r1)',
+      'Estruturar BIA, métricas RTO/RPO/MTD, planos de continuidade/DR (NIST 800-34 r1) e estratégias de backup resiliente'
+    ],
+    tags: ['nist-800-53', 'nist-800-34', 'nist-800-161', 'bcm', 'drp', 'rto-rpo', 'bia']
+  },
+  {
+    slug: 'governance-ppsi-csf-itil',
+    moduleId: 'governance-lgpd-ppsi',
+    order: 2,
+    title: 'Governança de SI/TI, NIST CSF 2.0, PPSI (MGI), CIS & ITIL 4',
+    subtitle: 'NIST CSWP 29 (CSF 2.0), PPSI/SGD/MGI, maturidade, PNSI, PNCiber, E-Ciber, CIS Controls, ISO/IEC 27001/27002:2022 e ITIL 4.',
+    duration: '15 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Dominar funções e governança do NIST CSF 2.0, CIS Controls e estrutura do PPSI/MGI na Administração Pública',
+      'Relacionar PNSI, PNCiber, E-Ciber e gerenciamento de serviços ITIL 4 à evolução da maturidade cibernética'
+    ],
+    tags: ['ppsi', 'csf-2.0', 'cis-controls', 'pnciber', 'pnsi', 'itil-4', 'governance']
+  },
+  {
+    slug: 'lgpd-anpd-marco-civil-eca',
+    moduleId: 'governance-lgpd-ppsi',
+    order: 3,
+    title: 'LGPD, Resoluções ANPD, Marco Civil & ECA Digital',
+    subtitle: 'Lei 13.709/2018, Res. CD/ANPD 15/2024, 18/2024 e 36/2026, Marco Civil (Lei 12.965/2014 + Decretos 12.975/12.976 de 2026) e Lei 15.211/2025.',
+    duration: '18 min',
+    difficulty: 'Advanced',
+    stepCount: 5,
+    status: 'published',
+    objectives: [
+      'Aplicar bases legais, direitos dos titulares, papel do Encarregado (Res. 18/2024) e comunicação de incidentes (Res. 15/2024)',
+      'Compreender obrigações de plataformas, Marco Civil (Decretos 12.975 e 12.976/2026) e proteção infantojuvenil (Lei 15.211/2025)'
+    ],
+    tags: ['lgpd', 'anpd', 'res-15-2024', 'res-18-2024', 'marco-civil', 'eca-digital', 'privacidade']
   }
 ];
 

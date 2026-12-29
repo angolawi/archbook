@@ -65,6 +65,18 @@ import { postDiagramPtBr as caseChatSystem } from './case-chat-system';
 import { postDiagramPtBr as caseNewsFeed } from './case-news-feed';
 import { postDiagramPtBr as caseInstantPayments } from './case-instant-payments';
 import { postDiagramPtBr as caseMedicalAppointments } from './case-medical-appointments';
+import { postDiagramPtBr as riskVulnerabilityPatch } from './risk-vulnerability-patch';
+import { postDiagramPtBr as ctiPurpleIncidentResponse } from './cti-purple-incident-response';
+import { postDiagramPtBr as appsecDevsecopsAiSecurity } from './appsec-devsecops-ai-security';
+import { postDiagramPtBr as cloudContainersOpenshift } from './cloud-containers-openshift';
+import { postDiagramPtBr as zeroTrustIamAdHardening } from './zero-trust-iam-ad-hardening';
+import { postDiagramPtBr as cryptoClassicPkiSignal } from './crypto-classic-pki-signal';
+import { postDiagramPtBr as postQuantumHsmPam } from './post-quantum-hsm-pam';
+import { postDiagramPtBr as malwareReverseEngineering } from './malware-reverse-engineering';
+import { postDiagramPtBr as digitalForensicsCustodyOs } from './digital-forensics-custody-os';
+import { postDiagramPtBr as securityArchitectureBcmDr } from './security-architecture-bcm-dr';
+import { postDiagramPtBr as governancePpsiCsfItil } from './governance-ppsi-csf-itil';
+import { postDiagramPtBr as lgpdAnpdMarcoCivilEca } from './lgpd-anpd-marco-civil-eca';
 
 export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'requirements-constraints': requirementsConstraints,
@@ -132,5 +144,17 @@ export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'case-chat-system': caseChatSystem,
   'case-news-feed': caseNewsFeed,
   'case-instant-payments': caseInstantPayments,
-  'case-medical-appointments': caseMedicalAppointments
+  'case-medical-appointments': caseMedicalAppointments,
+  'risk-vulnerability-patch': riskVulnerabilityPatch,
+  'cti-purple-incident-response': ctiPurpleIncidentResponse,
+  'appsec-devsecops-ai-security': appsecDevsecopsAiSecurity,
+  'cloud-containers-openshift': cloudContainersOpenshift,
+  'zero-trust-iam-ad-hardening': zeroTrustIamAdHardening,
+  'crypto-classic-pki-signal': cryptoClassicPkiSignal,
+  'post-quantum-hsm-pam': postQuantumHsmPam,
+  'malware-reverse-engineering': malwareReverseEngineering,
+  'digital-forensics-custody-os': digitalForensicsCustodyOs,
+  'security-architecture-bcm-dr': securityArchitectureBcmDr,
+  'governance-ppsi-csf-itil': governancePpsiCsfItil,
+  'lgpd-anpd-marco-civil-eca': lgpdAnpdMarcoCivilEca
 };

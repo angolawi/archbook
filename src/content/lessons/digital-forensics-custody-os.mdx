@@ -1,0 +1,117 @@
+---
+slug: "digital-forensics-custody-os"
+title: "Forense Digital, Cadeia de Custódia, Sistemas de Arquivos & Nuvem"
+subtitle: "NIST SP 800-86, 800-101 r1 (Mobile), 800-88 r1 (Sanitização), OSINT, esteganografia, NTFS/FAT32/exFAT/EXT3/EXT4/XFS e recuperação em nuvem."
+moduleId: "forensics-malware-os"
+theory:
+  - title: "1. Forense Digital (NIST SP 800-86) & Cadeia de Custódia"
+    summary: "Metodologia científica para coleta, preservação e análise de evidências digitais admissíveis em juízo."
+    keyPoints:
+      - "4 fases do NIST SP 800-86: Coleta (Collection), Exame (Examination), Análise (Analysis) e Relatório (Reporting)."
+      - "Ordem de Volatilidade (RFC 3227): coletar primeiro o que se perde mais rápido — registradores/cache -> memória RAM -> tabelas de rede/processos -> sistemas de arquivos em disco -> mídias de backup."
+      - "Cadeia de Custódia: registro cronológico ininterrupto (quem coletou, lacre, data/hora UTC, custódia), uso de bloqueador de escrita (write-blocker) em hardware/software e cálculo de hash criptográfico (SHA-256) na aquisição e antes de cada perícia."
+    cebraspeTraps:
+      - "PEGADINHA: 'Ao chegar a um servidor comprometido em execução, o perito deve desligar imediatamente o equipamento da tomada antes de qualquer coleta para preservar os arquivos em disco' -> ERRADO! Desligar abruptamente destrói a memória RAM, conexões ativas, chaves em memória e malwares fileless."
+  - title: "2. Sistemas de Arquivos & Recuperação de Dados (Local e Nuvem)"
+    summary: "Organização lógica/física, metadados forenses e recuperação de arquivos apagados."
+    keyPoints:
+      - "FAT32 / exFAT: simples, sem journaling e sem ACLs nativas (FAT32 limita arquivo a 4 GB; exFAT suporta arquivos > 4 GB em mídias flash)."
+      - "NTFS (Windows): baseado na MFT (Master File Table), suporta journaling ($LogFile), ACLs granulares, EFS e Alternate Data Streams (ADS)."
+      - "EXT3 / EXT4 / XFS (Linux): usam inodes (metadados + ponteiros de blocos) e journaling; XFS destaca-se por escalabilidade e alocação dinâmica."
+      - "Recuperação de dados: excluir um arquivo apenas marca o registro na MFT/inode como livre; se os blocos não foram sobrescritos, técnicas de File Carving (por magic bytes/assinatura de cabeçalho e rodapé) recuperam o conteúdo. Na nuvem (AWS/Azure/GCP): snapshots de volumes (EBS/Managed Disks), versionamento de object storage (S3/Blob) e retenção/legal hold."
+  - title: "3. Arquitetura de SOs, Mobile Forensics (800-101 r1), OSINT & Esteganografia"
+    summary: "Segurança em Windows, Linux, Android e iOS, técnicas investigativas e sanitização (800-88 r1)."
+    keyPoints:
+      - "SOs e Segurança: Kernel (gerência memória, processos, E/S, sistema de arquivos); Android/iOS isolam apps via sandboxing, permissões granulares e File-Based Encryption (FBE) vinculada a hardware (TEE/Secure Enclave)."
+      - "NIST SP 800-101 r1 (Mobile Forensics): isolar o aparelho da rede (modo avião / gaiola de Faraday) para impedir comando de limpeza remota (remote wipe)."
+      - "NIST SP 800-88 r1 (Sanitização de Mídia): Clear (sobrescrita lógica), Purge (ATA Secure Erase / Crypto-Erase — essencial em SSDs devido ao wear leveling) e Destroy (incineração/trituração)."
+      - "OSINT (Open Source Intelligence): coleta estruturada em fontes públicas. Esteganografia: ocultação da própria existência da mensagem dentro de um portador (ex.: bits menos significativos — LSB — de uma imagem)."
+tradeoffs:
+  - approach: "Aquisição Lógica vs Aquisição Física (Bit-Stream)"
+    strengths: "Aquisição física copia espaço não alocado e slack space (permite recuperar apagados); lógica é rápida e viável em nuvem/SaaS ou dispositivos criptografados."
+    weaknesses: "Física gera imagens enormes e pode ser inviável em storage multi-tenant de nuvem."
+    bestFor: "Física em discos locais apreendidos; lógica/snapshot em nuvem (AWS/Azure/GCP) e smartphones bloqueados."
+  - approach: "Sanitização Clear vs Purge (NIST 800-88 r1)"
+    strengths: "Clear é rápido em HDDs; Purge (Crypto-Erase) garante eliminação em SSDs com wear leveling."
+    weaknesses: "Clear em SSD não atinge blocos remapeados pelo controlador."
+    bestFor: "Purge ou Destroy para descarte de mídias contendo dados pessoais/sigilosos."
+failureModes:
+  - name: "Montar Disco Evidência em Modo Leitura-Escrita"
+    symptom: "O SO atualiza timestamps de acesso (ATime) ou cria arquivos ocultos, alterando o hash original da evidência."
+    mitigation: "Sempre usar write-blocker físico ou montagem `ro,noexec,noload` antes de gerar a imagem."
+codeExample:
+  title: "Aquisição Forense Segura & Sanitização NIST SP 800-88 (Comandos)"
+  language: "bash"
+  summary: "Fluxo de geração de imagem com hash SHA-256 para cadeia de custódia e remoção segura."
+  code: |
+    # 1) Aquisição bit-a-bit com verificação de hash (dispositivo protegido por write-blocker)
+    sha256sum /dev/sdb > evidencia_original.sha256
+    dc3dd if=/dev/sdb of=evidencia.raw hash=sha256 log=aquisicao.log
+
+    # 2) Montagem segura da CÓPIA de trabalho (somente leitura)
+    mount -o ro,loop,noexec,noload evidencia.raw /mnt/pericia
+
+    # 3) Sanitização Purge em NVMe SSD (NIST SP 800-88 r1)
+    nvme format /dev/nvme0n1 --ses=2  # ses=2: Cryptographic Erase
+quiz:
+  - id: "for-800-86-volatility"
+    question: "Na coleta de evidências digitais (NIST SP 800-86 / RFC 3227), qual é a ordem correta de prioridade baseada na volatilidade?"
+    options: [
+      "Backup em fita -> Disco rígido -> Memória RAM",
+      "Memória RAM e estado de rede/processos ativos antes de desligar ou coletar o disco rígido",
+      "Formatar o disco primeiro para limpar arquivos temporários",
+      "Coletar apenas os logs impressos em papel"
+    ]
+    correctIndex: 1
+    explanation: "Dados na RAM e conexões de rede são voláteis e desaparecem se o equipamento for desligado."
+  - id: "for-filesystems-ntfs-ext4"
+    question: "Qual estrutura armazena os metadados centrais e atributos dos arquivos no sistema de arquivos NTFS do Windows?"
+    options: [
+      "MFT (Master File Table)",
+      "Tabela ARP",
+      "MIB-II",
+      "Superblock FAT16"
+    ]
+    correctIndex: 0
+    explanation: "No NTFS, todo arquivo e diretório possui entrada na MFT; no Linux (EXT3/EXT4), os metadados ficam nos inodes."
+  - id: "for-800-88-ssd"
+    question: "Segundo o NIST SP 800-88 r1, por que o método 'Purge' (como Crypto-Erase) é preferido ao 'Clear' em unidades SSD?"
+    options: [
+      "Porque SSDs não suportam leitura sequencial",
+      "Devido ao wear leveling e blocos sobressalentes dos SSDs, a sobrescrita lógica simples (Clear) pode deixar dados residuais intactos",
+      "Porque Clear destrói fisicamente a placa-mãe",
+      "Porque Purge apenas renomeia a extensão dos arquivos"
+    ]
+    correctIndex: 1
+    explanation: "O controlador do SSD remapeia blocos físicos; o Purge (ex.: Crypto-Erase / ATA Secure Erase) invalida todos os blocos físicos e áreas reservadas."
+  - id: "for-800-101-mobile"
+    question: "Ao apreender um smartphone ligado para perícia (NIST SP 800-101 r1), qual cuidado imediato evita a destruição remota das evidências (remote wipe)?"
+    options: [
+      "Conectar o aparelho imediatamente ao Wi-Fi público",
+      "Isolar o dispositivo de comunicações sem fio (modo avião / bolsa ou gaiola de Faraday)",
+      "Restaurar o aparelho para padrões de fábrica",
+      "Desabilitar o bloqueio de tela via força bruta até apagar o aparelho"
+    ]
+    correctIndex: 1
+    explanation: "O isolamento de rádio impede comandos MDM/Find My de apagarem o dispositivo remotamente."
+  - id: "for-steganography-vs-crypto"
+    question: "Qual é a diferença conceitual entre Criptografia e Esteganografia?"
+    options: [
+      "A criptografia oculta o conteúdo tornando-o ilegível, enquanto a esteganografia oculta a própria existência da mensagem dentro de outro arquivo portador",
+      "A esteganografia usa chaves de 4096 bits e a criptografia não usa algoritmos",
+      "Ambas significam exatamente a mesma técnica",
+      "A esteganografia funciona apenas em sistemas de arquivos XFS"
+    ]
+    correctIndex: 0
+    explanation: "Na esteganografia (ex.: LSB em imagens), um observador não percebe que há uma mensagem secreta embutida."
+interviewQuestions:
+  - prompt: "Um colaborador apagou arquivos em uma instância Linux EXT4 na AWS e desligou a VM. Como conduzir a recuperação preservando a cadeia de custódia?"
+    strongAnswerHint: "Criar snapshot do volume EBS (preservando original imutável), gerar hash, anexar cópia em instância forense em modo somente leitura, aplicar file carving/debugfs no espaço não alocado e verificar versionamento S3/backups."
+furtherReading:
+  - title: "NIST SP 800-86 — Guide to Integrating Forensic Techniques into Incident Response"
+    url: "https://csrc.nist.gov/pubs/sp/800/86/final"
+    note: "Referência base para coleta, exame, análise e relatório forense."
+  - title: "NIST SP 800-88 r1 — Guidelines for Media Sanitization"
+    url: "https://csrc.nist.gov/pubs/sp/800/88/r1/final"
+    note: "Métodos Clear, Purge e Destroy."
+---

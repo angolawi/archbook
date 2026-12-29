@@ -1,0 +1,136 @@
+---
+slug: "cti-purple-incident-response"
+title: "CTI, Purple Team, MITRE ATT&CK, NDR & Resposta a Incidentes"
+subtitle: "Red/Blue/Purple Team, IoCs, TTPs, STIX/TAXII (NIST SP 800-150), NDR, ciclo de resposta NIST SP 800-61 r3 e gestão de logs (800-92)."
+moduleId: "cyber-defense-ops"
+theory:
+  - title: "1. Red Team, Blue Team, Purple Team & Simulação de Ataques"
+    summary: "Modelos operacionais complementares para testar e evoluir continuamente a capacidade defensiva."
+    keyPoints:
+      - "Red Team: emula adversários reais (sem aviso prévio completo) testando pessoas, processos e tecnologia além de um pentest pontual."
+      - "Blue Team: opera prevenção, monitoramento (SOC), detecção e resposta a incidentes."
+      - "Purple Team: colaboração direta entre ataque e defesa para validar controles, fechar lacunas de visibilidade e afinar regras (tuning) em tempo real."
+      - "BAS (Breach and Attack Simulation): automação contínua de TTPs conhecidos para verificar se alertas disparam."
+  - title: "2. Cyber Threat Intelligence (CTI), IoCs & MITRE ATT&CK"
+    summary: "Transformar dados brutos de ameaças em inteligência acionável para decisões táticas, operacionais e estratégicas."
+    keyPoints:
+      - "IoCs (Indicators of Compromise): evidências reativas e efêmeras (hash MD5/SHA256, IP, domínio). Fácil para o atacante alterar."
+      - "TTPs (Tactics, Techniques, and Procedures): padrões comportamentais do atacante, no topo da Pirâmide da Dor (difícil de mudar)."
+      - "MITRE ATT&CK: base de conhecimento pública de táticas (o 'porquê', ex.: Credential Access) e técnicas (o 'como', ex.: T1003 OS Credential Dumping)."
+      - "NIST SP 800-150: guia de compartilhamento de CTI usando padrões como STIX (representação estruturada) e TAXII (protocolo de transporte)."
+    cebraspeTraps:
+      - "PEGADINHA: 'Bloquear listas de endereços IP e hashes MD5 (IoCs) é mais custoso para o atacante contornar do que detectar suas TTPs no MITRE ATT&CK' -> ERRADO! Na Pirâmide da Dor, hashes e IPs são triviais de trocar; TTPs estão no topo e são muito mais difíceis de alterar."
+  - title: "3. NDR (Network Detection and Response) & Gestão de Logs (NIST SP 800-92)"
+    summary: "Visibilidade de tráfego interno (Leste-Oeste) e preservação confiável de trilhas de auditoria."
+    keyPoints:
+      - "NDR: analisa tráfego de rede (ESPAN/TAP/fluxos) com ML/assinaturas para detectar movimento lateral, C2 (Command & Control) e exfiltração, inclusive em dispositivos sem agente EDR (IoT, appliances)."
+      - "NIST SP 800-92 (Guide to Computer Security Log Management): exige sincronização de relógios (NTP/UTC), envio centralizado, controle de acesso, proteção de integridade (assinatura/WORM) e retenção definida."
+  - title: "4. Resposta a Incidentes no NIST SP 800-61 r3"
+    summary: "A revisão 3 (2025) moderniza o guia clássico alinhando a resposta a incidentes diretamente ao NIST CSF 2.0."
+    keyPoints:
+      - "NIST SP 800-61 r3 é um Perfil Comunitário do CSF 2.0, estruturado nas 6 funções: Govern (GV), Identify (ID), Protect (PR), Detect (DE), Respond (RS) e Recover (RC)."
+      - "Atividades operacionais centrais: detecção e análise (triagem, escopo), contenção (curto e longo prazo preservando evidências), erradicação (remover persistência/causa raiz), recuperação (retorno validado) e lições aprendidas."
+    cebraspeTraps:
+      - "PEGADINHA: 'Durante a contenção de um incidente crítico, deve-se formatar imediatamente o servidor afetado antes de coletar logs ou memória RAM' -> ERRADO! A formatação precoce destrói evidências voláteis e impede descobrir o vetor inicial e o escopo do comprometimento."
+tradeoffs:
+  - approach: "Detecção Baseada em IoCs vs Detecção Baseada em TTPs (ATT&CK)"
+    strengths: "IoCs geram bloqueios rápidos com baixo esforço; TTPs detectam variantes inéditas e campanhas mesmo quando o atacante troca IPs e hashes."
+    weaknesses: "IoCs expiram rapidamente; regras baseadas em TTPs exigem mais contexto e tuning para evitar falsos positivos."
+    bestFor: "IoCs para bloqueio automatizado de curto prazo e TTPs no SIEM/EDR/NDR para detecção resiliente."
+  - approach: "Red Team Independente vs Exercício Purple Team"
+    strengths: "Red Team mede a eficácia real da detecção sem viés; Purple Team acelera o aprendizado e a criação de regras de detecção."
+    weaknesses: "Red Team sem feedback estruturado não corrige lacunas; Purple Team não testa o fator surpresa."
+    bestFor: "Purple Team frequente para maturar o SOC, complementado por Red Team periódico."
+failureModes:
+  - name: "Logs Sem Sincronização NTP em Múltiplos Fusos"
+    symptom: "Durante investigação, eventos do firewall, AD e proxy apresentam timestamps divergentes, impedindo reconstruir a linha do tempo."
+    mitigation: "Padronizar NTP autenticado e armazenamento em UTC em toda a infraestrutura conforme NIST SP 800-92."
+  - name: "Erradicação Incompleta (Backdoor Secundário)"
+    symptom: "Equipe remove o ransomware, mas esquece uma conta administrativa criada no AD ou tarefa agendada, e o atacante retorna dias depois."
+    mitigation: "Executar threat hunting completo por mecanismos de persistência antes de declarar recuperação."
+codeExample:
+  title: "Bundle STIX 2.1 (CTI) & Mapeamento MITRE ATT&CK"
+  language: "json"
+  summary: "Exemplo de objeto STIX 2.1 (NIST SP 800-150) correlacionando um indicador de rede a um padrão de ataque (TTPs ATT&CK) para ingestão automatizada no SIEM/NDR."
+  code: |
+    {
+      "type": "bundle",
+      "id": "bundle--8a1c3f20-4b2e-4f9d-9a11-1234567890ab",
+      "objects": [
+        {
+          "type": "indicator",
+          "spec_version": "2.1",
+          "id": "indicator--d81f86b9-975b-4c0b-a2af-58c42b0f1b90",
+          "name": "C2 Beacon Domain",
+          "pattern": "[domain-name:value = 'update-sync-cdn.example']",
+          "pattern_type": "stix",
+          "valid_from": "2026-11-10T00:00:00Z"
+        },
+        {
+          "type": "attack-pattern",
+          "spec_version": "2.1",
+          "id": "attack-pattern--7e150503-88e7-4861-866b-ff1ac82c4475",
+          "name": "Application Layer Protocol: Web Protocols (T1071.001)",
+          "external_references": [
+            { "source_name": "mitre-attack", "external_id": "T1071.001" }
+          ]
+        }
+      ]
+    }
+quiz:
+  - id: "cti-purple-team-role"
+    question: "Qual é o objetivo principal de um exercício Purple Team em comparação a um Red Team tradicional?"
+    options:
+      - "Substituir o firewall de borda por um proxy reverso"
+      - "Promover colaboração direta entre equipe ofensiva e defensiva para validar controles e ajustar detecções em tempo real"
+      - "Realizar apenas varredura passiva de portas sem explorar controles"
+      - "Impedir que o SOC tenha acesso aos logs do ambiente"
+    correctIndex: 1
+    explanation: "O Purple Team integra Red e Blue Teams em ciclo colaborativo para testar TTPs e aprimorar imediatamente alertas e playbooks."
+  - id: "cti-800-150-stix-taxii"
+    question: "No contexto de Cyber Threat Intelligence (NIST SP 800-150), quais padrões são amplamente empregados para representar e transportar informações de ameaças?"
+    options:
+      - "SNMP e MIB"
+      - "STIX (formato estruturado) e TAXII (protocolo de transporte)"
+      - "SMTP e POP3"
+      - "RIP e OSPF"
+    correctIndex: 1
+    explanation: "STIX descreve indicadores, campanhas e TTPs de forma padronizada, enquanto TAXII transporta essas informações entre organizações."
+  - id: "cti-ndr-role"
+    question: "Qual lacuna de visibilidade uma solução NDR (Network Detection and Response) cobre em complemento ao EDR?"
+    options:
+      - "Análise estática de código-fonte Java antes do commit"
+      - "Monitoramento comportamental do tráfego de rede Leste-Oeste, incluindo ativos sem agente (IoT, appliances e servidores legados)"
+      - "Substituição do HSM para geração de chaves pós-quânticas"
+      - "Gerenciamento de licenças de software de escritório"
+    correctIndex: 1
+    explanation: "O NDR inspeciona o tráfego de rede interno e de borda, detectando movimento lateral e C2 mesmo onde não há agente EDR instalado."
+  - id: "cti-800-61-r3-csf"
+    question: "Uma atualização estrutural marcante do NIST SP 800-61 r3 em relação às revisões anteriores é:"
+    options:
+      - "A eliminação da fase de recuperação de incidentes"
+      - "O alinhamento direto como Perfil Comunitário das 6 funções do NIST CSF 2.0 (Govern, Identify, Protect, Detect, Respond, Recover)"
+      - "A proibição do uso de SIEM em órgãos públicos"
+      - "A restrição do guia apenas a redes sem fio Wi-Fi"
+    correctIndex: 1
+    explanation: "O NIST SP 800-61 r3 integra recomendações de resposta a incidentes diretamente ao ciclo de gestão de riscos do NIST CSF 2.0."
+  - id: "cti-800-92-logs"
+    question: "De acordo com o NIST SP 800-92 (Log Management), qual prática é essencial para garantir confiabilidade forense e correlação de logs distribuídos?"
+    options:
+      - "Manter os relógios de cada servidor ajustados manualmente sem NTP"
+      - "Sincronizar relógios (NTP/UTC), centralizar coleta e proteger a integridade dos registros contra adulteração"
+      - "Armazenar logs apenas na memória RAM volátil"
+      - "Permitir que usuários comuns editem arquivos de auditoria"
+    correctIndex: 1
+    explanation: "Sem sincronização temporal (NTP/UTC) e proteção de integridade (ex.: WORM/assinatura), a correlação e o valor probatório dos logs ficam comprometidos."
+interviewQuestions:
+  - prompt: "Um alerta no NDR indica tráfego anômalo de SMB entre uma estação e um controlador de domínio fora do horário comercial. Como conduzir a resposta segundo o NIST SP 800-61 r3?"
+    strongAnswerHint: "Triar e validar via SIEM/EDR/AD logs (Detect), isolar a estação preservando memória/evidências e revogar sessões/kerberos da conta (Contenção), caçar persistência no AD/endpoints (Erradicação), restaurar de imagem limpa (Recover) e criar regra ATT&CK/KRI (Govern/Lições)."
+furtherReading:
+  - title: "NIST SP 800-61 r3 — Incident Response Recommendations (CSF 2.0 Profile)"
+    url: "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+    note: "Nova revisão alinhada ao CSF 2.0."
+  - title: "MITRE ATT&CK Matrix"
+    url: "https://attack.mitre.org/"
+    note: "Taxonomia de táticas e técnicas adversárias."
+---

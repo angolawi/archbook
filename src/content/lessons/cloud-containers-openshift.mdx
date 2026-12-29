@@ -1,0 +1,129 @@
+---
+slug: "cloud-containers-openshift"
+title: "Segurança em Nuvem (Entra ID/Multicloud) & Contêineres/OpenShift"
+subtitle: "NIST SP 800-145, responsabilidade compartilhada, IAM em nuvem (Microsoft Entra ID), NIST SP 800-190, Kubernetes, OpenShift e runtime security."
+moduleId: "cyber-defense-ops"
+theory:
+  - title: "1. Modelos de Nuvem (NIST SP 800-145) & Responsabilidade Compartilhada"
+    summary: "A definição formal do NIST classifica modelos de serviço e implantação que determinam a fronteira de segurança entre provedor e contratante."
+    keyPoints:
+      - "5 características essenciais: On-demand self-service, Broad network access, Resource pooling, Rapid elasticity e Measured service."
+      - "Modelos de serviço: IaaS (cliente gerencia SO, runtime e app), PaaS (cliente gerencia app e dados) e SaaS (cliente gerencia usuários, permissões e dados)."
+      - "Modelos de implantação: Privada, Comunitária, Pública e Híbrida (além de estratégias Multicloud)."
+      - "Regra invariável: dados, classificação, identidades (IAM) e configuração segura dos serviços contratados são SEMPRE responsabilidade do cliente."
+    cebraspeTraps:
+      - "PEGADINHA: 'Ao contratar um serviço SaaS, a responsabilidade pela gestão de acessos dos usuários internos e pela proteção contra configurações permissivas de compartilhamento é integralmente do provedor de nuvem' -> ERRADO! Identidades, permissões e dados permanecem sob responsabilidade do contratante em todos os modelos."
+  - title: "2. IAM em Nuvem & Microsoft Entra ID"
+    summary: "A identidade tornou-se o principal perímetro de controle em ambientes híbridos e multicloud."
+    keyPoints:
+      - "Microsoft Entra ID (antigo Azure AD): centraliza SSO (OIDC/SAML), MFA, Conditional Access (avaliando risco de usuário/dispositivo/localização) e PIM (elevação Just-in-Time)."
+      - "Service Principals / Managed Identities eliminam segredos estáticos em código e pipelines."
+      - "CSPM (Cloud Security Posture Management) audita continuamente desvios de configuração (ex.: buckets públicos, portas 22/3389 abertas)."
+  - title: "3. Segurança de Contêineres (NIST SP 800-190)"
+    summary: "O NIST SP 800-190 mapeia ameaças e contramedidas nas cinco camadas da arquitetura de contêineres."
+    keyPoints:
+      - "5 componentes: (1) Imagem (CVEs, segredos em camadas, malware); (2) Registro/Registry (comunicação sem TLS, imagens não assinadas); (3) Orquestrador (RBAC permissivo, falta de segmentação entre pods); (4) Contêiner (execução como root, capabilities excessivas); (5) SO Host (kernel compartilhado, escape)."
+      - "Boas práticas: imagens mínimas/distroless, varredura SCA/CVE no CI, assinatura criptográfica (Cosign), usuário não-root e root filesystem read-only."
+  - title: "4. Kubernetes, Red Hat OpenShift & Runtime Security"
+    summary: "Endurecimento de orquestradores corporativos e detecção comportamental em tempo de execução."
+    keyPoints:
+      - "Red Hat OpenShift adiciona camada de segurança opinativa sobre o Kubernetes: Security Context Constraints (SCC — ex.: restricted-v2 proíbe containers privilegiados e UID 0 por padrão), SELinux ativo nos nós e registro integrado."
+      - "NetworkPolicies implementam microsegmentação L3/L4 entre namespaces/pods (modelo default-deny)."
+      - "Gestão de segredos: Secrets do Kubernetes em base64 NÃO são criptografados por padrão sem encryption at rest no etcd ou integração com cofres externos (Vault/KMS)."
+      - "Runtime Security: sensores baseados em eBPF (Falco, Red Hat ACS) monitoram syscalls em tempo real para detectar shell interativo em pod, escalação de privilégio ou acesso a arquivos sensíveis."
+    cebraspeTraps:
+      - "PEGADINHA: 'Um Secret nativo do Kubernetes é armazenado de forma fortemente criptografada em Base64 por padrão, dispensando encryption at rest no etcd' -> ERRADO! Base64 é apenas codificação (encoding), não criptografia."
+tradeoffs:
+  - approach: "Kubernetes Vanilla vs Red Hat OpenShift"
+    strengths: "K8s vanilla oferece máxima flexibilidade; OpenShift entrega padrões seguros out-of-the-box (SCC, SELinux, OAuth, console integrado)."
+    weaknesses: "K8s exige montagem manual de ingress/auth/admission; OpenShift tem maior footprint e custo de licenciamento."
+    bestFor: "OpenShift em ambientes regulados/financeiros que exigem conformidade padronizada; K8s gerenciado (EKS/AKS/GKE) com OPA/Kyverno."
+  - approach: "Secrets no etcd (KMS) vs External Secrets / Cofre (Vault)"
+    strengths: "KMS encryption no etcd é nativa; cofre externo centraliza rotação automática, auditoria e segredos dinâmicos."
+    weaknesses: "Cofre externo adiciona dependência de rede na inicialização do pod."
+    bestFor: "Combinar KMS no etcd com External Secrets Operator ou CSI Secrets Store para credenciais críticas."
+failureModes:
+  - name: "Pod Executando como Root com Docker Socket Montado"
+    symptom: "Container comprometido via falha na app acessa `/var/run/docker.sock` ou `privileged: true` e assume controle total do nó host."
+    mitigation: "Bloquear pods privilegiados e hostPath via SCC (OpenShift) ou Pod Security Admission (restricted)."
+  - name: "Ausência de NetworkPolicies entre Namespaces"
+    symptom: "Um microsserviço de frontend comprometido alcança diretamente bancos de dados internos de outro domínio."
+    mitigation: "Aplicar política default-deny de ingress/egress e liberar apenas fluxos explícitos."
+codeExample:
+  title: "NetworkPolicy Default-Deny & SecurityContext Hardening (Kubernetes/OpenShift)"
+  language: "yaml"
+  summary: "Bloqueio padrão de tráfego entre pods e execução não-privilegiada alinhada ao NIST SP 800-190."
+  code: |
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: default-deny-all
+      namespace: payments-prod
+    spec:
+      podSelector: {}
+      policyTypes: ["Ingress", "Egress"]
+    ---
+    # Trecho de PodSpec endurecido
+    securityContext:
+      runAsNonRoot: true
+      readOnlyRootFilesystem: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+quiz:
+  - id: "cloud-800-145-shared-resp"
+    question: "Considerando o modelo de responsabilidade compartilhada em computação em nuvem (NIST SP 800-145), qual elemento permanece sob responsabilidade do contratante independentemente de ser IaaS, PaaS ou SaaS?"
+    options:
+      - "Manutenção física dos servidores e refrigeração do datacenter"
+      - "Segurança física do hipervisor em nuvem pública"
+      - "Classificação dos dados, gestão de identidades/acessos (IAM) e configuração segura do serviço contratado"
+      - "Substituição de discos rígidos defeituosos no storage do provedor"
+    correctIndex: 2
+    explanation: "Em qualquer modelo (IaaS, PaaS ou SaaS), dados, identidades e configuração de uso são sempre responsabilidade do cliente."
+  - id: "cloud-800-190-layers"
+    question: "O NIST SP 800-190 analisa os riscos de segurança de contêineres em cinco categorias principais. A afirmação correta sobre essa arquitetura é:"
+    options:
+      - "Cada contêiner executa um kernel Linux isolado e independente do host, igual a uma máquina virtual completa"
+      - "Contêineres compartilham o kernel do SO host, tornando crítico o controle de capabilities, SELinux/Seccomp e bloqueio de containers privilegiados"
+      - "Registros de contêineres garantem automaticamente que todas as imagens estejam livres de vulnerabilidades"
+      - "O orquestrador não precisa de RBAC porque os contêineres são efêmeros"
+    correctIndex: 1
+    explanation: "Ao contrário de VMs com hipervisor, contêineres compartilham o kernel do host; falhas de isolamento podem levar ao container escape."
+  - id: "cloud-openshift-scc"
+    question: "No Red Hat OpenShift, qual mecanismo impõe restrições padrão como impedir que pods rodem como usuário root (UID 0)?"
+    options:
+      - "Security Context Constraints (SCC)"
+      - "BGP Route Reflector"
+      - "DHCP Relay"
+      - "ARP Inspection"
+    correctIndex: 0
+    explanation: "As SCCs do OpenShift controlam permissões de segurança dos pods (usuário, capabilities, volumes hostPath, SELinux) antes do agendamento."
+  - id: "cloud-k8s-secrets-trap"
+    question: "Sobre o recurso nativo 'Secret' do Kubernetes, é correto afirmar que:"
+    options:
+      - "Codifica os valores em Base64 por padrão, o que NÃO constitui criptografia, exigindo encryption at rest no etcd ou cofre externo"
+      - "Utiliza criptografia pós-quântica ML-KEM por padrão em qualquer instalação"
+      - "Impede automaticamente qualquer pod do mesmo namespace de ler o segredo"
+      - "Não pode ser acessado por variáveis de ambiente"
+    correctIndex: 0
+    explanation: "Base64 é apenas encoding reversível trivialmente; proteção real exige KMS/EncryptionConfiguration no etcd e RBAC restrito."
+  - id: "cloud-entra-id"
+    question: "Em arquiteturas multicloud e híbridas, qual recurso do Microsoft Entra ID reduz a janela de exposição de contas administrativas?"
+    options:
+      - "Desativar o MFA para contas globais"
+      - "Privileged Identity Management (PIM) com elevação Just-in-Time e Acesso Condicional"
+      - "Compartilhar uma única conta root entre toda a equipe"
+      - "Armazenar senhas em texto claro no repositório Git"
+    correctIndex: 1
+    explanation: "PIM concede privilégios administrativos apenas pelo tempo necessário (Just-in-Time) mediante aprovação/MFA e auditoria."
+interviewQuestions:
+  - prompt: "Como você protegeria um cluster OpenShift/Kubernetes hospedando APIs críticas em nuvem pública contra supply chain e movimento lateral?"
+    strongAnswerHint: "Assinatura de imagens (Cosign) + scan CVE bloqueante no Admission Controller, SCC/PodSecurity restricted (non-root, drop ALL capabilities), NetworkPolicies default-deny, segredos via Vault/KMS no etcd, Entra ID com PIM para acesso ao cluster e monitoramento runtime eBPF (Falco/ACS)."
+furtherReading:
+  - title: "NIST SP 800-190 — Application Container Security Guide"
+    url: "https://csrc.nist.gov/pubs/sp/800/190/final"
+    note: "Guia de segurança para imagens, registros, orquestradores, contêineres e host."
+  - title: "NIST SP 800-145 — The NIST Definition of Cloud Computing"
+    url: "https://csrc.nist.gov/pubs/sp/800/145/final"
+    note: "Definição oficial de IaaS, PaaS, SaaS e modelos de implantação."
+---

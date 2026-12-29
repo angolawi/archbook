@@ -65,6 +65,18 @@ import { CASE_CHAT_SYSTEM_DIAGRAM } from '@/data/diagrams/case-chat-system';
 import { CASE_NEWS_FEED_DIAGRAM } from '@/data/diagrams/case-news-feed';
 import { CASE_INSTANT_PAYMENTS_DIAGRAM } from '@/data/diagrams/case-instant-payments';
 import { CASE_MEDICAL_APPOINTMENTS_DIAGRAM } from '@/data/diagrams/case-medical-appointments';
+import { RISK_VULNERABILITY_PATCH_DIAGRAM } from '@/data/diagrams/risk-vulnerability-patch';
+import { CTI_PURPLE_INCIDENT_RESPONSE_DIAGRAM } from '@/data/diagrams/cti-purple-incident-response';
+import { APPSEC_DEVSECOPS_AI_SECURITY_DIAGRAM } from '@/data/diagrams/appsec-devsecops-ai-security';
+import { CLOUD_CONTAINERS_OPENSHIFT_DIAGRAM } from '@/data/diagrams/cloud-containers-openshift';
+import { ZERO_TRUST_IAM_AD_HARDENING_DIAGRAM } from '@/data/diagrams/zero-trust-iam-ad-hardening';
+import { CRYPTO_CLASSIC_PKI_SIGNAL_DIAGRAM } from '@/data/diagrams/crypto-classic-pki-signal';
+import { POST_QUANTUM_HSM_PAM_DIAGRAM } from '@/data/diagrams/post-quantum-hsm-pam';
+import { MALWARE_REVERSE_ENGINEERING_DIAGRAM } from '@/data/diagrams/malware-reverse-engineering';
+import { DIGITAL_FORENSICS_CUSTODY_OS_DIAGRAM } from '@/data/diagrams/digital-forensics-custody-os';
+import { SECURITY_ARCHITECTURE_BCM_DR_DIAGRAM } from '@/data/diagrams/security-architecture-bcm-dr';
+import { GOVERNANCE_PPSI_CSF_ITIL_DIAGRAM } from '@/data/diagrams/governance-ppsi-csf-itil';
+import { LGPD_ANPD_MARCO_CIVIL_ECA_DIAGRAM } from '@/data/diagrams/lgpd-anpd-marco-civil-eca';
 
 export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'requirements-constraints': REQUIREMENTS_CONSTRAINTS_DIAGRAM,
@@ -132,7 +144,19 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'case-chat-system': CASE_CHAT_SYSTEM_DIAGRAM,
   'case-news-feed': CASE_NEWS_FEED_DIAGRAM,
   'case-instant-payments': CASE_INSTANT_PAYMENTS_DIAGRAM,
-  'case-medical-appointments': CASE_MEDICAL_APPOINTMENTS_DIAGRAM
+  'case-medical-appointments': CASE_MEDICAL_APPOINTMENTS_DIAGRAM,
+  'risk-vulnerability-patch': RISK_VULNERABILITY_PATCH_DIAGRAM,
+  'cti-purple-incident-response': CTI_PURPLE_INCIDENT_RESPONSE_DIAGRAM,
+  'appsec-devsecops-ai-security': APPSEC_DEVSECOPS_AI_SECURITY_DIAGRAM,
+  'cloud-containers-openshift': CLOUD_CONTAINERS_OPENSHIFT_DIAGRAM,
+  'zero-trust-iam-ad-hardening': ZERO_TRUST_IAM_AD_HARDENING_DIAGRAM,
+  'crypto-classic-pki-signal': CRYPTO_CLASSIC_PKI_SIGNAL_DIAGRAM,
+  'post-quantum-hsm-pam': POST_QUANTUM_HSM_PAM_DIAGRAM,
+  'malware-reverse-engineering': MALWARE_REVERSE_ENGINEERING_DIAGRAM,
+  'digital-forensics-custody-os': DIGITAL_FORENSICS_CUSTODY_OS_DIAGRAM,
+  'security-architecture-bcm-dr': SECURITY_ARCHITECTURE_BCM_DR_DIAGRAM,
+  'governance-ppsi-csf-itil': GOVERNANCE_PPSI_CSF_ITIL_DIAGRAM,
+  'lgpd-anpd-marco-civil-eca': LGPD_ANPD_MARCO_CIVIL_ECA_DIAGRAM
 };
 
 export function getDiagramForLesson(slug: string): LessonDiagramSpec | undefined {

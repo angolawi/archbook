@@ -1,0 +1,125 @@
+---
+slug: "lgpd-anpd-marco-civil-eca"
+title: "LGPD, Resoluções ANPD, Marco Civil & ECA Digital"
+subtitle: "Lei 13.709/2018, Res. CD/ANPD 15/2024, 18/2024 e 36/2026, Marco Civil (Lei 12.965/2014 + Decretos 12.975/12.976 de 2026) e Lei 15.211/2025."
+moduleId: "governance-lgpd-ppsi"
+theory:
+  - title: "1. LGPD (Lei nº 13.709/2018): Conceitos, Bases Legais & Direitos"
+    summary: "Marco legal brasileiro sobre tratamento de dados pessoais no setor público e privado."
+    keyPoints:
+      - "Conceitos: Dado pessoal (pessoa natural identificada ou identificável), dado sensível (origem racial/étnica, convicção religiosa, opinião política, saúde, vida sexual, genético/biométrico), dado anonimizado (NÃO é pessoal se o processo for irreversível com meios razoáveis) vs pseudonimização (É dado pessoal, pois permite reidentificação com informação adicional)."
+      - "10 princípios (Art. 6º) + boa-fé: finalidade, adequação, necessidade (minimização), livre acesso, qualidade, transparência, segurança, prevenção, não discriminação e responsabilização/prestação de contas."
+      - "Bases legais (Art. 7º — 10 hipóteses; Art. 11 — dados sensíveis, SEM legítimo interesse!)."
+      - "Direitos dos titulares (Art. 18): confirmação, acesso, correção, anonimização/bloqueio/eliminação, portabilidade, revogação de consentimento e revisão de decisões automatizadas."
+    cebraspeTraps:
+      - "PEGADINHA: 'O legítimo interesse do controlador é hipótese legal válida para o tratamento de dados pessoais sensíveis no Art. 11 da LGPD' -> ERRADO! O legítimo interesse (Art. 7º, IX) NÃO consta no rol taxativo do Art. 11 para dados pessoais sensíveis."
+      - "PEGADINHA: 'Dados pseudonimizados ficam excluídos da incidência da LGPD por serem equivalentes a dados anonimizados' -> ERRADO! Na pseudonimização a associação continua possível mediante informação adicional mantida separadamente; logo, continua sujeita à LGPD."
+  - title: "2. Agentes, Encarregado (Res. 18/2024) & Incidentes (Res. 15/2024)"
+    summary: "Governança interna, papel do DPO e prazos rígidos de comunicação à ANPD."
+    keyPoints:
+      - "Controlador (toma decisões) vs Operador (trata em nome do controlador). Encarregado/DPO (Resolução CD/ANPD nº 18/2024): deve ser indicado por ato formal, ter autonomia técnica, recursos adequados, identidade/contato divulgados publicamente e evitar conflito de interesses."
+      - "Comunicação de Incidentes (Resolução CD/ANPD nº 15/2024): obrigatória quando houver risco ou dano relevante aos titulares. Prazo geral: 3 dias úteis do conhecimento (com possibilidade de complementação fundamentada em até 20 dias úteis); prazo dobrado (6 dias úteis) para agentes de pequeno porte."
+      - "Setor Público (Arts. 23–30) e Transferência Internacional (Art. 33): cláusulas-padrão, decisão de adequação ou normas corporativas globais."
+  - title: "3. Marco Civil da Internet (Lei 12.965/2014) & Decretos 12.975/12.976 (2026)"
+    summary: "Guarda de logs, responsabilidade de provedores e novas competências regulatórias da ANPD."
+    keyPoints:
+      - "Guarda de registros (Logs): Provedor de Conexão guarda registros de conexão por 1 ANO (vedada guarda por provedor de conexão dos registros de acesso a aplicações); Provedor de Aplicação guarda registros de acesso a aplicações por 6 MESES."
+      - "Decretos nº 12.975/2026 e nº 12.976/2026 e entendimento do STF: reforçam deveres de transparência, canais de denúncia, gestão de riscos sistêmicos das plataformas digitais, proteção de mulheres no ambiente digital e competências fiscalizatórias da ANPD (Regimento Interno: Res. CD/ANPD nº 36/2026)."
+  - title: "4. Proteção de Crianças e Adolescentes (Lei nº 15.211/2025 & Dec. 12.880/2026)"
+    summary: "Regulação específica para ambientes digitais direcionados ou de acesso provável por crianças e adolescentes."
+    keyPoints:
+      - "Doutrina da proteção integral e princípio do melhor interesse."
+      - "Deveres de prevenção: configurações padrão mais protetivas (privacy/safety by default), gestão de riscos, mitigação de uso compulsivo, mecanismos confiáveis de aferição de idade e supervisão parental."
+      - "Restrições severas a perfilamento para publicidade direcionada, caixas de recompensa (loot boxes) em jogos, canais ágeis de notificação e remoção de violações graves."
+tradeoffs:
+  - approach: "Anonimização Irreversível vs Pseudonimização"
+    strengths: "Anonimização retira o dado do escopo da LGPD; pseudonimização mantém utilidade analítica/vinculação controlada reduzindo risco."
+    weaknesses: "Anonimização forte pode destruir utilidade estatística; pseudonimização exige proteção estrita da tabela de mapeamento."
+    bestFor: "Anonimização para dados abertos/estatísticos; pseudonimização para analytics interno com controle de acesso."
+failureModes:
+  - name: "Atraso na Comunicação de Incidente Além de 3 Dias Úteis"
+    symptom: "Equipe técnica espera investigação completa de 30 dias antes de avisar o DPO/ANPD e sofre agravamento de sanção."
+    mitigation: "Acionar comunicação preliminar à ANPD em até 3 dias úteis e usar a janela de até 20 dias úteis para complementação."
+codeExample:
+  title: "Checklist Técnico de Comunicação de Incidente (Res. CD/ANPD nº 15/2024)"
+  language: "json"
+  summary: "Campos mínimos exigidos no formulário de comunicação de incidente de segurança à ANPD dentro de 3 dias úteis."
+  code: |
+    {
+      "resolucao": "CD/ANPD n. 15/2024",
+      "prazo_geral_dias_uteis": 3,
+      "criterios_risco_relevante": [
+        "dados_sensiveis_ou_financeiros",
+        "dados_de_criancas_adolescentes",
+        "larga_escala_ou_acesso_nao_autorizado"
+      ],
+      "conteudo_minimo": {
+        "data_conhecimento": "2026-11-12T14:00:00-03:00",
+        "categorias_dados_afetados": ["CPF", "Credenciais", "Saúde"],
+        "numero_titulares_estimado": 12500,
+        "medidas_tecnicas_contencao": ["Revogação de tokens", "Isolamento EDR"],
+        "comunicacao_direta_titulares": true
+      }
+    }
+quiz:
+  - id: "lgpd-res15-deadline"
+    question: "Nos termos da Resolução CD/ANPD nº 15/2024, qual é o prazo geral para o controlador comunicar à ANPD a ocorrência de incidente de segurança que possa acarretar risco ou dano relevante aos titulares?"
+    options: [
+      "24 horas corridas",
+      "3 dias úteis contados da data de conhecimento do incidente (6 dias úteis para agentes de pequeno porte)",
+      "30 dias corridos",
+      "Apenas no relatório anual de atividades"
+    ]
+    correctIndex: 1
+    explanation: "A Res. CD/ANPD nº 15/2024 estabeleceu o prazo de 3 dias úteis (e 6 dias úteis para agentes de pequeno porte), com complementação em até 20 dias úteis."
+  - id: "lgpd-sensitive-legal-basis"
+    question: "De acordo com o Art. 11 da LGPD (Lei nº 13.709/2018), qual das bases legais abaixo NÃO pode ser utilizada para justificar o tratamento de dados pessoais sensíveis?"
+    options: [
+      "Cumprimento de obrigação legal ou regulatória pelo controlador",
+      "Legítimo interesse do controlador",
+      "Proteção da vida ou da incolumidade física do titular ou de terceiro",
+      "Garantia da prevenção à fraude e à segurança do titular"
+    ]
+    correctIndex: 1
+    explanation: "O legítimo interesse (Art. 7º, IX) aplica-se apenas a dados pessoais comuns, não figurando no Art. 11."
+  - id: "lgpd-pseudo-vs-anon"
+    question: "Sobre a distinção entre dado anonimizado e dado pseudonimizado na LGPD, é correto afirmar que:"
+    options: [
+      "O dado pseudonimizado continua sendo considerado dado pessoal e sujeito à LGPD, pois permite associação ao titular mediante informação adicional",
+      "Ambos ficam totalmente fora do escopo de aplicação da LGPD",
+      "A anonimização é sempre reversível por definição legal",
+      "A pseudonimização dispensa qualquer medida de segurança técnica"
+    ]
+    correctIndex: 0
+    explanation: "Art. 12 e 13 da LGPD: dado anonimizado não é dado pessoal (salvo se reversível sem esforço razoável); pseudonimizado permanece dado pessoal."
+  - id: "lgpd-marco-civil-logs"
+    question: "Conforme o Marco Civil da Internet (Lei nº 12.965/2014), quais são os prazos legais de guarda de registros de conexão (provedor de conexão) e de registros de acesso a aplicações (provedor de aplicação), respectivamente?"
+    options: [
+      "6 meses e 1 ano",
+      "1 ano e 6 meses",
+      "5 anos e 5 anos",
+      "30 dias e 90 dias"
+    ]
+    correctIndex: 1
+    explanation: "Art. 13 (conexão): 1 ano; Art. 15 (acesso a aplicações): 6 meses."
+  - id: "lgpd-lei-15211-criancas"
+    question: "À luz da Lei nº 15.211/2025 e do Decreto nº 12.880/2026 (proteção de crianças e adolescentes em ambientes digitais), produtos e serviços de acesso provável por esse público devem adotar:"
+    options: [
+      "Perfilamento publicitário irrestrito e configurações padrão abertas",
+      "Configurações padrão mais protetivas, mecanismos de aferição de idade, supervisão parental e prevenção ao uso compulsivo",
+      "Eliminação de canais de denúncia para reduzir custos",
+      "Coleta obrigatória de biometria facial sem base legal"
+    ]
+    correctIndex: 1
+    explanation: "A proteção integral exige privacy/safety by default, aferição de idade, supervisão parental e mitigação de riscos sistêmicos e uso compulsivo."
+interviewQuestions:
+  - prompt: "Um vazamento de banco de dados expôs CPFs e senhas em hash MD5 de 50 mil clientes. Quais ações técnicas e regulatórias devem ocorrer nas primeiras 72 horas?"
+    strongAnswerHint: "Contenção/forense (isolar, rotacionar segredos, preservar cadeia de custódia), avaliação de risco relevante (MD5 é fraco -> alto risco), acionamento do Encarregado (Res. 18/2024), comunicação à ANPD e aos titulares em até 3 dias úteis (Res. 15/2024) e registro de medidas mitigadoras."
+furtherReading:
+  - title: "Lei nº 13.709/2018 — LGPD (Planalto)"
+    url: "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm"
+    note: "Texto oficial atualizado da Lei Geral de Proteção de Dados."
+  - title: "ANPD — Resoluções e Normativos"
+    url: "https://www.gov.br/anpd/pt-br"
+    note: "Resoluções CD/ANPD nº 15/2024, 18/2024 e 36/2026."
+---

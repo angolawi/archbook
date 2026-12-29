@@ -1,0 +1,124 @@
+---
+slug: "post-quantum-hsm-pam"
+title: "Criptografia Pós-Quântica (PQC), HSMs & Gestão de Privilégios (PAM)"
+subtitle: "Impacto quântico (Shor/Grover), padrões NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) e FIPS 205 (SLH-DSA), HSMs e arquitetura PAM."
+moduleId: "identity-crypto-pqc"
+theory:
+  - title: "1. Impacto da Computação Quântica: Algoritmo de Shor vs Grover"
+    summary: "Computadores quânticos criptograficamente relevantes (CRQCs) ameaçam de forma assimétrica os algoritmos atuais."
+    keyPoints:
+      - "Algoritmo de Shor: resolve fatoração de inteiros e logaritmo discreto em tempo polinomial — QUEBRA completamente RSA, DSA, Diffie-Hellman (DH/ECDH) e ECC (ECDSA/Ed25519)."
+      - "Algoritmo de Grover: acelera busca não estruturada com ganho quadrático (O(√N)), reduzindo a segurança efetiva de cifras simétricas e hashes pela metade (ex.: AES-128 cai para 64 bits; AES-256 mantém 128 bits efetivos — suficiente)."
+      - "Ameaça imediata — Harvest Now, Decrypt Later (HNDL): adversários capturam tráfego cifrado hoje para decifrar quando tiverem computador quântico."
+    cebraspeTraps:
+      - "PEGADINHA: 'O algoritmo de Grover torna o AES-256 completamente inseguro em tempo polinomial, exigindo substituição imediata por algoritmos baseados em reticulados' -> ERRADO! Quem quebra RSA/ECC em tempo polinomial é SHOR; para mitigar GROVER no AES/SHA basta dobrar o tamanho da chave (AES-256 / SHA-384)."
+  - title: "2. Padrões NIST de Criptografia Pós-Quântica (FIPS 203, 204 e 205)"
+    summary: "Padrões finalizados em 2024 para substituir algoritmos assimétricos clássicos em hardware e software."
+    keyPoints:
+      - "FIPS 203 — ML-KEM (Module-Lattice-Based Key-Encapsulation Mechanism, derivado do CRYSTALS-Kyber): encapsulamento de chaves (substitui ECDH/RSA-KEM)."
+      - "FIPS 204 — ML-DSA (Module-Lattice-Based Digital Signature Algorithm, derivado do CRYSTALS-Dilithium): assinatura digital principal baseada em reticulados (lattices)."
+      - "FIPS 205 — SLH-DSA (Stateless Hash-Based Digital Signature Algorithm, derivado do SPHINCS+): assinatura digital stateless baseada apenas em funções hash (alternativa conservadora caso reticulados sofram avanços criptoanalíticos)."
+      - "Migração e Criptoagilidade: inventário criptográfico (CBOM), priorização por exposição HNDL e esquemas híbridos (clássico + PQC, ex.: X25519 + ML-KEM-768)."
+  - title: "3. HSM (Hardware Security Module) & Ciclo de Vida de Chaves"
+    summary: "Cofres físicos de hardware dedicados à custódia e processamento criptográfico de alta segurança."
+    keyPoints:
+      - "Certificações FIPS 140-2 / FIPS 140-3 (níveis 1 a 4): proteção física contra violação (tamper-evident, tamper-resistant, tamper-responsive com zeroização automática das chaves)."
+      - "Chaves privadas geradas dentro do HSM (TRNG em hardware) nunca saem em texto claro; aplicações enviam dados/hashes para assinatura ou decriptação via PKCS#11, KMIP, JCE ou APIs."
+      - "Ciclo de vida completo: Geração -> Distribuição -> Armazenamento -> Uso -> Rotação/Backup (M-of-N quórum) -> Revogação/Destruição segura."
+  - title: "4. PAM (Privileged Access Management)"
+    summary: "Controle, isolamento e auditoria rigorosa de contas de alto privilégio (root, Domain Admin, DBA, cloud admin)."
+    keyPoints:
+      - "Cofre de senhas (Password Vault): elimina senhas compartilhadas e hardcoded em scripts; realiza rotação automática após uso."
+      - "Acesso Just-in-Time (JIT) e menor privilégio (Zero Standing Privileges): elevação temporária mediante fluxo de aprovação e MFA."
+      - "Proxy e gravação de sessões privilegiadas: usuário não vê a senha real; o proxy PAM injeta a credencial e grava comandos/tela (SSH/RDP/Web) para auditoria."
+tradeoffs:
+  - approach: "ML-DSA (FIPS 204) vs SLH-DSA (FIPS 205)"
+    strengths: "ML-DSA tem assinaturas e chaves muito menores e maior velocidade; SLH-DSA depende apenas da segurança de hashes (premissa matemática mais conservadora)."
+    weaknesses: "SLH-DSA gera assinaturas grandes (vários KB) e é mais lento na assinatura."
+    bestFor: "ML-DSA como padrão geral (TLS/PKI/Code Signing) e SLH-DSA para firmware/assinaturas de longuíssimo prazo."
+  - approach: "HSM Dedicado On-Premises vs Cloud HSM"
+    strengths: "On-premises dá controle físico absoluto; Cloud HSM oferece elasticidade e menor CAPEX."
+    weaknesses: "On-premises exige operação física e quórum presencial; Cloud HSM depende do provedor para infraestrutura física."
+    bestFor: "On-premises em ACs Raiz/core bancário (Pix/SPB); Cloud HSM em workloads nativos de nuvem."
+failureModes:
+  - name: "Ausência de Criptoagilidade em Sistemas Legados"
+    symptom: "Algoritmos RSA/SHA-1 estão hardcoded em aplicações e firmwares, travando a migração para PQC."
+    mitigation: "Abstrair primitivas criptográficas via provedores/bibliotecas atualizáveis e manter CBOM atualizado."
+  - name: "Conta Break-Glass Fora do PAM Sem Monitoramento"
+    symptom: "Atacante descobre conta emergencial com senha fixa não rotacionada e contorna o cofre PAM."
+    mitigation: "Armazenar contas break-glass em cofre físico/HSM ou cofre PAM com alerta imediato no SIEM ao menor uso."
+codeExample:
+  title: "Configuração Híbrida PQC no OpenSSL 3.5+ / TLS 1.3 & Fluxo PAM"
+  language: "yaml"
+  summary: "Parâmetros de transição criptoágil combinando acordo clássico e FIPS 203 (ML-KEM) e política PAM JIT."
+  code: |
+    # 1) Política TLS 1.3 Híbrida Pós-Quântica
+    tls_policy:
+      min_version: "TLSv1.3"
+      key_exchange_groups:
+        - "X25519MLKEM768"   # Híbrido: ECC X25519 + NIST FIPS 203 (ML-KEM)
+      signature_algorithms:
+        - "ML-DSA-65"        # NIST FIPS 204
+        - "ECDSA_P256"       # Fallback clássico durante transição
+
+    # 2) Política PAM — Zero Standing Privileges
+    pam_policy:
+      checkout_mode: "just_in_time"
+      max_session_minutes: 60
+      require_mfa: "FIDO2"
+      session_recording: true
+      auto_rotate_password_on_checkin: true
+quiz:
+  - id: "pqc-shor-vs-grover"
+    question: "Qual é a diferença entre o impacto dos algoritmos quânticos de Shor e de Grover sobre a criptografia atual?"
+    options:
+      - "Shor reduz pela metade a chave do AES, enquanto Grover quebra o RSA"
+      - "Shor quebra criptografia assimétrica (RSA, ECC, DH) em tempo polinomial, enquanto Grover reduz pela metade a força efetiva de cifras simétricas (mitigável usando AES-256)"
+      - "Ambos quebram apenas funções hash MD5"
+      - "Nenhum dos dois afeta a troca de chaves Diffie-Hellman"
+    correctIndex: 1
+    explanation: "Shor ataca fatoração/logaritmo discreto (RSA/ECC/DH); Grover acelera busca exaustiva (AES-128 -> 64 bits; AES-256 -> 128 bits, ainda seguro)."
+  - id: "pqc-fips-standards"
+    question: "Assinale a correspondência correta entre os padrões pós-quânticos publicados pelo NIST em 2024 e suas finalidades:"
+    options:
+      - "FIPS 203 (ML-KEM) para encapsulamento de chaves; FIPS 204 (ML-DSA) e FIPS 205 (SLH-DSA) para assinatura digital"
+      - "FIPS 203 para hash simétrico; FIPS 204 para compactação de logs"
+      - "FIPS 205 para troca de chaves em redes Wi-Fi"
+      - "Todos os três substituem o AES-256 em cifragem em bloco"
+    correctIndex: 0
+    explanation: "ML-KEM (Kyber) é KEM (troca/encapsulamento de chaves); ML-DSA (Dilithium) e SLH-DSA (SPHINCS+) são esquemas de assinatura digital."
+  - id: "pqc-hndl-threat"
+    question: "Por que a migração para criptografia pós-quântica já é urgente mesmo antes da existência de computadores quânticos de larga escala?"
+    options:
+      - "Porque o TLS 1.3 já deixou de funcionar"
+      - "Devido ao ataque 'Harvest Now, Decrypt Later' (HNDL), no qual dados sensíveis capturados hoje podem ser decifrados no futuro"
+      - "Porque o SHA-256 já foi quebrado por força bruta"
+      - "Porque HSMs não suportam RSA"
+    correctIndex: 1
+    explanation: "Dados com longo requisito de sigilo (estado, financeiro, saúde) interceptados hoje ficam expostos assim que um CRQC estiver disponível."
+  - id: "pqc-hsm-property"
+    question: "Qual característica define a segurança fundamental de um HSM (Hardware Security Module) certificado em FIPS 140-3?"
+    options:
+      - "Armazena chaves privadas em arquivos texto no diretório /etc"
+      - "Gera e utiliza chaves criptográficas dentro de fronteira física resistente a violação (tamper-responsive), sem expor a chave privada em texto claro"
+      - "Substitui o firewall de aplicação (WAF)"
+      - "Dispensa qualquer controle de autenticação para uso"
+    correctIndex: 1
+    explanation: "O HSM protege o ciclo de vida das chaves em hardware dedicado com zeroização em caso de adulteração física."
+  - id: "pqc-pam-controls"
+    question: "Em uma arquitetura PAM (Privileged Access Management), qual prática reduz drasticamente o risco de movimento lateral com credenciais administrativas?"
+    options:
+      - "Compartilhar a senha de Domain Admin por e-mail criptografado"
+      - "Cofre com rotação automática, acesso Just-in-Time (JIT), MFA e proxy com gravação de sessão sem revelar a senha ao operador"
+      - "Desabilitar expiração de senhas de contas de serviço"
+      - "Conceder privilégio de root permanente a todos os desenvolvedores"
+    correctIndex: 1
+    explanation: "PAM aplica menor privilégio, elimina senhas estáticas visíveis e garante rastreabilidade completa da sessão privilegiada."
+interviewQuestions:
+  - prompt: "Como planejar a transição para criptografia pós-quântica em um sistema de pagamentos críticos que utiliza HSMs e TLS mútuo?"
+    strongAnswerHint: "Criar CBOM, priorizar fluxos vulneráveis a HNDL, exigir roadmap PQC (ML-KEM/ML-DSA) dos fornecedores de HSM/PKI, adotar modo híbrido (X25519+ML-KEM) no TLS 1.3 e validar tamanho de certificados/MTU."
+furtherReading:
+  - title: "NIST Post-Quantum Cryptography Standardization (FIPS 203, 204, 205)"
+    url: "https://csrc.nist.gov/projects/post-quantum-cryptography"
+    note: "Página oficial dos padrões PQC ML-KEM, ML-DSA e SLH-DSA."
+---
