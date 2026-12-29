@@ -54,17 +54,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       ],
       "explanation": "(A) Correta: o método indutivo parte da observação empírica de casos particulares/amostra para formular conclusão geral provável ('tende a') (Othon M. Garcia, 4. Com., Cap. I, 1.5.1). (B), (C), (D) e (E) Erradas: não correspondem ao percurso dos dados para a conclusão."
     },
-    "tip-fgv-4": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'Depois que a empresa mudou a cor do logotipo do aplicativo, as transações instantâneas cresceram 30%; logo, a nova cor motivou o aumento das transferências.' A falha argumentativa presente no trecho é:",
-      "options": [
-        "falsa analogia",
-        "falsa causa (post hoc)",
-        "generalização excessiva de testemunho autorizado",
-        "silogismo categórico válido",
-        "eufemismo sintático"
-      ],
-      "explanation": "(A) Errada: não compara dois objetos distintos. (B) Correta: confunde mera sucessão temporal (B ocorreu após A) com relação de causa e efeito (Othon M. Garcia, 4. Com., Cap. II, 2.2.5). (C), (D) e (E) Erradas: não há testemunho, dedução válida nem figura de suavização."
-    },
     "tip-fgv-5": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'Diversos bancos vêm ampliando investimentos em cibersegurança, embora ainda enfrentem desafios na retenção de especialistas.' Assinale a afirmação que NÃO incorre em extrapolação, redução ou contradição em relação ao texto.",
       "options": [
@@ -75,28 +64,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "A retenção de especialistas é o único desafio enfrentado pelos bancos."
       ],
       "explanation": "(A) Errada: contradição com 'ainda enfrentem desafios'. (B) Errada: extrapolação sem base textual. (C) Errada: redução ('Diversos bancos' -> 'Apenas bancos públicos'). (D) Correta: parafraseia fielmente a relação concessiva entre investimento e desafio. (E) Errada: extrapolação ('único')."
-    },
-    "tip-fgv-6": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'Desconecte o equipamento da rede, preserve os registros voláteis e comunique imediatamente a equipe de resposta.' A sequência textual predominante e o modo verbal característico desse trecho são:",
-      "options": [
-        "narração / pretérito perfeito",
-        "injunção / imperativo",
-        "descrição / pretérito imperfeito",
-        "dissertação expositiva / futuro do pretérito",
-        "crônica / mais-que-perfeito"
-      ],
-      "explanation": "(A), (C), (D) e (E) Erradas: atribuem tipos e tempos verbais inexistentes no trecho. (B) Correta: os verbos no imperativo ('Desconecte', 'preserve', 'comunique') orientam ações passo a passo, marca clássica do tipo injuntivo/instrucional (Resumo 06)."
-    },
-    "tip-fgv-7": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'Esse sistema é confiável porque suas operações inspiram confiança.' Esse raciocínio ilustra a falácia conhecida como:",
-      "options": [
-        "petição de princípio (raciocínio circular)",
-        "argumento de autoridade técnica",
-        "indução estatística representativa",
-        "falso dilema condicional",
-        "antítese argumentativa"
-      ],
-      "explanation": "(A) Correta: a premissa ('suas operações inspiram confiança') apenas repete com outras palavras a conclusão ('é confiável'), sem apresentar prova independente (Othon M. Garcia, 4. Com., Cap. II, 2.2.3). (B), (C), (D) e (E) Erradas: não há autoridade, estatística, dilema nem oposição."
     },
     "tip-fgv-8": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'Como toda operação sujeita ao controle prudencial exige trilha auditável, e este serviço integra o arranjo regulado, ele demanda trilha auditável.' O trecho estrutura-se como:",
@@ -120,17 +87,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       ],
       "explanation": "(A) Correta: desqualificar o argumento atacando quem o enuncia (tempo de casa) sem examinar as razões técnicas é argumentum ad hominem (Resumo 04, p. 2). (B), (C), (D) e (E) Erradas: descrevem outras falácias não presentes no trecho."
     },
-    "tip-fgv-10": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'Ao entrar na sala de controle, viam-se painéis luminosos nas paredes cinzentas, monitores silenciosos alinhados sobre a bancada e a luz fria refletida no vidro.' Nesse fragmento, predomina a sequência textual:",
-      "options": [
-        "injuntiva, pois instrui o leitor a entrar na sala",
-        "argumentativa, pois defende a compra de monitores",
-        "narrativa, pois encadeia conflito e clímax dramático",
-        "descritiva, pois retrata simultaneamente detalhes físicos do ambiente",
-        "expositiva, pois explica a história da computação"
-      ],
-      "explanation": "(A), (B), (C) e (E) Erradas: não há ordem, tese, sucessão de ações dramáticas nem explicação conceitual. (D) Correta: o trecho detalha simultaneamente elementos visuais de um ambiente (adjetivos e verbo no pretérito imperfeito 'viam-se') — descrição de ambiente (Othon M. Garcia, 3. Par., Cap. III, 3.1.6)."
-    },
     "tip-fgv-11": {
       "question": "[ADAPTADA FGV — AFRFB 2023, Q2] Texto: 'Os controles digitais são essenciais para a confiança econômica; sua origem acompanha a própria necessidade humana de registrar trocas. Com o tempo, segundo historiadores da economia, a complexidade dos mercados exigiu auditorias independentes.' Sobre informações e opiniões no trecho, é correto afirmar que:",
       "options": [
@@ -152,6 +108,72 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "paradoxo lógico que invalida o início do parágrafo"
       ],
       "explanation": "(A), (B), (D) e (E) Erradas: não há ataque pessoal, dilema falso, circularidade nem paradoxo. (C) Correta (baseada em CGU 2022, Q1): cita um caso particular concreto a serviço da tese de que ferramentas bem empregadas ampliam o acesso a dados."
+    },
+    "tip-fgv-off-1": {
+      "question": "[OFICIAL FGV — Pref. Salvador/BA, Professor de Português, 2019 / Ebook 1 Q30] Considerando que os chamados gêneros textuais são realizações linguísticas concretas, definidas por propriedades sociocomunicativas, não deve ser incluído(a) entre os gêneros:",
+      "options": [
+        "cantiga de roda.",
+        "bula de remédio.",
+        "argumentação.",
+        "crônica.",
+        "entrevista."
+      ],
+      "explanation": "(C) Correta: 'argumentação' refere-se à tipologia/finalidade discursiva (dissertar defendendo tese), não a um gênero textual específico e concreto. (A), (B), (D) e (E) são gêneros textuais reais com função e formato sociocomunicativo definidos."
+    },
+    "tip-fgv-off-2": {
+      "question": "[OFICIAL FGV — ALE-RO, Analista Legislativo – Taquigrafia, 2018 / Ebook 1 Q54] “Os turistas visitaram o Corcovado, conheceram a floresta da Tijuca, telefonaram para seus parentes na Suíça, passearam de bondinho no Pão de Açúcar e tomaram caipirinha na beira da praia de Copacabana.” A marca desse segmento textual que faz com que ele não possa ser considerado como narrativo é:",
+      "options": [
+        "todas as ações são praticadas pelos mesmos personagens.",
+        "a inexistência de qualquer conflito entre os personagens.",
+        "a ausência de indicações de localização de tempo.",
+        "as ações citadas não obedecerem a uma sequência.",
+        "a não ocorrência de mudanças de tempos verbais."
+      ],
+      "explanation": "(D) Correta: embora haja verbos no pretérito perfeito, as ações aparecem apenas listadas sem encadeamento cronológico ou relação de anterioridade/posterioridade, o que impede a progressão narrativa. (A), (B), (C) e (E) não impedem, por si sós, que um texto seja narrativo."
+    },
+    "tip-fgv-off-3": {
+      "question": "[OFICIAL FGV — TCE-AM, Auditor Técnico de Controle Externo – MPC / Ebook 2 Q13] Observemos o raciocínio a seguir: “Todo tribunal de júri contém jurados / Este tribunal contém jurados / Este tribunal é um tribunal de júri”. Este silogismo mostra um problema, que é o de:",
+      "options": [
+        "possuir mais de três termos.",
+        "mostrar uma premissa falsa.",
+        "conter uma ambiguidade.",
+        "ter uma errada distribuição de termos.",
+        "concluir sem ligação lógica com as premissas."
+      ],
+      "explanation": "(D) Correta: há exatamente três termos ('tribunal de júri', 'jurados', 'este tribunal'), mas o termo médio ('contém jurados') não está distribuído adequadamente entre a premissa maior e a menor para validar a conclusão necessária. (A), (B), (C) e (E) não descrevem a falha formal desse silogismo."
+    },
+    "tip-fgv-off-4": {
+      "question": "[OFICIAL FGV — MP-RJ, Oficial, 2019 / Ebook 1 Q100] “O astrônomo que descobriu o cometa de Halley se chamava Halley. O médico que descobriu a doença de Chagas se chamava Chagas. O cientista que descobriu o complexo de Golgi se chamava Golgi. Puxa vida, são essas coincidências que me fazem acreditar em Deus.” (Eugênio Mohallem) Esse pensamento apresenta um problema de raciocínio que é o de:",
+      "options": [
+        "trocar o geral pelo particular;",
+        "inverter a ordem dos fatos;",
+        "confundir causa e consequência;",
+        "misturar condição e ação;",
+        "tirar conclusão de premissas falsas."
+      ],
+      "explanation": "(C) Correta: o falante toma como 'coincidência milagrosa' (causa) o que na verdade é consequência da prática científica de batizar descobertas com o sobrenome do descobridor. (A), (B), (D) e (E) não correspondem ao erro lógico explorado na piada."
+    },
+    "tip-fgv-off-5": {
+      "question": "[OFICIAL FGV — TJ-RS, 2020, Q15] Um candidato a prefeito, questionado sobre a legalização do aborto, explicou: “Sou contra a legalização do aborto. A Constituição já prevê os casos de aborto permitido. Como vou defender essa legalização numa cidade em que as pessoas morrem de meningite, morrem de tuberculose? A cidade tem de tratar da vida primeiro, para depois tratar desse tipo de problema”. Nesse caso, o candidato adotou a seguinte estratégia:",
+      "options": [
+        "generalização excessiva.",
+        "argumento autoritário.",
+        "círculo vicioso.",
+        "fuga do assunto.",
+        "relação equivocada entre causa e efeito."
+      ],
+      "explanation": "(D) Correta: em vez de apresentar argumentos sobre a legalização do aborto, o candidato desvia o debate para meningite e tuberculose ('fuga do assunto'). (A), (B), (C) e (E) não descrevem a manobra retórica de desvio temático."
+    },
+    "tip-fgv-off-6": {
+      "question": "[OFICIAL FGV — Pref. Salvador/BA, Engenharia Civil, 2019 / comentadas.md Q111] “Evidentemente que não se pode reconstruir as cidades, porém são possíveis e necessárias a formação e a consolidação de novas centralidades urbanas, com a descentralização de equipamentos sociais...” (Ministério das Cidades) Sobre os componentes desse segmento, assinale a afirmativa correta.",
+      "options": [
+        "O advérbio “Evidentemente” se apoia em pesquisas realizadas sobre o assunto.",
+        "A primeira oração do texto se opõe a uma outra colocação argumentativa.",
+        "As sugestões dadas para as mudanças abordam as consequências do transporte urbano em moldes atuais.",
+        "O texto não sugere mudanças cabíveis no modelo atual, apesar de crítico ao atual modelo de transporte.",
+        "O texto mostra fatos já em processo de efetivação, por tratar-se de publicação de órgão oficial."
+      ],
+      "explanation": "(B) Correta: a primeira oração ('não se pode reconstruir as cidades') contrapõe-se, via 'porém', à colocação seguinte ('são possíveis e necessárias a formação e a consolidação de novas centralidades urbanas'). (A) 'Evidentemente' apoia-se em constatação comum, não necessariamente em pesquisas científicas. (C) As mudanças tratam de soluções/causas estruturais, não de consequências. (D) O texto sugere explicitamente mudanças possíveis e necessárias. (E) 'são possíveis e necessárias' indica proposição futura, não fatos já efetivados."
     }
   },
   "interviewQuestions": [
@@ -181,7 +203,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Dissertação Expositiva: apresenta conceitos, dados e explicações de forma informativa e impessoal, sem defender tese opinativa.",
         "Dissertação Argumentativa: defende um ponto de vista (tese) sustentado por argumentos (evidências, exemplos, dados, autoridade) visando persuadir o leitor.",
         "Injunção (ou Instrução): orienta ou ordena comportamentos passo a passo (manuais, editais, receitas); predominam verbos no imperativo ou infinitivo.",
-        "Gêneros textuais frequentes na FGV: Notícia (narrativo-informativa), Editorial (opinião institucional do jornal sem assinatura), Artigo de Opinião (argumentativo assinado), Crônica (narração/reflexão breve sobre o cotidiano) e Relatório Técnico (expositivo-descritivo formal)."
+        "Gêneros textuais frequentes na FGV: Notícia (narrativo-informativa), Editorial (opinião institucional do jornal sem assinatura), Artigo de Opinião (argumentativo assinado), Crônica (narração/reflexão breve sobre o cotidiano) e Relatório Técnico (expositivo-descritivo formal).",
+        "Critério definidor da narração × descrição (FGV — ALE-RO 2018): não basta haver verbos de ação (ex.: 'visitaram, conheceram, telefonaram, passearam, tomaram'); se as ações não obedecem a uma SEQUÊNCIA CRONOLÓGICA progressiva (nem há fato narrativo inicial que rompa um equilíbrio), o segmento é descritivo (enumeração de quadro), não narrativo. Além disso, 'argumentação' é tipologia/finalidade discursiva, jamais um gênero textual concreto."
       ]
     },
     {
@@ -191,7 +214,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Fatos vs Indícios / Opiniões (Othon M. Garcia, 4. Com., Cap. I, 1.3): fato é dado verificável; inferência é a conclusão extraída a partir de fatos e indícios.",
         "Método Dedutivo: parte de uma premissa geral aceita para chegar a uma conclusão particular necessária. Estrutura clássica: Silogismo (premissa maior + premissa menor -> conclusão) e Entimema (silogismo do cotidiano em que uma premissa fica subentendida: 'É banco regulado, logo precisa de auditoria').",
         "Método Indutivo: parte da observação repetida de casos particulares (exemplos, estatísticas) para formular uma regra geral provável (exige amostra representativa).",
-        "Consistência dos argumentos (Othon M. Garcia, 7. Pl., Cap. IV, 4.2.1): sustenta-se em evidências reais — fatos comprováveis, exemplos pertinentes, dados estatísticos e testemunho autorizado."
+        "Consistência dos argumentos (Othon M. Garcia, 7. Pl., Cap. IV, 4.2.1): sustenta-se em evidências reais — fatos comprováveis, exemplos pertinentes, dados estatísticos e testemunho autorizado.",
+        "Silogismo e distribuição de termos (FGV — TCE-AM MPC): falha formal clássica quando o termo médio aparece como predicado das duas premissas sem distribuir corretamente os termos ('Todo tribunal de júri contém jurados / Este tribunal contém jurados / Logo este tribunal é tribunal de júri')."
       ]
     },
     {
@@ -203,7 +227,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Petição de Princípio (raciocínio circular): usar como prova aquilo mesmo que ainda se pretende provar.",
         "Falso Dilema: apresentar apenas duas opções extremas como se fossem as únicas possíveis, ignorando alternativas intermediárias.",
         "Argumentum ad Hominem: atacar a pessoa do oponente em vez de refutar o argumento apresentado.",
-        "Falsa Analogia: comparar duas situações que diferem justamente no ponto essencial discutido."
+        "Falsa Analogia: comparar duas situações que diferem justamente no ponto essencial discutido.",
+        "Falácias adicionais cobradas pela FGV: confusão entre causa e consequência (ex.: atribuir a coincidência divina o fato de descobridores darem nome às próprias descobertas), fuga do assunto (desviar a pergunta para outro problema emocionalmente forte), generalização a partir de exemplo particular, intimidação pelo medo/vergonha e recurso a fonte de baixa credibilidade (ex.: filme de ficção)."
       ]
     },
     {
@@ -213,7 +238,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Compreensão ('segundo o texto', 'o autor afirma'): a resposta está parafraseada no texto.",
         "Interpretação / Inferência ('infere-se', 'depreende-se', 'conclui-se'): exige cruzar pistas do texto para chegar a uma conclusão logicamente sustentada, sem ir além dele.",
         "Os 3 erros clássicos de distratores na FGV (Resumo 08): (1) Extrapolação (afirma algo além do que o texto autoriza, usando 'sempre', 'todos', 'nunca'); (2) Redução (restringe o alcance de uma ideia geral do texto); (3) Contradição (diz o oposto do texto).",
-        "Posicionamento do enunciador (RFB 2023, Q2), leitor presumido (RFB 2023, Q3) e recursos argumentativos (CGU 2022, Q1): a banca distingue fatos verificáveis de opinião pessoal (ou opinião apresentada como consenso geral) e cobra o reconhecimento de analogia, alusão histórica/literária e refutação de tese adversa."
+        "Posicionamento do enunciador (RFB 2023, Q2), leitor presumido (RFB 2023, Q3) e recursos argumentativos (CGU 2022, Q1): a banca distingue fatos verificáveis de opinião pessoal (ou opinião apresentada como consenso geral) e cobra o reconhecimento de analogia, alusão histórica/literária e refutação de tese adversa.",
+        "Pressupostos lexicais e marcadores de evidência: 'mesmo' (= inclusive) pressupõe expectativa menor; 'intensificaram-se' pressupõe que a atividade já ocorria antes; 'Evidentemente' apoia-se em constatação de mundo/senso comum, não necessariamente em pesquisa científica; e 'porém' explícito marca oposição a outra colocação argumentativa."
       ]
     }
   ]

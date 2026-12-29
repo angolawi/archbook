@@ -21,17 +21,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     "summary": "Testes imediatos para resolver questões FGV sem hesitação."
   },
   "quiz": {
-    "crc-fgv-1": {
-      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que a concordância verbal respeita integralmente a norma culta.",
-      "options": [
-        "Houveram diversas falhas na transmissão dos dados.",
-        "Tratam-se de diretrizes essenciais para a estabilidade.",
-        "Analisam-se, trimestralmente, os indicadores de liquidez.",
-        "Fazem cinco anos que o sistema entrou em produção.",
-        "Precisam-se de novos auditores especializados em nuvem."
-      ],
-      "explanation": "(A) Errada: 'haver' (= existir) é impessoal ('Houve'). (B) Errada: 'tratar de' é VTI + IIS ('Trata-se'). (C) Correta: 'analisar' é VTD + partícula apassivadora 'se', logo concorda com o sujeito paciente plural 'os indicadores' (Celso Cunha, Cap. 13, p. 517). (D) Errada: 'fazer' temporal é impessoal ('Faz'). (E) Errada: 'precisar de' é VTI + IIS ('Precisa-se')."
-    },
     "crc-fgv-2": {
       "question": "[INÉDITA — ESTILO FGV] Assinale a frase em que a regência verbal e o emprego do pronome relativo estão de acordo com a norma culta.",
       "options": [
@@ -42,17 +31,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "A norma a que os bancos se submeteram já está vigente."
       ],
       "explanation": "(A) Errada: 'referir-se' exige 'a' ('a que nos referimos'). (B) Errada: 'obedecer' exige 'a' ('a que obedecemos'). (C) Errada: 'aspirar' (= almejar) exige 'a' ('a que o analista aspira'). (D) Errada: 'assistir' (= presenciar) exige 'a' ('a que assistimos'). (E) Correta: 'submeter-se a' deslocou corretamente a preposição 'a' para antes de 'que' (Celso Cunha, Cap. 13, p. 531)."
-    },
-    "crc-fgv-3": {
-      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que o uso do acento indicativo de crase está integralmente correto.",
-      "options": [
-        "O comitê referiu-se àquele relatório técnico divulgado em março.",
-        "A medida aplica-se à todas as instituições financeiras.",
-        "O sistema começou à operar após a manutenção programada.",
-        "O acesso foi restrito à usuários com autenticação multifator.",
-        "A equipe encaminhou as recomendações à Vossa Senhoria."
-      ],
-      "explanation": "(A) Correta: 'referir-se' exige preposição 'a', que se funde ao demonstrativo 'aquele' ('àquele') (Celso Cunha, Cap. 15, p. 576). (B) Errada: crase proibida antes de pronome indefinido ('todas'). (C) Errada: crase proibida antes de verbo. (D) Errada: 'a' no singular antes de plural ('usuários') não leva crase. (E) Errada: crase proibida antes de pronome de tratamento."
     },
     "crc-fgv-4": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'Os comprovantes seguem _____ e a planilha vai _____ ao processo.' Os termos que preenchem corretamente as lacunas são:",
@@ -76,17 +54,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       ],
       "explanation": "(A) e (B) Erradas: a norma culta rejeita 'preferir... do que / mais do que'. (C) Correta: o verbo 'preferir' rege a preposição 'a' ('preferir X a Y') (Celso Cunha, Cap. 13, p. 545). (D) e (E) Erradas: não atendem à regência do verbo."
     },
-    "crc-fgv-6": {
-      "question": "[INÉDITA — ESTILO FGV] Assinale a frase em que a crase é FACULTATIVA segundo a gramática normativa.",
-      "options": [
-        "O banco aderiu à nova política de segurança.",
-        "As diretrizes aplicam-se às operações internacionais.",
-        "A auditoria foi entregue à sua coordenadora.",
-        "À medida que os riscos crescem, aumentam os controles.",
-        "O parecer refere-se àquela instrução normativa."
-      ],
-      "explanation": "(A), (B), (D) e (E) Erradas: em todas, a crase é obrigatória. (C) Correta: antes de pronome possessivo feminino adjetivo no singular ('sua coordenadora'), o uso do artigo é facultativo, tornando a crase facultativa."
-    },
     "crc-fgv-7": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'Esqueci _____ o prazo regulamentar, mas lembrei-me _____ compromisso na hora.' As lacunas preenchem-se corretamente com:",
       "options": [
@@ -108,17 +75,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "anexas / alerta"
       ],
       "explanation": "(A) Correta: a locução 'em anexo' e o advérbio 'alerta' (= atentamente) são invariáveis. (B), (C), (D) e (E) Erradas: flexionam indevidamente termos invariáveis ou erram gênero/número de 'relatórios'."
-    },
-    "crc-fgv-9": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'Mais de um servidor apresentou falha após a atualização.' Sobre a concordância do verbo 'apresentou', é correto afirmar que:",
-      "options": [
-        "deveria ir obrigatoriamente para o plural por causa da ideia de quantidade",
-        "está incorreto porque 'Mais de um' exige sempre verbo no plural",
-        "está correto no singular, concordando com o numeral 'um' (só iria ao plural se houvesse reciprocidade ou repetição da expressão)",
-        "trata-se de verbo impessoal sem sujeito determinado",
-        "concorda com 'falha' por atração sintática"
-      ],
-      "explanation": "(A) e (B) Erradas: a regra geral com 'Mais de um' pede singular. (C) Correta: 'Mais de um' concorda com 'um' no singular, salvo indicação de reciprocidade ('Mais de um colega se abraçaram') ou repetição ('Mais de um... mais de um') (Celso Cunha, Cap. 13, p. 514). (D) e (E) Erradas: 'apresentar' é pessoal."
     },
     "crc-fgv-10": {
       "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que a troca de 'a' por 'à' ALTERA o sentido ou viola a correção gramatical.",
@@ -152,6 +108,72 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "a concordância depende do advérbio 'Apenas'"
       ],
       "explanation": "(A) e (B) Erradas: com porcentagem + especificador singular ('da equipe'), o verbo fica no singular ('aprovou'). (C) Correta: segundo Celso Cunha (Cap. 13, p. 516), com frações/porcentagens, o verbo concorda com o determinante/especificador singular. (D) e (E) Erradas."
+    },
+    "crc-fgv-off-1": {
+      "question": "[OFICIAL FGV — ALERJ, Especialista Legislativo – Registro de Debates, 2016 / Ebook 1 Q51] Assinale a frase em que a concordância verbal está realizada corretamente:",
+      "options": [
+        "Havia acontecido outros acidentes no mesmo local;",
+        "Para o bolo, deve bastar duas xícaras de farinha;",
+        "Vão terminar ocorrendo novos desabamentos;",
+        "Acho que no inverno farão dias menos frios;",
+        "Embora se tratem de resultados bons, é necessário estudar mais."
+      ],
+      "explanation": "(C) Correta: em 'Vão terminar ocorrendo novos desabamentos', o sujeito plural 'novos desabamentos' leva o auxiliar da locução ('vão') ao plural. (A) 'Haver' aqui é auxiliar de 'acontecido' (verbo pessoal), logo deveria concordar com 'outros acidentes' ('Haviam acontecido'). (B) Sujeito 'duas xícaras' exige 'devem bastar'. (D) 'Fazer' indicando clima/tempo é impessoal ('fará'). (E) 'Tratar-se de' exige 3ª pessoa do singular ('Embora se trate de resultados bons')."
+    },
+    "crc-fgv-off-2": {
+      "question": "[OFICIAL FGV — TJ-AL, Técnico Judiciário, 2017 / Ebook 1 Q37] “No fundo, é um problema técnico que os avanços da informática mais cedo ou mais tarde colocarão à disposição dos usuários e das autoridades.” O acento grave indicativo da crase empregado nesse segmento é devido ao mesmo fator da seguinte frase:",
+      "options": [
+        "À noite, todos os gatos são pardos;",
+        "Pagar à vista é coisa rara hoje em dia;",
+        "Entregou o livro à aluna;",
+        "Saiu à procura da namorada;",
+        "Ficava contente à proporção que superava os obstáculos."
+      ],
+      "explanation": "(D) Correta: tanto 'à disposição de' quanto 'à procura de' são locuções prepositivas femininas (nucleadas por substantivo feminino e encerradas por preposição 'de'). (A) e (B) São locuções adverbiais femininas. (C) Resulta de regência verbal + artigo definido. (E) É locução conjuntiva proporcional."
+    },
+    "crc-fgv-off-3": {
+      "question": "[OFICIAL FGV — Pref. Salvador/BA, Agente de Fiscalização Municipal, 2019 / Ebook 1 Q98] Nas opções a seguir, a primeira oração foi reescrita de modo a dar-se a ela um caráter genérico, com a utilização da partícula 'se'. Assinale a opção em que isso foi feito de forma gramaticalmente incorreta.",
+      "options": [
+        "Todo mundo viu a morte de perto. / Viu-se a morte de perto.",
+        "As pessoas reclamam de tudo. / Reclama-se de tudo.",
+        "Muita gente pensa o contrário de todos. / Pensa-se o contrário de todos.",
+        "Muitas pessoas não respeitam os horários. / Desrespeitam-se os horários.",
+        "Todos cometem as mesmas falhas. / Comete-se as mesmas falhas."
+      ],
+      "explanation": "(E) Correta (incorreta gramaticalmente): 'cometer' é VTD, portanto o 'se' é pronome apassivador e o verbo deve concordar com o sujeito paciente plural 'as mesmas falhas' ('Cometem-se as mesmas falhas'). (A) e (D) Concordam corretamente com o sujeito paciente. (B) e (C) Têm VTI/VI com IIS na 3ª pessoa do singular."
+    },
+    "crc-fgv-off-4": {
+      "question": "[OFICIAL FGV — Pref. Salvador/BA, Analista Engenharia Civil, 2019 / comentadas.md Q97] Assinale a opção em que a frase mostra erro de concordância nas expressões percentuais.",
+      "options": [
+        "No Brasil, apenas 1% têm tudo.",
+        "Apenas 10% das prostitutas caem na vida.",
+        "Mais valem 10% de mil do que 100% de dez.",
+        "O Brasil é o único país do mundo com 110% de corrupção.",
+        "Havia 50% de bons ladrões no tempo de Cristo."
+      ],
+      "explanation": "(A) Correta (erro de concordância): sem determinante plural, '1%' leva o verbo obrigatoriamente ao singular ('apenas 1% tem tudo'). (B) e (C) Tanto o numeral plural quanto o especificador plural justificam o verbo no plural. (D) Concorda com 'O Brasil'. (E) 'Haver' impessoal (= existir) permanece no singular."
+    },
+    "crc-fgv-off-5": {
+      "question": "[OFICIAL FGV — MPE-RJ, Analista, 2016 / comentadas.md Q104] “...que vise à promoção de políticas de controle”; nesse segmento emprega-se corretamente a regência do verbo 'visar', que muda de sentido conforme seja transitivo direto ou transitivo indireto. O verbo abaixo em que NÃO ocorre a mesma possibilidade de dupla regência e duplo sentido é:",
+      "options": [
+        "aspirar;",
+        "assistir;",
+        "carecer;",
+        "chamar;",
+        "precisar."
+      ],
+      "explanation": "(C) Correta: 'carecer' (= precisar/necessitar) é exclusivamente transitivo indireto ('carecer de'), não alternando sentido entre VTD e VTI. (A) 'aspirar' (inalar VTD × almejar VTI). (B) 'assistir' (ajudar VTD/VTI × presenciar VTI). (D) 'chamar' (convocar VTD × qualificar VTD/VTI). (E) 'precisar' (indicar com exatidão VTD × necessitar VTI)."
+    },
+    "crc-fgv-off-6": {
+      "question": "[OFICIAL FGV — IMBEL, 2021, Set 1, Q7] “A história é um pesadelo do qual estou tentando acordar.” Nesta frase emprega-se corretamente a expressão “do qual” em função de ter sido empregado o verbo “acordar”. Assinale a opção em que o termo sublinhado está empregado corretamente.",
+      "options": [
+        "“A cultura histórica tem o objetivo de manter viva a consciência de que a sociedade humana tem do próprio passado.”",
+        "“A história é uma galeria de quadros de onde há poucos originais e muitas cópias.”",
+        "“Compra não o que consideras oportuno, mas no que te falta.”",
+        "“A maior parte das coisas de que dizemos e fazemos não é necessária.”",
+        "“Esses são os problemas de que devemos falar na reunião.”"
+      ],
+      "explanation": "(E) Correta: o verbo 'falar' (no sentido de tratar/discorrer) rege a preposição 'de' ('falar dos problemas'), justificando 'de que' antes do pronome relativo. (A) 'Ter consciência' já traz 'do próprio passado', sobrando 'de' antes de 'que'. (B) 'Há' não pede 'de onde' (seria 'em que/onde'). (C) 'Faltar' não rege 'em' ('mas o que te falta'). (D) 'Dizer e fazer' são VTDs ('as coisas que dizemos e fazemos')."
     }
   },
   "interviewQuestions": [
@@ -180,7 +202,9 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Pronome 'se' (Celso Cunha, Cap. 11, pp. 319–321; Cap. 13, p. 517): com VTD (Verbo Transitivo Direto — sem preposição), o 'se' é Partícula Apassivadora (PA), o termo seguinte é sujeito paciente e o verbo concorda com ele ('Analisam-se os dados' = Os dados são analisados). Com VTI (Verbo Transitivo Indireto — com preposição) ou VI, o 'se' é Índice de Indeterminação do Sujeito (IIS) e o verbo fica obrigatoriamente na 3ª pessoa do singular ('Precisa-se de analistas').",
         "Verbos impessoais: 'haver' (= existir/ocorrer/tempo decorrido) e 'fazer' (= tempo decorrido) são impessoais e ficam sempre na 3ª pessoa do singular ('Havia dúvidas'; 'Faz dez anos'). Já 'existir', 'ocorrer' e 'acontecer' são pessoais e concordam normalmente ('Existiam dúvidas').",
         "Expressões partitivas ('a maioria de', 'grande parte de') + plural: admitem concordância no singular (com o núcleo) ou no plural (atrativa com o especificador).",
-        "Concordância nominal: adjetivo posposto a substantivos de gêneros diferentes vai para o masculino plural ou concorda com o mais próximo ('relatório e ata aprovados' / 'aprovada'); adjetivo anteposto concorda com o mais próximo ('novas metas e planos'). 'Anexo', 'incluso', 'obrigado' concordam normalmente; 'em anexo' e 'alerta' são invariáveis."
+        "Concordância nominal: adjetivo posposto a substantivos de gêneros diferentes vai para o masculino plural ou concorda com o mais próximo ('relatório e ata aprovados' / 'aprovada'); adjetivo anteposto concorda com o mais próximo ('novas metas e planos'). 'Anexo', 'incluso', 'obrigado' concordam normalmente; 'em anexo' e 'alerta' são invariáveis.",
+        "Auxiliar de verbo impessoal × 'haver' como auxiliar de verbo pessoal (FGV — ALERJ 2016): quando 'haver' (= existir/ocorrer) é principal, transmite impessoalidade ao auxiliar ('devia haver erros'); MAS quando 'haver' é AUXILIAR de um verbo principal pessoal ('Haviam acontecido outros acidentes' ou 'Havia acontecido' — na ALERJ 2016 a FGV exigiu flexão plural do auxiliar 'Haviam acontecido' diante de 'outros acidentes'), ele concorda com o sujeito. 'Existir' sempre concorda ('deviam existir'). 'Tratar-se de' (VTI + IIS) fica sempre na 3ª pessoa do singular ('Embora se trate de resultados bons').",
+        "Verbos intransitivos não admitem passiva e 'se' expletivo: 'Um homem acorda' não pode ser reescrito como 'Um homem é acordado'; em 'foi-se embora', o 'se' é partícula expletiva/de realce."
       ]
     },
     {
@@ -189,7 +213,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "keyPoints": [
         "Verbos com mudança de sentido pela regência: 'assistir' (= ver/presenciar -> VTI com 'a': 'assistir ao debate'; = ajudar -> VTD: 'assistir o cliente'); 'visar' (= ter por objetivo -> VTI com 'a': 'visar à eficiência'; = dar visto/mirar -> VTD); 'aspirar' (= desejar -> VTI com 'a'; = inalar -> VTD).",
         "Outros verbos FGV: 'obedecer / desobedecer' (sempre VTI com 'a'); 'pagar / perdoar' (coisa = OD, pessoa = OI com 'a'); 'preferir' (preferir X a Y, nunca 'do que' nem 'mais'); 'esquecer / lembrar' (sem pronome = VTD: 'Esqueci o prazo'; com pronome 'se' = VTI com 'de': 'Esqueci-me do prazo').",
-        "Regência com pronomes relativos: a preposição exigida pelo verbo/nome da oração adjetiva desloca-se para ANTES do pronome relativo ('A norma a que obedecemos'; 'O cargo a que aspiro'; 'A lei de que tratamos')."
+        "Regência com pronomes relativos: a preposição exigida pelo verbo/nome da oração adjetiva desloca-se para ANTES do pronome relativo ('A norma a que obedecemos'; 'O cargo a que aspiro'; 'A lei de que tratamos').",
+        "Dupla regência com mudança de sentido e restrições de 'onde'/'aonde': 'visar', 'aspirar', 'assistir', 'chamar' e 'precisar' mudam sentido entre VTD e VTI (a FGV aceita 'assistir' = ajudar como VTD ou VTI); já 'carecer' é exclusivamente VTI ('carecer de'). 'Onde' é proibido para retomar pessoas/conceitos não espaciais ('aos ingleses, onde...' = erro) e deve virar 'aonde' com verbos de movimento que regem 'a' ('chegar aonde', 'ir aonde')."
       ]
     },
     {
@@ -199,7 +224,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Teste da substituição: troque a palavra feminina por uma masculina equivalente. Se aparecer 'ao', há crase ('Refiro-me à norma' -> 'Refiro-me ao regulamento').",
         "Casos proibidos: antes de verbo ('disposto a colaborar'), antes de palavra masculina ('a prazo'), antes de pronomes pessoais/indefinidos/tratamento em geral ('a ela', 'a cada', 'a Vossa Senhoria'), entre palavras repetidas ('cara a cara') e quando um 'a' no singular precede substantivo no plural ('refiro-me a normas').",
         "Casos facultativos (3 clássicos): (1) antes de nome próprio feminino de pessoa ('Entreguei a/à Maria'); (2) antes de pronome possessivo feminino adjetivo no singular ('Refiro-me a/à sua meta'); (3) após a preposição 'até' ('Fui até a/à sede').",
-        "Locuções adverbiais, prepositivas e conjuntivas femininas: levam crase ('à noite', 'às vezes', 'à medida que', 'à proporção que', 'à procura de'). Com 'casa' (lar próprio) e 'terra' (chão firme) sem determinante, não há crase; com determinante, há ('Voltei à casa dos meus pais')."
+        "Locuções adverbiais, prepositivas e conjuntivas femininas: levam crase ('à noite', 'às vezes', 'à medida que', 'à proporção que', 'à procura de'). Com 'casa' (lar próprio) e 'terra' (chão firme) sem determinante, não há crase; com determinante, há ('Voltei à casa dos meus pais').",
+        "Casos de borda da crase na FGV: (1) Paralelismo comparativo sem crase quando o termo é sujeito de verbo elíptico ('tão tentadora quanto a mais bonita sobremesa [é]'); (2) Dupla preposição proíbe crase ('trouxe para a América'); (3) Classificação do fator motivador da crase: distinguir locução prepositiva ('à disposição de', 'à procura de') de locução adverbial ('à noite', 'à vista'), locução conjuntiva ('à proporção que') e regência + artigo ('à aluna', 'à qual')."
       ]
     },
     {

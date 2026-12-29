@@ -43,17 +43,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       ],
       "explanation": "(A) Errada: não há comparação implícita por semelhança. (B) Errada: não suaviza expressão desagradável. (C) Errada: não há contradição lógica. (D) Correta: substituir a instituição/autoridade pelo lugar onde ela se situa é metonímia por contiguidade (Othon M. Garcia, 1. Fr., Cap. I, 1.6.8.8). (E) Errada: catacrese é metáfora cristalizada por falta de termo próprio ('braço da cadeira')."
     },
-    "sem-fgv-3": {
-      "question": "[INÉDITA — ESTILO FGV] Assinale a frase que apresenta ambiguidade estrutural (vício de linguagem que prejudica a clareza).",
-      "options": [
-        "O analista entregou o parecer técnico ao diretor da área.",
-        "A equipe revisou o contrato antes da assinatura final.",
-        "O gerente comunicou ao supervisor que sua senha expirou.",
-        "Os dados foram criptografados antes do envio ao servidor.",
-        "A norma entrou em vigor na primeira semana de março."
-      ],
-      "explanation": "(A), (B), (D) e (E) Erradas: todas são claras e unívocas. (C) Correta: o possessivo 'sua' gera duplo sentido, pois não deixa claro se expirou a senha do gerente ou a do supervisor (Celso Cunha, Cap. 11, p. 335)."
-    },
     "sem-fgv-4": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'A equipe de resposta conterá o incidente ainda hoje.' Passando a frase para a voz passiva analítica, mantendo o mesmo tempo verbal e o sentido original, obtém-se:",
       "options": [
@@ -76,17 +65,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       ],
       "explanation": "(A), (B), (C) e (D) Erradas: não ajustam integralmente o futuro do presente ('revisarei' -> 'revisaria'), o demonstrativo ('este' -> 'aquele') ou o advérbio temporal ('amanhã' -> 'no dia seguinte'). (E) Correta (Celso Cunha, Cap. 20, p. 653)."
     },
-    "sem-fgv-6": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'Alguns controles reduzem falhas operacionais; outros, as perdas financeiras.' A vírgula após 'outros' marca a figura de sintaxe denominada:",
-      "options": [
-        "pleonasmo",
-        "zeugma",
-        "hipérbato",
-        "silepse",
-        "anacoluto"
-      ],
-      "explanation": "(A) Errada: pleonasmo é repetição enfática. (B) Correta: zeugma é a elipse de um termo já expresso na oração anterior — aqui, o verbo 'reduzem' (Celso Cunha, Cap. 19, p. 638). (C) Errada: hipérbato é inversão de ordem. (D) Errada: silepse é concordância ideológica. (E) Errada: anacoluto é quebra de estrutura sintática."
-    },
     "sem-fgv-7": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'A empresa anunciou uma reestruturação organizacional para ganhar agilidade, desligando trezentos colaboradores.' O uso de 'desligando colaboradores' no lugar de 'demitindo funcionários' exemplifica:",
       "options": [
@@ -98,17 +76,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       ],
       "explanation": "(A) Errada: não há contradição lógica. (B) Errada: não diz o oposto em tom crítico. (C) Correta: eufemismo consiste em suavizar uma expressão considerada dura ou desagradável. (D) e (E) Erradas: não são falhas sonoras nem redundâncias."
     },
-    "sem-fgv-8": {
-      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que ocorre pleonasmo vicioso (redundância desnecessária a ser evitada na redação oficial).",
-      "options": [
-        "O documento apresentou síntese objetiva dos resultados.",
-        "O parecer técnico trouxe novo diagnóstico sobre a falha.",
-        "Os analistas propuseram uma medida preventiva eficaz.",
-        "A equipe decidiu adiar para depois a entrega do relatório.",
-        "O relatório final confirmou a estabilidade do sistema."
-      ],
-      "explanation": "(A), (B), (C) e (E) Erradas: são concisas e precisas. (D) Correta: 'adiar' já significa deixar para depois, tornando 'para depois' redundância viciosa (Othon M. Garcia, 3. Par., Cap. IV, 4.4.5.4)."
-    },
     "sem-fgv-9": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'O sistema pode apresentar lentidão durante a janela de atualização.' Assinale a reescrita que ALTERA o sentido original do enunciado.",
       "options": [
@@ -119,17 +86,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Durante o período de atualização, há possibilidade de o sistema ficar lento."
       ],
       "explanation": "(A), (B), (D) e (E) Erradas: todas preservam a modalidade de possibilidade ('pode' / 'é possível' / 'há possibilidade'). (C) Correta: troca possibilidade ('pode') por certeza obrigatória ('apresentará obrigatoriamente'), alterando o sentido."
-    },
-    "sem-fgv-10": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'Todos os auditores somos responsáveis pela qualidade dos relatórios.' A concordância 'Todos os auditores somos' exemplifica:",
-      "options": [
-        "silepse de pessoa",
-        "silepse de gênero",
-        "metonímia",
-        "anacoluto",
-        "cacofonia"
-      ],
-      "explanation": "(A) Correta: o sujeito de 3ª pessoa ('Todos os auditores') leva o verbo para a 1ª pessoa do plural ('somos') porque o falante se inclui no grupo — silepse de pessoa (Celso Cunha, Cap. 19, p. 647). (B), (C), (D) e (E) Erradas: não há concordância de gênero divergente, contiguidade, termo solto nem choque sonoro."
     },
     "sem-fgv-11": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'Felizmente, o sistema de contingência isolou a falha antes da abertura dos mercados.' O advérbio 'Felizmente' atua no enunciado como:",
@@ -152,6 +108,72 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Se proteger os correntistas, o banco reduzirá a fiscalização."
       ],
       "explanation": "(A) Correta: transforma a oração reduzida final 'Para proteger' no sintagma nominal preposicionado 'Para a proteção dos correntistas', mantendo a finalidade intacta. (B), (C), (D) e (E) Erradas: mudam para concessão, contradição, troca de paciente ou condição."
+    },
+    "sem-fgv-off-1": {
+      "question": "[OFICIAL FGV — TJ-AL, Técnico Judiciário, 2017 / Ebook 1 Q36] “Tenho comentado aqui na Folha em diversas crônicas...”; o segmento destacado mostra um vocábulo que, se trocado de posição, traz mudança de sentido e de classe gramatical. O mesmo pode ocorrer no seguinte segmento:",
+      "options": [
+        "pobre homem;",
+        "barbeiro turco;",
+        "grande sujeito;",
+        "bom livro;",
+        "variado cardápio."
+      ],
+      "explanation": "(B) Correta: em 'barbeiro turco', 'barbeiro' é substantivo (profissão) e 'turco' é adjetivo (nacionalidade); invertendo para 'turco barbeiro', 'turco' vira substantivo (indivíduo) e 'barbeiro' vira adjetivo (= mau motorista). (A), (C), (D) e (E) mudam apenas o sentido (ou nem mudam significativamente) mantendo as mesmas classes gramaticais."
+    },
+    "sem-fgv-off-2": {
+      "question": "[OFICIAL FGV — BANESTES, Assistente Securitário, 2018 / Ebook 1 Q61] Reescrevendo as frases abaixo, mantido o sentido original, com a eliminação das formas negativas sublinhadas, a forma INADEQUADA da nova frase é:",
+      "options": [
+        "Nada é mais revolucionário que dinheiro sobrando / Tudo é menos revolucionário que dinheiro sobrando;",
+        "A única certeza do planejamento é que as coisas nunca ocorrem como foram planejadas / A única certeza do planejamento é que as coisas sempre ocorrem diferente do que foram planejadas;",
+        "Tudo o que o dinheiro resolve não é problema / Tudo o que o dinheiro resolve é solução;",
+        "Não emprestes a teu irmão com juros / Empresta a teu irmão sem juros;",
+        "É raro alguém ouvir aquilo que não quer ouvir / É frequente alguém ouvir aquilo que quer ouvir."
+      ],
+      "explanation": "(C) Correta (inadequada): negar que algo seja 'problema' não implica afirmar que seja 'solução' — há um meio-termo lógico entre os dois conceitos. (A), (B), (D) e (E) preservam a equivalência lógica ao eliminar as negativas."
+    },
+    "sem-fgv-off-3": {
+      "question": "[OFICIAL FGV — Pref. Angra dos Reis/RJ, Docente I, 2019 / Ebook 1 Q64] “De todos os presentes da natureza para a raça humana, qual é mais doce para o homem do que a criança?” A maneira de reescrever essa frase que modifica seu sentido original é:",
+      "options": [
+        "“Qual é mais doce para o homem do que a criança, de todos os presentes da natureza para a raça humana?”",
+        "“Qual é mais doce para o homem, de todos os presentes da natureza para a raça humana, do que a criança?”",
+        "“Qual é mais doce para o homem do que a criança, entre todos os presentes da natureza para a raça humana?”",
+        "“Para a raça humana, de todos os presentes da natureza, qual é mais doce para o homem do que a criança?”",
+        "“De todos os presentes para a raça humana, dados pela natureza, qual é mais doce para o homem do que a criança?”"
+      ],
+      "explanation": "(D) Correta (modifica o sentido): ao deslocar 'Para a raça humana' para o início, separado por vírgula, o termo deixa de ser destinatário dos 'presentes da natureza' e passa a indicar ponto de vista ('Na opinião da raça humana...'). (A), (B), (C) e (E) preservam o vínculo original entre 'presentes' e 'para a raça humana'."
+    },
+    "sem-fgv-off-4": {
+      "question": "[OFICIAL FGV — MP-RJ, Técnico do Ministério Público, 2019 / comentadas.md Q93] “Sou contra essa visão utilitária, mas é assim que funciona.” Essa frase pode ser reescrita de vários modos; a única forma que altera o seu sentido original é:",
+      "options": [
+        "Mesmo sendo contra essa visão utilitária, é assim que funciona;",
+        "Apesar de ser contra essa visão utilitária, é assim que funciona;",
+        "É assim que funciona a despeito de eu ser contra essa visão utilitária;",
+        "Ainda que eu seja contra essa visão utilitária, é assim que funciona;",
+        "É assim que funciona a menos que eu seja contra essa visão utilitária."
+      ],
+      "explanation": "(E) Correta (altera o sentido): 'a menos que' introduz uma condição negativa (= salvo se), substituindo a relação de contraste/concessão presente na frase original. (A), (B), (C) e (D) mantêm o contraste por meio de construções concessivas."
+    },
+    "sem-fgv-off-5": {
+      "question": "[OFICIAL FGV — TJ-RS, 2020, Q27] Algumas vezes, para reduzir-se a extensão do texto, ocorre a substituição de uma forma negativa por uma positiva equivalente. A frase abaixo em que isso foi feito de forma semanticamente adequada é:",
+      "options": [
+        "Os projetos não avançaram nas Comissões / recuaram.",
+        "Vejo que os candidatos não foram chamados / desistiram.",
+        "Os turistas não foram bem recebidos / foram expulsos.",
+        "Os estudantes não continuaram no curso / fracassaram.",
+        "O presidente não aceitou o convite / declinou do."
+      ],
+      "explanation": "(E) Correta: 'não aceitou o convite' equivale semanticamente a 'declinou do convite'. (A) Não avançar pode ser apenas ficar parado (estagnar), não recuar. (B) Não ser chamado não equivale a desistir. (C) Má recepção não implica expulsão. (D) Desistir/trancar o curso não implica fracasso."
+    },
+    "sem-fgv-off-6": {
+      "question": "[OFICIAL FGV — DPE-RJ, Técnico Superior Jurídico, 2018 / Ebook 1 Q44] Revisores de textos reuniram-se para discutir erros mais comuns cometidos por repórteres em entrevistas, exemplificando esses erros com frases; entre as frases abaixo, aquela que se mostra inteiramente correta e adequada é:",
+      "options": [
+        "O Ministro da Fazenda não estava ao par de tudo;",
+        "Graças ao déficit orçamentário, o governo parou de investir;",
+        "A violência, segundo o estudo, nada tinha a haver com a miséria;",
+        "A princípio, todos devem ser iguais perante a lei;",
+        "“A mim ninguém me engana”, disse o delegado que investiga o caso."
+      ],
+      "explanation": "(E) Correta: o uso de objeto direto pleonástico ('A mim... me') é recurso estilístico enfático legítimo da língua portuguesa. (A) O correto é 'a par' (= ciente), pois 'ao par' refere-se a equivalência cambial. (B) 'Graças a' só se usa para resultados positivos (déficit é negativo). (C) O correto é 'nada tinha a ver'. (D) O correto para 'em tese' é 'Em princípio' ('a princípio' = inicialmente)."
     }
   },
   "interviewQuestions": [
@@ -196,7 +218,9 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "keyPoints": [
         "Voz Ativa ↔ Voz Passiva Analítica / Sintética: 'O comitê aprovou as metas' -> 'As metas foram aprovadas pelo comitê' (ou 'Aprovaram-se as metas'). Atenção: só verbos transitivos diretos (ou bitransitivos) admitem voz passiva.",
         "Discurso Direto ↔ Indireto (Celso Cunha, Cap. 20, pp. 649–656; Othon M. Garcia, 1. Fr., Cap. III): ao transpor fala direta para indireta, ajustam-se pessoa (1ª -> 3ª), tempo verbal (presente -> pretérito imperfeito; futuro do presente -> futuro do pretérito) e advérbios ('hoje' -> 'naquele dia', 'aqui' -> 'ali').",
-        "Níveis de formalidade: adequar o texto ao interlocutor e ao gênero. Na FGV, substituir expressão coloquial ('dar um jeito', 'bater o martelo') por equivalente formal ('solucionar', 'decidir') mantém o registro culto."
+        "Níveis de formalidade: adequar o texto ao interlocutor e ao gênero. Na FGV, substituir expressão coloquial ('dar um jeito', 'bater o martelo') por equivalente formal ('solucionar', 'decidir') mantém o registro culto.",
+        "Eliminação de negativas em reescrita (FGV — BANESTES 2018): remover uma negação exige cuidado lógico — 'não é problema' NÃO equivale a 'é solução' (pode haver estado neutro/indiferente), assim como 'não continuaram no curso' não significa necessariamente 'fracassaram'. Equivalências válidas exigem simetria semântica ('não aceitou o convite' = 'declinou do convite').",
+        "Deslocamento de termo preposicionado e inversão verbal: deslocar 'Para a raça humana' para a posição inicial pode mudar seu papel de beneficiário/destinatário ('presentes da natureza para a raça humana') para ponto de vista/opinião ('Para a raça humana, qual é mais doce...'). Da mesma forma, inverter verbos coordenados ('julga e executa' -> 'executa e julga') rompe a ordem lógico-temporal."
       ]
     },
     {
@@ -204,7 +228,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "summary": "Padrão observado nos Resumos 02, 05 e 07: a banca pede identificação do sentido contextual de uma palavra polissêmica, reconhecimento de metonímia/ironia/eufemismo e eliminação de ambiguidade em reescritas [VERIFICAR distribuição estatística].",
       "keyPoints": [
         "Em reescrita, se uma opção trocar 'pode' por 'deve' ou 'alguns' por 'todos', ela viola a manutenção de sentido mesmo estando gramaticalmente impecável.",
-        "Operações formais de reescrita (RFB 2023, Q6) e modalizadores discursivos: a FGV pede para identificar se houve nominalização (verbo -> substantivo: 'enriquecer' -> 'enriquecimento'), restabelecimento de paralelismo ou substituição por verbo vicário ('fazê-lo'), além de testar modalizadores ('provavelmente', 'lamentavelmente', 'deve')."
+        "Operações formais de reescrita (RFB 2023, Q6) e modalizadores discursivos: a FGV pede para identificar se houve nominalização (verbo -> substantivo: 'enriquecer' -> 'enriquecimento'), restabelecimento de paralelismo ou substituição por verbo vicário ('fazê-lo'), além de testar modalizadores ('provavelmente', 'lamentavelmente', 'deve').",
+        "Impropriedades lexicais e 'chavões' recorrentes na FGV (DPE-RJ 2018 & SEFAZ/ES): 'a par' (= ciente) × 'ao par' (= equivalência cambial); 'ter a ver' (nunca 'ter a haver'); 'em princípio' (= em tese) × 'a princípio' (= inicialmente); 'graças a' só cabe para consequências POSITIVAS (nunca 'graças ao déficit' ou 'graças à inflação'); 'cerca de' (= aproximadamente) é incompatível com número exato ('cerca de 37,4%'); 'iniciados' (= experientes) × 'iniciantes' (= novatos); 'publicidade' (comercial) × 'propaganda' (ideológica)."
       ]
     }
   ]

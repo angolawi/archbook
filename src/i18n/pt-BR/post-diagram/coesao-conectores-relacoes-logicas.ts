@@ -54,28 +54,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       ],
       "explanation": "(A) Errada: inverte a ênfase argumentativa para a robustez do sistema. (B) Errada: transforma concessão em causa. (C) Errada: transforma concessão em conclusão ilógica. (D) Correta: mantém a concessão ('camadas robustas') como obstáculo superado e a tese principal ('ainda ocorrem fraudes') após o conector adversativo 'contudo', ajustando o subjuntivo 'conte' para o indicativo 'conta'. (E) Errada: transforma fato atual em hipótese condicional."
     },
-    "port-fgv-3": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'A diretoria analisou duas medidas urgentes: a revisão das senhas e a segmentação da rede. Esta exigirá mudanças de roteamento; aquela será concluída ainda hoje.' Os pronomes 'Esta' e 'aquela' retomam, respectivamente:",
-      "options": [
-        "a segmentação da rede e a revisão das senhas",
-        "a revisão das senhas e a segmentação da rede",
-        "duas medidas urgentes e a diretoria",
-        "mudanças de roteamento e a segmentação da rede",
-        "a diretoria e a revisão das senhas"
-      ],
-      "explanation": "(A) Correta: em referenciação anafórica com dois antecedentes, 'esta' retoma o elemento mais próximo ('a segmentação da rede') e 'aquela' retoma o mais distante ('a revisão das senhas') (Celso Cunha, Cap. 11, p. 348). (B) Errada: inverte a ordem. (C), (D) e (E) Erradas: associam os demonstrativos a termos que não integram o par coordenado."
-    },
-    "port-fgv-4": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'A equipe de auditoria solicitou apenas isto ao setor de tecnologia: o envio imediato dos registros de acesso.' O termo 'isto' desempenha papel coesivo de:",
-      "options": [
-        "Anáfora, retomando a solicitação já feita pela equipe de auditoria",
-        "Dêixis temporal, situando a solicitação no momento da fala",
-        "Elipse, omitindo o sujeito da oração subordinada seguinte",
-        "Hiperonímia, substituindo um termo específico por categoria ampla",
-        "Catáfora, antecipando a expressão explicativa apresentada após os dois-pontos"
-      ],
-      "explanation": "(A) Errada: anáfora aponta para trás; aqui a explicação vem depois. (B) Errada: não indica tempo nem espaço extralinguístico. (C) Errada: não há omissão de termo. (D) Errada: não há substituição por vocábulo mais genérico. (E) Correta: 'isto' antecipa o conteúdo anunciado depois dos dois-pontos (catáfora)."
-    },
     "port-fgv-5": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'Os servidores antigos apresentavam latência elevada; os novos módulos, porém, responderam em poucos milissegundos.' A conjunção 'porém' pode ser substituída, sem alteração de sentido nem prejuízo gramatical, mantendo-se a mesma posição na frase, por:",
       "options": [
@@ -98,17 +76,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       ],
       "explanation": "(A) Errada: 'conforme' indica conformidade, não motivo. (B) Correta: anteposto à oração principal, 'Como' expressa causa, equivalendo a 'visto que' ou 'já que' (Othon M. Garcia, 1. Fr., Cap. I, 1.6.3). (C) Errada: 'ainda que' é concessivo. (D) Errada: 'assim como' indica comparação. (E) Errada: 'a fim de que' indica finalidade."
     },
-    "port-fgv-7": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'O regulamento entrou em vigor em janeiro; algumas empresas, contudo, ainda não adaptaram seus processos.' Da leitura do período, é correto inferir e pressupor, respectivamente, que:",
-      "options": [
-        "Todas as empresas descumpriram a lei; a norma foi revogada antes de janeiro",
-        "O regulamento exige adaptação imediata apenas de bancos; nenhuma empresa se adaptou",
-        "A adaptação é facultativa; o regulamento só vale para empresas recém-criadas",
-        "O regulamento já está vigente; esperava-se que as empresas tivessem se adaptado após a vigência",
-        "Nenhuma empresa possuía processos anteriores; a norma ainda entrará em vigor"
-      ],
-      "explanation": "(A) Errada: o texto diz 'algumas empresas', não todas, e não menciona revogação. (B) Errada: não restringe a bancos nem afirma que nenhuma se adaptou. (C) Errada: o uso de 'contudo' + 'ainda não' pressupõe expectativa de adaptação. (D) Correta: 'entrou em vigor' sustenta a vigência e 'contudo, ainda não' cria o pressuposto de que a adaptação era esperada. (E) Errada: contraria o texto explícito."
-    },
     "port-fgv-8": {
       "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que o emprego do pronome relativo respeita integralmente a norma culta e evita ambiguidade referencial.",
       "options": [
@@ -119,17 +86,6 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "O banco publicou uma instrução normativa aonde os critérios orientam as auditorias externas."
       ],
       "explanation": "(A) Correta: 'cujos' indica posse ('os critérios da instrução'), concorda com 'critérios' e dispensa artigo (Celso Cunha, Cap. 11, p. 364). (B) Errada: 'onde' exige antecedente de lugar físico. (C) Errada: não se usa artigo após 'cujo'. (D) Errada: construção coloquial redundante ('que... dela'). (E) Errada: 'aonde' exige verbo de movimento com preposição 'a' e lugar físico."
-    },
-    "port-fgv-9": {
-      "question": "[INÉDITA — ESTILO FGV] Texto: 'O sistema voltou a operar normalmente após a atualização de emergência.' Considerando o conceito de pressuposto na interpretação FGV, a marca linguística 'voltou a' permite concluir que:",
-      "options": [
-        "O sistema jamais apresentou instabilidade antes da atualização",
-        "A atualização foi cancelada antes de ser aplicada em produção",
-        "O sistema havia parado ou operado de forma anormal antes da atualização",
-        "Novas paradas de emergência ocorrerão obrigatoriamente na próxima semana",
-        "Nenhum usuário percebeu a mudança de comportamento do sistema"
-      ],
-      "explanation": "(A) Errada: contradiz o pressuposto de interrupção anterior. (B) Errada: contraria 'após a atualização'. (C) Correta: a perífrase aspectual 'voltou a' pressupõe semanticamente um estado anterior distinto (parada ou falha). (D) Errada: extrapolação sem base textual. (E) Errada: o texto não trata da percepção dos usuários."
     },
     "port-fgv-10": {
       "question": "[INÉDITA — ESTILO FGV] Texto: 'A auditoria identificou falhas de registro; é necessário, pois, reforçar a validação dos logs.' Comparando esse período com 'Reforce a validação dos logs, pois houve falhas de registro', o valor de 'pois' nos dois casos é, respectivamente:",
@@ -163,6 +119,72 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "polissíndeto coordenativo"
       ],
       "explanation": "(A) Errada: aponta para trás, não para frente. (B) Errada: retoma conteúdo textual, não espaço físico. (C) Correta: um sintagma nominal abstrato ('Essa exigência') resume/encapsula toda a proposição anterior. (D) e (E) Erradas: são figuras de sintaxe não presentes."
+    },
+    "port-fgv-off-1": {
+      "question": "[OFICIAL FGV — TJ-RS, Oficial de Justiça, 2020 / Ebook 1 Q58] “É claro que somos livres para falar ou escrever como quisermos, como soubermos, como pudermos. Mas é também evidente que devemos adequar o uso da língua à situação, o que contribui efetivamente para a maior eficiência comunicativa.” O texto é formado por dois períodos. O segundo período, em relação ao primeiro, mostra uma:",
+      "options": [
+        "retificação do pensamento expresso no primeiro período;",
+        "explicação necessária de opiniões manifestadas;",
+        "limitação do alcance da afirmativa anterior;",
+        "oposição a um pensamento já expresso;",
+        "informação comprovadora do que é escrito antes."
+      ],
+      "explanation": "(C) Correta: o segundo período não nega a liberdade de expressão afirmada no primeiro, mas delimita seu alcance prático ('somos livres, mas devemos adequar à situação'). (A) Não corrige um erro anterior. (B) Não justifica a liberdade, apenas a condiciona. (D) Não há contradição direta entre liberdade e adequação. (E) Não traz prova empírica da frase inicial."
+    },
+    "port-fgv-off-2": {
+      "question": "[OFICIAL FGV — SEFIN-RO, Técnico Tributário, 2017 / Ebook 1 Q91] No texto sobre direção defensiva no trânsito, assinale a opção que apresenta o segmento em que a conjunção 'ou' tem valor alternativo, e não valor aditivo.",
+      "options": [
+        "“reduzir a velocidade perto de escolas ou em dias de chuva”.",
+        "“e dirigem veículos com pneus carecas ou amortecedores vencidos”.",
+        "“... ou ultrapassam pela direita – inclusive pelo acostamento das rodovias”.",
+        "“conhecidas como piscas ou setas”.",
+        "“... para prevenir os desastres ou pelo menos minimizar suas consequências”."
+      ],
+      "explanation": "(E) Correta: 'prevenir os desastres' (evitar que ocorram) e 'minimizar suas consequências' (se ocorrerem) excluem-se mutuamente como alternativas de resultado ('ou um, ou ao menos o outro'). (A), (B) e (C) listam comportamentos/situações cumulativos no texto ('ou' = 'e também'). (D) Apresenta denominação equivalente."
+    },
+    "port-fgv-off-3": {
+      "question": "[OFICIAL FGV — TJ-RS, Oficial de Justiça, 2020 / Ebook 1 Q96] Também pode evitar-se a repetição de palavras idênticas, substituindo a segunda ocorrência do vocábulo por um pronome demonstrativo; a frase abaixo em que isso foi feito de forma adequada é:",
+      "options": [
+        "Amazonas e Sergipe são estados brasileiros; este tem enorme território e aquele, pequeno;",
+        "Meu carro é mais elegante que esse que você está comprando;",
+        "Teu jornal abordou o tema de forma interessante, mas aquele, em minhas mãos, é mais justo;",
+        "Brasil e Rússia jogaram várias vezes, mas aqueles jogos nunca foram violentos;",
+        "O terremoto de Lisboa foi violentíssimo, mas aquele de agora matou mais gente."
+      ],
+      "explanation": "(B) Correta: 'esse' situa adequadamente o carro próximo ao interlocutor ('que você está comprando'). (A) Inverteu a referência: 'este' deveria retomar Sergipe (último citado) e 'aquele', Amazonas (primeiro). (C) Se está 'em minhas mãos', o correto é 'este'. (D) 'aqueles jogos' não substitui um substantivo anterior por elipse equivalente de forma limpa no padrão da questão, pois introduz referente novo no plural/demonstrativo vago. (E) Com 'de agora' (presente), exige 'este'."
+    },
+    "port-fgv-off-4": {
+      "question": "[OFICIAL FGV — SEFIN-RO, Auditor Fiscal, 2018 / comentadas.md Q90] No texto “Há sempre o inesperado” (Roberto da Matta), assinale a opção que apresenta o segmento em que a conjunção 'e' tem valor adversativo (oposição), e não aditivo (adição).",
+      "options": [
+        "“... meu companheiro de aventuras, e eu iríamos receber”.",
+        "“... demoravam semanas para ir e vir”.",
+        "“E, quando chegamos à nossa base...” (descobrimos que nossa correspondência havia sido violada).",
+        "“... arrolando em seguida o inesperado e a ironia...”.",
+        "“... atrás de urânio e outros metais preciosos”."
+      ],
+      "explanation": "(C) Correta: o parágrafo anterior informava que recebiam correspondência na aldeia; o 'E' inicial contrapõe a expectativa normal ao fato inesperado da violação (= 'Mas, quando chegamos...'). (A), (B), (D) e (E) apresentam valor estritamente aditivo."
+    },
+    "port-fgv-off-5": {
+      "question": "[OFICIAL FGV — TJ-SC, Analista Administrativo, 2018 / comentadas.md Q92] “Inteligência e sabedoria não são a mesma coisa. Entretanto, na linguagem cotidiana, usamos os dois termos indistintamente.” Nesse segmento do texto, o conector “entretanto” só NÃO pode ser substituído de forma semanticamente adequada por:",
+      "options": [
+        "contudo;",
+        "todavia;",
+        "conquanto;",
+        "no entanto;",
+        "porém."
+      ],
+      "explanation": "(C) Correta: 'entretanto', 'contudo', 'todavia', 'no entanto' e 'porém' são conjunções coordenativas adversativas. 'Conquanto' é conjunção subordinativa adverbial concessiva (= embora), exigindo subjuntivo e subordinação sintática."
+    },
+    "port-fgv-off-6": {
+      "question": "[OFICIAL FGV — IBGE, 2020, Q11] A frase abaixo em que o conectivo 'como' mostra valor de causa é:",
+      "options": [
+        "A prova não saiu como ele desejava;",
+        "O autor passou a ser visto como um gênio;",
+        "Como se ferira no acidente, andava devagar;",
+        "Espero que tudo corra como planejado;",
+        "Agiu como bandido."
+      ],
+      "explanation": "(C) Correta: 'Como se ferira no acidente' equivale a 'Já que / Porque se ferira no acidente', indicando a causa de andar devagar (conjunção causal anteposta). (A) e (D) Têm valor conformativo (= conforme). (B) Atua como preposição/conector predicativo (= na qualidade de). (E) Tem valor comparativo (= igual a um bandido)."
     }
   },
   "interviewQuestions": [
@@ -195,7 +217,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Dêixis (referência situacional): ocorre quando a expressão aponta para o contexto extralinguístico de tempo, espaço ou pessoa da enunciação ('hoje', 'aqui', 'nós'), sem depender de antecedente escrito.",
         "Elipse (omissão recuperável): supressão de termo facilmente identificado pelo contexto ou pela desinência verbal, evitando repetição. Exemplo: 'Os analistas revisaram o código e [os analistas] corrigiram as falhas.'",
         "Substituição lexical, sinonímia e hiperonímia: troca de um termo por sinônimo, expressão equivalente ou termo mais abrangente (hiperônimo). Exemplo: retomar 'servidores de aplicação' por 'esses equipamentos' ou 'a infraestrutura'.",
-        "Pronomes relativos ('que', 'o qual', 'cujo', 'onde'): ligam orações retomando um antecedente (Celso Cunha, Cap. 11, pp. 356–365). Atenção FGV: 'onde' só retoma lugar físico ou espaço delimitado (não tempo nem situação); 'cujo' indica posse e concorda com o termo seguinte, sem artigo depois ('cujo relatório', nunca 'cujo o relatório')."
+        "Pronomes relativos ('que', 'o qual', 'cujo', 'onde'): ligam orações retomando um antecedente (Celso Cunha, Cap. 11, pp. 356–365). Atenção FGV: 'onde' só retoma lugar físico ou espaço delimitado (não tempo nem situação); 'cujo' indica posse e concorda com o termo seguinte, sem artigo depois ('cujo relatório', nunca 'cujo o relatório').",
+        "Coesão por pro-verbo ('fazer') e 'a gente' × 'nós': o verbo 'fazer' pode substituir toda uma oração anterior como pro-verbo vicário para evitar repetição. Além disso, a FGV destaca que 'a gente' equivale semanticamente a 'nós', mas NÃO perfeitamente do ponto de vista morfossintático, pois exige verbo na 3ª pessoa do singular."
       ]
     },
     {
@@ -210,7 +233,9 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Condição: estabelece hipótese necessária para a realização da principal (se, caso, contanto que, desde que, a menos que, salvo se).",
         "Finalidade: indica objetivo ou propósito (para que, a fim de que, para + infinitivo).",
         "Proporção e Conformidade (Celso Cunha, Cap. 16, p. 603): Proporção indica variação simultânea (à medida que, à proporção que, quanto mais... mais); Conformidade indica acordo com regra ou fonte (conforme, segundo, consoante, como).",
-        "Polissemia conjuncional (Celso Cunha, Cap. 16, p. 604): o mesmo conector muda de sentido conforme o contexto. Exemplos críticos na FGV: 'como' (causa, comparação ou conformidade); 'desde que' (tempo ou condição); 'se' (condição, causa ou integrante); 'posto que' (na norma culta tradicional, concessão = 'embora', embora apareça no uso coloquial como causa)."
+        "Polissemia conjuncional (Celso Cunha, Cap. 16, p. 604): o mesmo conector muda de sentido conforme o contexto. Exemplos críticos na FGV: 'como' (causa, comparação ou conformidade); 'desde que' (tempo ou condição); 'se' (condição, causa ou integrante); 'posto que' (na norma culta tradicional, concessão = 'embora', embora apareça no uso coloquial como causa).",
+        "Valores contextuais atípicos de conectores na FGV: (1) 'mas' pode indicar mera LIMITAÇÃO de alcance da tese anterior, sem negá-la totalmente; (2) 'e' frequentemente assume valor ADVERSATIVO ('E, quando chegamos, estava violada') ou CONSECUTIVO ('o cachorro latiu e o homem fugiu'); (3) 'ou' é ADITIVO na maioria das enumerações abertas e só é ALTERNATIVO/EXCLUSIVO quando as ações não coexistem ('prevenir os desastres ou pelo menos minimizar'); (4) 'conquanto' é CONCESSIVA (armadilha clássica misturada entre adversativas como 'entretanto, contudo, todavia, no entanto, porém'); (5) 'antes' pode significar 'primordialmente/antes pelo contrário', e 'de' pode indicar causa ('cambaleando de sono').",
+        "Precisão entre locuções prepositivas e explicativas: 'através de' indica atravessamento físico, enquanto 'por meio de' indica instrumento/meio; 'isto é' introduz explicação/esclarecimento, não retificação; 'além de' marca inclusão/adição, nunca causa nem concessão."
       ]
     },
     {
