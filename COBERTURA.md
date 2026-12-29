@@ -46,7 +46,7 @@
 | **SI 3: IAM, SSO, SAML, OAuth 2.0, OIDC, MFA, FIDO2/WebAuthn, Biometria** | `oauth2-oidc`, `jwt-security`, `zero-trust-iam-ad-hardening` | **completo** (`zero-trust-iam-ad-hardening`; `oauth2-oidc` raso) | Cebraspe + FGV | **1** |
 | **SI 4: Desenvolvimento Seguro** (SDL, CLASP, OWASP Top 10) | `appsec-devsecops-ai-security`, `api-security` | **completo** | Cebraspe + FGV | **1** |
 | **SI 5: Segurança de Contêineres** (Docker, Kubernetes, runtime security) | `cloud-containers-openshift`, `containers-kubernetes` | **completo** | Cebraspe + FGV | **1** |
-| **SI 6–7: Inteligência de Ameaças, OSINT, Esteganografia, Coleta de Evidências & Cadeia de Custódia** | `digital-forensics-custody-os`, `cti-purple-incident-response` | raso | Cebraspe (+ FGV CTI) | **1** |
+| **SI 6–7: Inteligência de Ameaças, OSINT, Esteganografia, Coleta de Evidências & Cadeia de Custódia** | `digital-forensics-custody-os`, `cti-purple-incident-response` | **completo** | Cebraspe (+ FGV CTI) | **1** |
 | **Redes Seg 1.1: Firewall, IDS/IPS, AV, EDR, XDR, SOAR, SIEM, NAT, Proxy, VPN** | `network-defense-soc` | raso | Cebraspe + FGV | **1** |
 | **Redes Seg 1.2: IPsec, DNSSEC, DMARC, DKIM, SPF** | `network-email-security-protocols` | raso | Cebraspe | **3** |
 | **Redes Seg 1.3: Segurança Wi-Fi** (EAP, WEP, WPA, WPA2, WPA3, contexto, 802.1X) | `wireless-security` | raso | Cebraspe | **3** |
@@ -58,11 +58,11 @@
 | **Criptografia 1.4–1.5: Diffie-Hellman, Protocolo Signal & Certificação Digital** | `crypto-classic-pki-signal`, `tls-mtls` | **completo** (`crypto-classic-pki-signal`; `tls-mtls` raso) | Cebraspe + FGV | **1** |
 | **Criptografia 1.6–1.7: Hashes (MD5, SHA-1/2/3, colisões) & Ataques Criptográficos** (força bruta, criptoanálise, canal lateral, texto conhecido/escolhido, MITM) | `crypto-classic-pki-signal` | **completo** | Cebraspe + FGV | **1** |
 | **Criptografia 1.8: Blockchain e Criptomoedas** | `crypto-classic-pki-signal` | **completo** | Cebraspe | **3** |
-| **Malware 1–3: Taxonomia, Análise Estática/Dinâmica, Sandbox, Ofuscação/Packers, Engenharia Reversa, Debuggers & Assembly** | `malware-reverse-engineering` | raso | Cebraspe | **3** |
+| **Malware 1–3: Taxonomia, Análise Estática/Dinâmica, Sandbox, Ofuscação/Packers, Engenharia Reversa, Debuggers & Assembly** | `malware-reverse-engineering` | **completo** | Cebraspe | **3** |
 | **Bancos de Dados 1–6: Arquitetura, SGBDs Relacionais/Embarcados (SQLite), SQL, Transações/Logs, NoSQL, Multidimensionais** | `relational-modeling-er`, `sql-fundamentals-joins`, `transactions-isolation`, `dimensional-modeling-dw` | raso (falta SQLite, análise de logs de BD e NoSQL dedicado) | Cebraspe | **3** |
 | **IA & ML 1–4: ML (sup/não-sup/semi/reforço/preditiva), Redes Neurais/DL, PLN/LLMs, IA Generativa** | `mlops-lifecycle`, `appsec-devsecops-ai-security` | raso (falta fundamentos ML/DL/PLN) | Cebraspe + FGV | **1** |
 | **Dev Web, APIs & Linguagens 1–6: HTML/XML/JSON/REST/GraphQL, C/Java/JS/Python, POO vs Procedural, Controle, Tradutores (compiladores/ligadores/interpretadores), SonarQube** | `api-security`, `appsec-devsecops-ai-security` | **ausente** (linguagens, tradutores, HTML/XML/GraphQL) | Cebraspe | **3** |
-| **SOs, Auditoria & Forense 1–4: Kernel/Memória/E/S, Sistemas de Arquivos (NTFS, FAT32, exFAT, EXT3/4, XFS), Recuperação Local/Nuvem, Windows/Linux/Android/iOS** | `digital-forensics-custody-os`, `zero-trust-iam-ad-hardening` | raso | Cebraspe + FGV | **1** |
+| **SOs, Auditoria & Forense 1–4: Kernel/Memória/E/S, Sistemas de Arquivos (NTFS, FAT32, exFAT, EXT3/4, XFS), Recuperação Local/Nuvem, Windows/Linux/Android/iOS** | `digital-forensics-custody-os`, `zero-trust-iam-ad-hardening` | **completo** | Cebraspe + FGV | **1** |
 | **Redes & Nuvem 1–7: Topologias, Comutação, Interconexão, OSI/TCP-IP/P2P, Ethernet/802.11/Bluetooth/Celular, Protocolos (IP/TCP/UDP/SCTP/ARP/TLS/OSPF/BGP/DNS/DHCP/ICMP/FTP/SFTP/SSH/HTTP/SMTP/IMAP/POP3), Redes TOR** | `osi-tcpip-architectures`, `core-ip-transport-routing`, `application-transfer-protocols`, `multiple-access-wireless-lans`, `routing-algorithms-multicast` | raso (falta Redes TOR dedicado e padronização 9 pontos) | Cebraspe | **3** |
 | **Redes & Nuvem 8–10: Computação em Nuvem (modelos, infra, serviços)** | `cloud-containers-openshift` | **completo** | Cebraspe + FGV | **1** |
 | **Governança TI & Legislação 1–3: ITIL 4, Marco Civil (logs), Res. CD/ANPD nº 15/2024** | `governance-ppsi-csf-itil`, `lgpd-anpd-marco-civil-eca` | **completo** | Cebraspe + FGV | **1** |
