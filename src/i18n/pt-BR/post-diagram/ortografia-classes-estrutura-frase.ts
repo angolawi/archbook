@@ -22,7 +22,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
   },
   "quiz": {
     "ort-fgv-1": {
-      "question": "Texto: 'A equipe apresentou uma ideia inovadora para a infraestrutura de pagamentos, evitando contratempos na assembleia.' Todas as palavras sublinhadas seguem o Acordo Ortográfico vigente em:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'A equipe apresentou uma ideia inovadora para a infraestrutura de pagamentos, evitando contratempos na assembleia.' Todas as palavras sublinhadas seguem o Acordo Ortográfico vigente em:",
       "options": [
         "idéia, infra-estrutura, assembléia",
         "ideia, infraestrutura, assembleia",
@@ -33,7 +33,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (C), (D) e (E) Erradas: mantêm acento pré-Acordo em ditongo aberto paroxítono ('idéia', 'assembléia') ou hífen indevido entre vogais diferentes ('infra-estrutura'). (B) Correta: 'ideia', 'infraestrutura' e 'assembleia' atendem integralmente ao Acordo Ortográfico vigente (Celso Cunha, Cap. 4, pp. 80–86)."
     },
     "ort-fgv-2": {
-      "question": "Assinale a alternativa em que o emprego do hífen está integralmente correto segundo a norma ortográfica vigente.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que o emprego do hífen está integralmente correto segundo a norma ortográfica vigente.",
       "options": [
         "microondas, minissaia, anti-higiênico",
         "micro-ondas, mini-saia, antihigiênico",
@@ -44,7 +44,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (C) e (E) Erradas: violam ao menos uma regra do hífen com prefixos. (D) Correta: 'micro-ondas' (vogais iguais -> hífen), 'minissaia' (vogal + s -> dobra o s) e 'anti-higiênico' (prefixo + h -> hífen)."
     },
     "ort-fgv-3": {
-      "question": "Texto: 'A auditoria questionou o porquê da demora, porque os registros não foram enviados a tempo.' Os termos 'porquê' e 'porque' classificam-se morfologicamente, respectivamente, como:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'A auditoria questionou o porquê da demora, porque os registros não foram enviados a tempo.' Os termos 'porquê' e 'porque' classificam-se morfologicamente, respectivamente, como:",
       "options": [
         "substantivo e conjunção",
         "preposição e advérbio",
@@ -55,7 +55,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: 'o porquê' (antecedido de artigo) é substantivo; 'porque' (introduzindo justificativa/causa) é conjunção. (B), (C), (D) e (E) Erradas: atribuem classes incompatíveis com o papel sintático dos termos."
     },
     "ort-fgv-4": {
-      "question": "Texto: 'As novas medidas vieram ao encontro das expectativas do mercado, reduzindo dúvidas em área afim.' Considerando o sentido culto dos vocábulos, é correto afirmar que:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'As novas medidas vieram ao encontro das expectativas do mercado, reduzindo dúvidas em área afim.' Considerando o sentido culto dos vocábulos, é correto afirmar que:",
       "options": [
         "'ao encontro das' indica oposição frontal às expectativas do mercado",
         "'afim' pode ser substituído por 'a fim de' sem alteração sintática",
@@ -66,7 +66,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: oposição é 'de encontro a'. (B) Errada: 'a fim de' é locução prepositiva de finalidade, diferente do adjetivo 'afim'. (C) Errada: 'reduzindo' é verbo no gerúndio. (D) Errada: o sujeito de 'vieram' é 'As novas medidas'. (E) Correta: 'ir ao encontro de' significa convergir/estar a favor, e 'afim' equivale a semelhante/correlata."
     },
     "ort-fgv-5": {
-      "question": "Texto: 'A fiscalização do Banco Central exigiu a correção imediata do relatório.' Nos termos 'do Banco Central' e 'do relatório', as funções sintáticas são, respectivamente:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'A fiscalização do Banco Central exigiu a correção imediata do relatório.' Nos termos 'do Banco Central' e 'do relatório', as funções sintáticas são, respectivamente:",
       "options": [
         "complemento nominal e adjunto adnominal",
         "objeto indireto e sujeito paciente",
@@ -77,7 +77,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: inverte os papéis ativo e passivo. (B), (D) e (E) Erradas: confundem termos ligados a nomes com termos ligados a verbos ou vocativo. (C) Correta: 'do Banco Central' pratica a ação de fiscalizar (agente -> adjunto adnominal); 'do relatório' sofre a ação de ser corrigido (paciente de substantivo abstrato -> complemento nominal) (Celso Cunha, Cap. 7, pp. 153–164)."
     },
     "ort-fgv-6": {
-      "question": "Assinale a alternativa em que a oração apresenta sujeito inexistente (oração sem sujeito) segundo a norma culta.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que a oração apresenta sujeito inexistente (oração sem sujeito) segundo a norma culta.",
       "options": [
         "Existem diversas pendências no processo de auditoria.",
         "Havia diversas pendências no processo de auditoria.",
@@ -88,7 +88,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (C), (D) e (E) Erradas: 'existir', 'ocorrer', 'surgir' e 'restar' são verbos pessoais cujo sujeito é 'diversas pendências'. (B) Correta: 'haver' com sentido de 'existir' é impessoal, formando oração sem sujeito na 3ª pessoa do singular (Celso Cunha, Cap. 13, p. 551)."
     },
     "ort-fgv-7": {
-      "question": "Texto: 'Os analistas ficaram meio apreensivos após a meia hora de indisponibilidade.' Quanto à classe gramatical, as ocorrências de 'meio' e 'meia' são, respectivamente:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Os analistas ficaram meio apreensivos após a meia hora de indisponibilidade.' Quanto à classe gramatical, as ocorrências de 'meio' e 'meia' são, respectivamente:",
       "options": [
         "adjetivo e advérbio",
         "substantivo e conjunção",
@@ -99,7 +99,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (C) e (D) Erradas: invertem ou atribuem classes incompatíveis. (E) Correta: 'meio' modifica o adjetivo 'apreensivos' (equivale a 'um pouco' -> advérbio invariável); 'meia' quantifica o substantivo 'hora' (metade -> numeral/adjetivo variável)."
     },
     "ort-fgv-8": {
-      "question": "Assinale a alternativa em que o acento gráfico justifica-se pela mesma regra de 'público' e 'déficit', respectivamente.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que o acento gráfico justifica-se pela mesma regra de 'público' e 'déficit', respectivamente.",
       "options": [
         "código e revés",
         "análise e caráter",
@@ -110,7 +110,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: 'revés' é oxítona. (B) Correta: 'análise' e 'público' são proparoxítonas; 'caráter' e 'déficit' são paroxítonas terminadas em consoante ('r' e 't'). (C) Errada: 'país' leva acento pela regra do hiato. (D) Errada: 'tênue' é paroxítona em ditongo e 'saúde' é hiato. (E) Errada: 'fácil' é paroxítona."
     },
     "ort-fgv-9": {
-      "question": "Texto: 'Os diretores têm convicção de que o órgão mantém o controle e vem ampliando a transparência.' Assinale a justificativa correta para a acentuação dos verbos destacados.",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Os diretores têm convicção de que o órgão mantém o controle e vem ampliando a transparência.' Assinale a justificativa correta para a acentuação dos verbos destacados.",
       "options": [
         "'têm' leva circunflexo por concordar com sujeito plural e 'mantém' leva agudo por estar no singular",
         "'têm' e 'mantém' levam acento por serem proparoxítonos",
@@ -121,7 +121,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: 'têm' marca a 3ª pessoa do plural de 'ter'; 'mantém' marca a 3ª pessoa do singular de derivado de 'ter' (oxítono terminado em 'em'). (B) Errada: são monossílabo/oxítono. (C) Errada: 'vem' está no singular ('o órgão'). (D) Errada: inverte os números. (E) Errada: os acentos diferenciais de número em 'têm/mantêm' permanecem vigentes."
     },
     "ort-fgv-10": {
-      "question": "Texto: 'Senhores auditores, o relatório final está disponível no portal.' O termo 'Senhores auditores' desempenha na frase a função de:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Senhores auditores, o relatório final está disponível no portal.' O termo 'Senhores auditores' desempenha na frase a função de:",
       "options": [
         "sujeito composto",
         "aposto especificativo",
@@ -130,6 +130,28 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "objeto direto preposicionado"
       ],
       "explanation": "(A) Errada: o sujeito é 'o relatório final'. (B) Errada: não explica um termo anterior na frase. (C) Correta: 'Senhores auditores' é um chamamento dirigido ao interlocutor, isolado por vírgula e independente da relação sujeito-predicado (Celso Cunha, Cap. 7, p. 174). (D) Errada: o predicativo é 'disponível'. (E) Errada: 'estar' é verbo de ligação."
+    },
+    "ort-fgv-11": {
+      "question": "[ADAPTADA FGV — AFRFB 2023, Q3] Texto: 'No Brasil, a história dos tributos divide-se em três momentos, sendo: colonial, imperial e republicano, respectivamente nessa ordem.' A falha de organização linguística presente no segmento é:",
+      "options": [
+        "emprego incorreto de dois-pontos antes de enumeração",
+        "redundância semântica na expressão 'respectivamente nessa ordem', pois 'respectivamente' já indica a ordem mencionada",
+        "concordância indevida do verbo 'divide-se' no singular",
+        "ausência de crase antes de 'colonial'",
+        "uso de adjetivos pátrios no lugar de substantivos"
+      ],
+      "explanation": "(A) Errada: dois-pontos introduzem enumeração. (B) Correta (baseada em AFRFB 2023, Q3): 'respectivamente' já significa 'na mesma ordem', tornando 'nessa ordem' pleonasmo vicioso. (C) Errada: 'a história' está no singular. (D) e (E) Erradas: não há preposição 'a' nem erro de classe."
+    },
+    "ort-fgv-12": {
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O saber acumulado pela auditoria orientou o novo protocolo, mas o imprevisto exigiu revisão imediata.' As palavras 'saber' e 'imprevisto' atuam no texto, por derivação imprópria, como:",
+      "options": [
+        "verbo e adjetivo",
+        "advérbio e conjunção",
+        "substantivos, por estarem antecedidos de artigo definido",
+        "particípio e preposição",
+        "pronomes relativos"
+      ],
+      "explanation": "(A), (B), (D) e (E) Erradas: ignoram a função determinante do artigo. (C) Correta: o artigo definido 'o' substantiva o verbo 'saber' e o adjetivo/particípio 'imprevisto' (Celso Cunha, Cap. 6, p. 118)."
     }
   },
   "interviewQuestions": [
@@ -177,7 +199,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "keyPoints": [
         "Transposição de classe (derivação imprópria): um adjetivo ou verbo antecedido de artigo vira substantivo ('o saber', 'o necessário'); 'meio' concorda se for numeral/adjetivo ('meia xícara'), mas fica invariável se for advérbio ('meio cansada').",
         "Complemento Nominal (CN) × Adjunto Adnominal (AA): diante de substantivo abstrato + 'de' + termo, se o termo pratica a ação é AA ('a decisão do juiz'); se sofre a ação é CN ('a demissão do gerente').",
-        "Verbo 'haver' no sentido de 'existir': é impessoal (oração sem sujeito) e permanece na 3ª pessoa do singular ('Havia muitos erros', nunca 'Haviam')."
+        "Verbo 'haver' no sentido de 'existir': é impessoal (oração sem sujeito) e permanece na 3ª pessoa do singular ('Havia muitos erros', nunca 'Haviam').",
+        "Derivação imprópria e valor semântico de afixos em textos FGV: além da troca de classe pelo artigo, a banca cobra o sentido de prefixos ('des-', 'in-', 're-') e sufixos ('-ável', '-dade'), bem como redundâncias lexicais como 'respectivamente nessa ordem' (RFB 2023, Q3)."
       ]
     }
   ]

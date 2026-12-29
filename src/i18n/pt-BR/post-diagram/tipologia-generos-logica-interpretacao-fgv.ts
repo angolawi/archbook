@@ -22,7 +22,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
   },
   "quiz": {
     "tip-fgv-1": {
-      "question": "Texto: 'Ou a instituição proíbe integralmente o uso de ferramentas de inteligência artificial ou perderá o controle sobre todos os seus dados sigilosos.' O argumento apresentado incorre na falácia denominada:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Ou a instituição proíbe integralmente o uso de ferramentas de inteligência artificial ou perderá o controle sobre todos os seus dados sigilosos.' O argumento apresentado incorre na falácia denominada:",
       "options": [
         "argumentum ad hominem",
         "falso dilema",
@@ -33,7 +33,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: não ataca a pessoa do interlocutor. (B) Correta: reduz um problema complexo a apenas duas opções extremas, ignorando controles intermediários de governança e DLP (Othon M. Garcia, 4. Com., Cap. II; Resumo 04, p. 3). (C), (D) e (E) Erradas: não há circularidade, comparação nem dedução válida."
     },
     "tip-fgv-2": {
-      "question": "Texto: 'Em coluna não assinada publicada na página de opinião de um jornal de grande circulação, o veículo defende a ampliação da educação financeira nas escolas como medida urgente para reduzir o endividamento.' Esse texto pertence ao gênero e à tipologia, respectivamente:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Em coluna não assinada publicada na página de opinião de um jornal de grande circulação, o veículo defende a ampliação da educação financeira nas escolas como medida urgente para reduzir o endividamento.' Esse texto pertence ao gênero e à tipologia, respectivamente:",
       "options": [
         "notícia / injuntivo",
         "crônica / descritivo",
@@ -44,7 +44,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (D) e (E) Erradas: misturam gêneros informativos, literários ou instrucionais com texto opinativo institucional. (C) Correta: o editorial expressa a posição opinativa institucional do veículo, sem assinatura, em estrutura dissertativo-argumentativa (Resumo 06)."
     },
     "tip-fgv-3": {
-      "question": "Texto: 'Em uma amostra representativa de 200 instituições analisadas, 84% reduziram incidentes após adotar autenticação multifator; portanto, essa prática tende a elevar a proteção operacional.' O raciocínio empregado é predominantemente:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Em uma amostra representativa de 200 instituições analisadas, 84% reduziram incidentes após adotar autenticação multifator; portanto, essa prática tende a elevar a proteção operacional.' O raciocínio empregado é predominantemente:",
       "options": [
         "indutivo, partindo de dados particulares observados para uma tendência geral",
         "dedutivo, partindo de axioma universal sem apoio empírico",
@@ -55,7 +55,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: o método indutivo parte da observação empírica de casos particulares/amostra para formular conclusão geral provável ('tende a') (Othon M. Garcia, 4. Com., Cap. I, 1.5.1). (B), (C), (D) e (E) Erradas: não correspondem ao percurso dos dados para a conclusão."
     },
     "tip-fgv-4": {
-      "question": "Texto: 'Depois que a empresa mudou a cor do logotipo do aplicativo, as transações instantâneas cresceram 30%; logo, a nova cor motivou o aumento das transferências.' A falha argumentativa presente no trecho é:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Depois que a empresa mudou a cor do logotipo do aplicativo, as transações instantâneas cresceram 30%; logo, a nova cor motivou o aumento das transferências.' A falha argumentativa presente no trecho é:",
       "options": [
         "falsa analogia",
         "falsa causa (post hoc)",
@@ -66,7 +66,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: não compara dois objetos distintos. (B) Correta: confunde mera sucessão temporal (B ocorreu após A) com relação de causa e efeito (Othon M. Garcia, 4. Com., Cap. II, 2.2.5). (C), (D) e (E) Erradas: não há testemunho, dedução válida nem figura de suavização."
     },
     "tip-fgv-5": {
-      "question": "Texto: 'Diversos bancos vêm ampliando investimentos em cibersegurança, embora ainda enfrentem desafios na retenção de especialistas.' Assinale a afirmação que NÃO incorre em extrapolação, redução ou contradição em relação ao texto.",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Diversos bancos vêm ampliando investimentos em cibersegurança, embora ainda enfrentem desafios na retenção de especialistas.' Assinale a afirmação que NÃO incorre em extrapolação, redução ou contradição em relação ao texto.",
       "options": [
         "Todos os bancos já resolveram seus desafios de retenção de pessoal.",
         "Nenhum banco investe em cibersegurança antes de contratar especialistas.",
@@ -77,7 +77,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: contradição com 'ainda enfrentem desafios'. (B) Errada: extrapolação sem base textual. (C) Errada: redução ('Diversos bancos' -> 'Apenas bancos públicos'). (D) Correta: parafraseia fielmente a relação concessiva entre investimento e desafio. (E) Errada: extrapolação ('único')."
     },
     "tip-fgv-6": {
-      "question": "Texto: 'Desconecte o equipamento da rede, preserve os registros voláteis e comunique imediatamente a equipe de resposta.' A sequência textual predominante e o modo verbal característico desse trecho são:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Desconecte o equipamento da rede, preserve os registros voláteis e comunique imediatamente a equipe de resposta.' A sequência textual predominante e o modo verbal característico desse trecho são:",
       "options": [
         "narração / pretérito perfeito",
         "injunção / imperativo",
@@ -88,7 +88,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (C), (D) e (E) Erradas: atribuem tipos e tempos verbais inexistentes no trecho. (B) Correta: os verbos no imperativo ('Desconecte', 'preserve', 'comunique') orientam ações passo a passo, marca clássica do tipo injuntivo/instrucional (Resumo 06)."
     },
     "tip-fgv-7": {
-      "question": "Texto: 'Esse sistema é confiável porque suas operações inspiram confiança.' Esse raciocínio ilustra a falácia conhecida como:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Esse sistema é confiável porque suas operações inspiram confiança.' Esse raciocínio ilustra a falácia conhecida como:",
       "options": [
         "petição de princípio (raciocínio circular)",
         "argumento de autoridade técnica",
@@ -99,7 +99,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: a premissa ('suas operações inspiram confiança') apenas repete com outras palavras a conclusão ('é confiável'), sem apresentar prova independente (Othon M. Garcia, 4. Com., Cap. II, 2.2.3). (B), (C), (D) e (E) Erradas: não há autoridade, estatística, dilema nem oposição."
     },
     "tip-fgv-8": {
-      "question": "Texto: 'Como toda operação sujeita ao controle prudencial exige trilha auditável, e este serviço integra o arranjo regulado, ele demanda trilha auditável.' O trecho estrutura-se como:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Como toda operação sujeita ao controle prudencial exige trilha auditável, e este serviço integra o arranjo regulado, ele demanda trilha auditável.' O trecho estrutura-se como:",
       "options": [
         "entimema com premissa oculta",
         "falácia de falsa analogia",
@@ -110,7 +110,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: todas as premissas estão explícitas. (B), (D) e (E) Erradas: não há analogia, indução nem relato temporal. (C) Correta: apresenta premissa maior geral, premissa menor particular e conclusão necessária — silogismo dedutivo completo (Othon M. Garcia, 4. Com., Cap. I, 1.5.2.1)."
     },
     "tip-fgv-9": {
-      "question": "Texto: 'A proposta do auditor não merece crédito, pois ele ingressou na instituição há apenas seis meses.' O trecho contém uma falha lógica clássica porque:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'A proposta do auditor não merece crédito, pois ele ingressou na instituição há apenas seis meses.' O trecho contém uma falha lógica clássica porque:",
       "options": [
         "ataca uma característica pessoal do proponente em vez de analisar o mérito técnico da proposta (ad hominem)",
         "compara dois cenários regulatórios distintos (falsa analogia)",
@@ -121,7 +121,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: desqualificar o argumento atacando quem o enuncia (tempo de casa) sem examinar as razões técnicas é argumentum ad hominem (Resumo 04, p. 2). (B), (C), (D) e (E) Erradas: descrevem outras falácias não presentes no trecho."
     },
     "tip-fgv-10": {
-      "question": "Texto: 'Ao entrar na sala de controle, viam-se painéis luminosos nas paredes cinzentas, monitores silenciosos alinhados sobre a bancada e a luz fria refletida no vidro.' Nesse fragmento, predomina a sequência textual:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Ao entrar na sala de controle, viam-se painéis luminosos nas paredes cinzentas, monitores silenciosos alinhados sobre a bancada e a luz fria refletida no vidro.' Nesse fragmento, predomina a sequência textual:",
       "options": [
         "injuntiva, pois instrui o leitor a entrar na sala",
         "argumentativa, pois defende a compra de monitores",
@@ -130,6 +130,28 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "expositiva, pois explica a história da computação"
       ],
       "explanation": "(A), (B), (C) e (E) Erradas: não há ordem, tese, sucessão de ações dramáticas nem explicação conceitual. (D) Correta: o trecho detalha simultaneamente elementos visuais de um ambiente (adjetivos e verbo no pretérito imperfeito 'viam-se') — descrição de ambiente (Othon M. Garcia, 3. Par., Cap. III, 3.1.6)."
+    },
+    "tip-fgv-11": {
+      "question": "[ADAPTADA FGV — AFRFB 2023, Q2] Texto: 'Os controles digitais são essenciais para a confiança econômica; sua origem acompanha a própria necessidade humana de registrar trocas. Com o tempo, segundo historiadores da economia, a complexidade dos mercados exigiu auditorias independentes.' Sobre informações e opiniões no trecho, é correto afirmar que:",
+      "options": [
+        "o autor atribui todas as afirmações exclusivamente à própria opinião pessoal, sem citar fontes",
+        "o autor apresenta uma avaliação valorativa ('são essenciais') combinada com informações atribuídas a terceiros ('segundo historiadores')",
+        "o texto é puramente descritivo e não contém nenhum juízo de valor",
+        "o enunciador refuta integralmente os historiadores da economia",
+        "a expressão 'segundo historiadores' indica falácia ad hominem"
+      ],
+      "explanation": "(A) Errada: cita 'segundo historiadores da economia'. (B) Correta (baseada em AFRFB 2023, Q2): o autor combina juízo próprio ('são essenciais') com informação atribuída a fonte externa. (C), (D) e (E) Erradas."
+    },
+    "tip-fgv-12": {
+      "question": "[ADAPTADA FGV — CGU 2022, Q1] Texto: 'Diz-se que a automação elimina o pensamento crítico, mas nunca se produziu tanta análise técnica quanto hoje; aliás, ferramentas digitais bem empregadas ampliam o acesso a dados, como ocorreu no monitoramento em tempo real do Pix.' O segmento 'como ocorreu no monitoramento em tempo real do Pix' funciona argumentativamente como:",
+      "options": [
+        "refutação pessoal contra quem critica a automação (ad hominem)",
+        "falso dilema entre automação e trabalho humano",
+        "exemplificação concreta apresentada para sustentar a tese defendida",
+        "petição de princípio sem relação com ferramentas digitais",
+        "paradoxo lógico que invalida o início do parágrafo"
+      ],
+      "explanation": "(A), (B), (D) e (E) Erradas: não há ataque pessoal, dilema falso, circularidade nem paradoxo. (C) Correta (baseada em CGU 2022, Q1): cita um caso particular concreto a serviço da tese de que ferramentas bem empregadas ampliam o acesso a dados."
     }
   },
   "interviewQuestions": [
@@ -190,7 +212,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "keyPoints": [
         "Compreensão ('segundo o texto', 'o autor afirma'): a resposta está parafraseada no texto.",
         "Interpretação / Inferência ('infere-se', 'depreende-se', 'conclui-se'): exige cruzar pistas do texto para chegar a uma conclusão logicamente sustentada, sem ir além dele.",
-        "Os 3 erros clássicos de distratores na FGV (Resumo 08): (1) Extrapolação (afirma algo além do que o texto autoriza, usando 'sempre', 'todos', 'nunca'); (2) Redução (restringe o alcance de uma ideia geral do texto); (3) Contradição (diz o oposto do texto)."
+        "Os 3 erros clássicos de distratores na FGV (Resumo 08): (1) Extrapolação (afirma algo além do que o texto autoriza, usando 'sempre', 'todos', 'nunca'); (2) Redução (restringe o alcance de uma ideia geral do texto); (3) Contradição (diz o oposto do texto).",
+        "Posicionamento do enunciador (RFB 2023, Q2), leitor presumido (RFB 2023, Q3) e recursos argumentativos (CGU 2022, Q1): a banca distingue fatos verificáveis de opinião pessoal (ou opinião apresentada como consenso geral) e cobra o reconhecimento de analogia, alusão histórica/literária e refutação de tese adversa."
       ]
     }
   ]

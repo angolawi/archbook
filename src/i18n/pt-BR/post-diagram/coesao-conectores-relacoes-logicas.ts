@@ -33,7 +33,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
   },
   "quiz": {
     "port-fgv-1": {
-      "question": "Texto: 'O comitê manteve a taxa básica de juros inalterada, pois os indicadores de inflação ainda não convergiram para a meta.' No período acima, o conector 'pois' introduz uma:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O comitê manteve a taxa básica de juros inalterada, pois os indicadores de inflação ainda não convergiram para a meta.' No período acima, o conector 'pois' introduz uma:",
       "options": [
         "Consequência material decorrente da estabilidade monetária",
         "Explicação ou justificativa que fundamenta a decisão anunciada na oração anterior",
@@ -44,7 +44,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: manter a taxa não causou a não convergência. (B) Correta: 'pois' anteposto ao verbo ('não convergiram') introduz justificativa/explicação da decisão anterior (Celso Cunha, Cap. 16, p. 596). (C) Errada: 'pois' só é conclusivo quando posposto ao verbo e isolado por vírgulas. (D) Errada: não há ideia de oposição. (E) Errada: não expressa hipótese condicional."
     },
     "port-fgv-2": {
-      "question": "Texto: 'Embora o sistema bancário brasileiro conte com camadas robustas de autenticação, ainda ocorrem fraudes baseadas em engenharia social.' Assinale a reescrita que preserva integralmente o sentido original e a correção gramatical.",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Embora o sistema bancário brasileiro conte com camadas robustas de autenticação, ainda ocorrem fraudes baseadas em engenharia social.' Assinale a reescrita que preserva integralmente o sentido original e a correção gramatical.",
       "options": [
         "Ocorrem fraudes baseadas em engenharia social, mas o sistema bancário brasileiro conta com camadas robustas de autenticação.",
         "Como o sistema bancário brasileiro conta com camadas robustas de autenticação, ainda ocorrem fraudes baseadas em engenharia social.",
@@ -55,7 +55,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: inverte a ênfase argumentativa para a robustez do sistema. (B) Errada: transforma concessão em causa. (C) Errada: transforma concessão em conclusão ilógica. (D) Correta: mantém a concessão ('camadas robustas') como obstáculo superado e a tese principal ('ainda ocorrem fraudes') após o conector adversativo 'contudo', ajustando o subjuntivo 'conte' para o indicativo 'conta'. (E) Errada: transforma fato atual em hipótese condicional."
     },
     "port-fgv-3": {
-      "question": "Texto: 'A diretoria analisou duas medidas urgentes: a revisão das senhas e a segmentação da rede. Esta exigirá mudanças de roteamento; aquela será concluída ainda hoje.' Os pronomes 'Esta' e 'aquela' retomam, respectivamente:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'A diretoria analisou duas medidas urgentes: a revisão das senhas e a segmentação da rede. Esta exigirá mudanças de roteamento; aquela será concluída ainda hoje.' Os pronomes 'Esta' e 'aquela' retomam, respectivamente:",
       "options": [
         "a segmentação da rede e a revisão das senhas",
         "a revisão das senhas e a segmentação da rede",
@@ -66,7 +66,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: em referenciação anafórica com dois antecedentes, 'esta' retoma o elemento mais próximo ('a segmentação da rede') e 'aquela' retoma o mais distante ('a revisão das senhas') (Celso Cunha, Cap. 11, p. 348). (B) Errada: inverte a ordem. (C), (D) e (E) Erradas: associam os demonstrativos a termos que não integram o par coordenado."
     },
     "port-fgv-4": {
-      "question": "Texto: 'A equipe de auditoria solicitou apenas isto ao setor de tecnologia: o envio imediato dos registros de acesso.' O termo 'isto' desempenha papel coesivo de:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'A equipe de auditoria solicitou apenas isto ao setor de tecnologia: o envio imediato dos registros de acesso.' O termo 'isto' desempenha papel coesivo de:",
       "options": [
         "Anáfora, retomando a solicitação já feita pela equipe de auditoria",
         "Dêixis temporal, situando a solicitação no momento da fala",
@@ -77,7 +77,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: anáfora aponta para trás; aqui a explicação vem depois. (B) Errada: não indica tempo nem espaço extralinguístico. (C) Errada: não há omissão de termo. (D) Errada: não há substituição por vocábulo mais genérico. (E) Correta: 'isto' antecipa o conteúdo anunciado depois dos dois-pontos (catáfora)."
     },
     "port-fgv-5": {
-      "question": "Texto: 'Os servidores antigos apresentavam latência elevada; os novos módulos, porém, responderam em poucos milissegundos.' A conjunção 'porém' pode ser substituída, sem alteração de sentido nem prejuízo gramatical, mantendo-se a mesma posição na frase, por:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Os servidores antigos apresentavam latência elevada; os novos módulos, porém, responderam em poucos milissegundos.' A conjunção 'porém' pode ser substituída, sem alteração de sentido nem prejuízo gramatical, mantendo-se a mesma posição na frase, por:",
       "options": [
         "mas",
         "portanto",
@@ -88,7 +88,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: 'mas' deve vir no início da oração, não deslocado entre vírgulas após o sujeito. (B) Errada: 'portanto' é conclusivo, mudando a relação lógica. (C) Correta: 'entretanto' é adversativo e admite deslocamento entre vírgulas na mesma posição (Celso Cunha, Cap. 16, p. 595). (D) Errada: 'porque' indica causa/explicação. (E) Errada: 'conquanto' é subordinativo concessivo e exigiria subjuntivo."
     },
     "port-fgv-6": {
-      "question": "Texto: 'Como o prazo regulamentar terminava na sexta-feira, a equipe protocolou o relatório na quinta.' Na frase, o conector 'Como' tem o mesmo valor semântico que:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Como o prazo regulamentar terminava na sexta-feira, a equipe protocolou o relatório na quinta.' Na frase, o conector 'Como' tem o mesmo valor semântico que:",
       "options": [
         "conforme",
         "visto que",
@@ -99,7 +99,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: 'conforme' indica conformidade, não motivo. (B) Correta: anteposto à oração principal, 'Como' expressa causa, equivalendo a 'visto que' ou 'já que' (Othon M. Garcia, 1. Fr., Cap. I, 1.6.3). (C) Errada: 'ainda que' é concessivo. (D) Errada: 'assim como' indica comparação. (E) Errada: 'a fim de que' indica finalidade."
     },
     "port-fgv-7": {
-      "question": "Texto: 'O regulamento entrou em vigor em janeiro; algumas empresas, contudo, ainda não adaptaram seus processos.' Da leitura do período, é correto inferir e pressupor, respectivamente, que:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O regulamento entrou em vigor em janeiro; algumas empresas, contudo, ainda não adaptaram seus processos.' Da leitura do período, é correto inferir e pressupor, respectivamente, que:",
       "options": [
         "Todas as empresas descumpriram a lei; a norma foi revogada antes de janeiro",
         "O regulamento exige adaptação imediata apenas de bancos; nenhuma empresa se adaptou",
@@ -110,7 +110,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: o texto diz 'algumas empresas', não todas, e não menciona revogação. (B) Errada: não restringe a bancos nem afirma que nenhuma se adaptou. (C) Errada: o uso de 'contudo' + 'ainda não' pressupõe expectativa de adaptação. (D) Correta: 'entrou em vigor' sustenta a vigência e 'contudo, ainda não' cria o pressuposto de que a adaptação era esperada. (E) Errada: contraria o texto explícito."
     },
     "port-fgv-8": {
-      "question": "Assinale a alternativa em que o emprego do pronome relativo respeita integralmente a norma culta e evita ambiguidade referencial.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que o emprego do pronome relativo respeita integralmente a norma culta e evita ambiguidade referencial.",
       "options": [
         "O banco publicou uma instrução normativa cujos critérios orientam as auditorias externas.",
         "O banco publicou uma instrução normativa onde os critérios orientam as auditorias externas.",
@@ -121,7 +121,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: 'cujos' indica posse ('os critérios da instrução'), concorda com 'critérios' e dispensa artigo (Celso Cunha, Cap. 11, p. 364). (B) Errada: 'onde' exige antecedente de lugar físico. (C) Errada: não se usa artigo após 'cujo'. (D) Errada: construção coloquial redundante ('que... dela'). (E) Errada: 'aonde' exige verbo de movimento com preposição 'a' e lugar físico."
     },
     "port-fgv-9": {
-      "question": "Texto: 'O sistema voltou a operar normalmente após a atualização de emergência.' Considerando o conceito de pressuposto na interpretação FGV, a marca linguística 'voltou a' permite concluir que:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O sistema voltou a operar normalmente após a atualização de emergência.' Considerando o conceito de pressuposto na interpretação FGV, a marca linguística 'voltou a' permite concluir que:",
       "options": [
         "O sistema jamais apresentou instabilidade antes da atualização",
         "A atualização foi cancelada antes de ser aplicada em produção",
@@ -132,7 +132,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: contradiz o pressuposto de interrupção anterior. (B) Errada: contraria 'após a atualização'. (C) Correta: a perífrase aspectual 'voltou a' pressupõe semanticamente um estado anterior distinto (parada ou falha). (D) Errada: extrapolação sem base textual. (E) Errada: o texto não trata da percepção dos usuários."
     },
     "port-fgv-10": {
-      "question": "Texto: 'A auditoria identificou falhas de registro; é necessário, pois, reforçar a validação dos logs.' Comparando esse período com 'Reforce a validação dos logs, pois houve falhas de registro', o valor de 'pois' nos dois casos é, respectivamente:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'A auditoria identificou falhas de registro; é necessário, pois, reforçar a validação dos logs.' Comparando esse período com 'Reforce a validação dos logs, pois houve falhas de registro', o valor de 'pois' nos dois casos é, respectivamente:",
       "options": [
         "Causal e concessivo",
         "Explicativo e conclusivo",
@@ -141,6 +141,28 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Condicional e conclusivo"
       ],
       "explanation": "(A), (B), (C) e (E) Erradas: trocam ou inventam valores não correspondentes à posição sintática de 'pois'. (D) Correta: no primeiro período, 'pois' vem posposto ao verbo ('é necessário, pois,') e entre vírgulas, tendo valor conclusivo (= 'portanto'); no segundo, precede o verbo da oração coordenada, tendo valor explicativo (= 'porque') (Othon M. Garcia, 1. Fr., Cap. I, 1.6.3.3–1.6.4)."
+    },
+    "port-fgv-11": {
+      "question": "[ADAPTADA FGV — AFRFB 2023, Q5] Texto: 'O surgimento de normas prudenciais sofisticadas ocorreu relativamente tarde no sistema financeiro. A instituição de um controle real exige um modelo contábil que possa ser auditado e monitorado.' A relação lógico-semântica entre o segundo período e o primeiro é de:",
+      "options": [
+        "consequência material do atraso normativo",
+        "concessão diante de uma tese contrária",
+        "explicação/ampliação que fundamenta por que o surgimento ocorreu tarde",
+        "condição hipotética irrealizável no passado",
+        "comparação entre dois modelos contábeis opostos"
+      ],
+      "explanation": "(A) Errada: a exigência de modelo auditável não é efeito do atraso, mas sua razão/explicação. (B) Errada: não há oposição. (C) Correta: sem usar conector explícito, o segundo período explica e amplia a razão pela qual o fenômeno citado no primeiro ocorreu tardiamente. (D) e (E) Erradas: não há hipótese nem comparação."
+    },
+    "port-fgv-12": {
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O Banco Central determinou a segregação de contas e a auditoria contínua dos logs. Essa exigência entrou em vigor imediatamente.' O termo 'Essa exigência' exemplifica o mecanismo coesivo de:",
+      "options": [
+        "catáfora antecipatória",
+        "dêixis espacial",
+        "encapsulamento anafórico por nominalização",
+        "zeugma verbal",
+        "polissíndeto coordenativo"
+      ],
+      "explanation": "(A) Errada: aponta para trás, não para frente. (B) Errada: retoma conteúdo textual, não espaço físico. (C) Correta: um sintagma nominal abstrato ('Essa exigência') resume/encapsula toda a proposição anterior. (D) e (E) Erradas: são figuras de sintaxe não presentes."
     }
   },
   "interviewQuestions": [
@@ -198,7 +220,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Reescrita com manutenção de sentido: a FGV pede para substituir 'mas' por 'embora' (ou vice-versa). Regra prática: não basta trocar a conjunção — é preciso inverter a posição da ênfase ou ajustar o modo verbal (indicativo ↔ subjuntivo) e os termos internos para não inverter a tese.",
         "Pressuposto vs Subentendido (Resumo 08): Pressuposto é uma informação implícita ancorada em marcas linguísticas explícitas ('O banco voltou a operar' pressupõe que antes havia parado); Subentendido é uma insinuação dependente do contexto, não presa a uma palavra específica.",
         "Inferência lógica: conclusão válida que o leitor extrai necessariamente das relações explícitas de causa, condição ou contraste do texto, sem extrapolar além do que os dados sustentam.",
-        "Tipo de argumento e valor semântico [VERIFICAR generalização estatística entre todas as provas FGV]: em textos dissertativos e jornalísticos, a FGV solicita identificar se uma oração introduzida por conector funciona como justificativa/prova (explicativa/causal), restrição (concessiva/adversativa) ou consequência prática de uma premissa."
+        "Tipo de argumento e valor semântico [VERIFICAR generalização estatística entre todas as provas FGV]: em textos dissertativos e jornalísticos, a FGV solicita identificar se uma oração introduzida por conector funciona como justificativa/prova (explicativa/causal), restrição (concessiva/adversativa) ou consequência prática de uma premissa.",
+        "Relação lógico-semântica implícita entre períodos sem conector (RFB 2023, Q5) e encapsulamento por nominalização: mesmo sem 'porque' ou 'mas', períodos vizinhos mantêm relação de especificação, ampliação, causa ou concessão; na coesão referencial, a FGV cobra a retomada de uma oração inteira por um substantivo abstrato ('essa iniciativa', 'tal medida')."
       ]
     }
   ]

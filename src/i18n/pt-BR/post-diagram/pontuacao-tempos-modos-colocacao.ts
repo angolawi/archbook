@@ -22,7 +22,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
   },
   "quiz": {
     "pon-fgv-1": {
-      "question": "Assinale a alternativa cuja pontuação está integralmente correta segundo a norma culta.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa cuja pontuação está integralmente correta segundo a norma culta.",
       "options": [
         "Os analistas do setor de segurança, revisaram os logs durante a madrugada.",
         "Os analistas do setor de segurança revisaram, os logs durante a madrugada.",
@@ -33,7 +33,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: vírgula única separa sujeito de verbo. (B) Errada: vírgula separa verbo de objeto direto. (C) Correta: o adjunto adverbial intercalado ('após o alerta') está devidamente isolado por duas vírgulas. (D) Errada: falta a primeira vírgula da intercalação. (E) Errada: separa o sujeito posposto do verbo por vírgula."
     },
     "pon-fgv-2": {
-      "question": "Texto: 'Se a instituição implementasse a segmentação de rede, evitaria a propagação do incidente.' Mantendo a correlação verbal culta, a forma correta ao passar a condição para o futuro do subjuntivo é:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Se a instituição implementasse a segmentação de rede, evitaria a propagação do incidente.' Mantendo a correlação verbal culta, a forma correta ao passar a condição para o futuro do subjuntivo é:",
       "options": [
         "Se a instituição implementar a segmentação de rede, evitará a propagação do incidente.",
         "Se a instituição implementar a segmentação de rede, evitaria a propagação do incidente.",
@@ -44,7 +44,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: futuro do subjuntivo ('implementar') correlaciona-se com futuro do presente do indicativo ('evitará') (Celso Cunha, Cap. 13, p. 488). (B) e (C) Erradas: misturam eixos temporais distintos. (D) Errada: mistura presente com mais-que-perfeito. (E) Errada: 'caso' exige presente/imperfeito do subjuntivo ('implemente'), não futuro."
     },
     "pon-fgv-3": {
-      "question": "Assinale a alternativa em que a colocação do pronome oblíquo átono atende rigorosamente à norma culta.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que a colocação do pronome oblíquo átono atende rigorosamente à norma culta.",
       "options": [
         "Se exige dos bancos maior transparência nos relatórios.",
         "Não aplicou-se a penalidade prevista no regulamento.",
@@ -55,7 +55,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: proibido iniciar período com pronome átono. (B) Errada: palavra negativa ('Não') exige próclise ('Não se aplicou'). (C) Errada: pronome relativo ('que') exige próclise ('que se publicou'). (D) Errada: locução adverbial negativa anteposta exige próclise ('se aceitarão'). (E) Correta: verbo no futuro do presente em início de oração sem atrativo pede mesóclise (Celso Cunha, Cap. 11, p. 327)."
     },
     "pon-fgv-4": {
-      "question": "Texto: 'Quando o inspetor chegou à agência, o gerente já enviara os documentos solicitados.' A forma verbal 'enviara' equivale semanticamente e pode ser substituída, sem perda de sentido, por:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Quando o inspetor chegou à agência, o gerente já enviara os documentos solicitados.' A forma verbal 'enviara' equivale semanticamente e pode ser substituída, sem perda de sentido, por:",
       "options": [
         "enviará",
         "tinha enviado",
@@ -66,7 +66,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: indica futuro. (B) Correta: 'enviara' é pretérito mais-que-perfeito simples (passado anterior a outro passado), equivalente à forma composta 'tinha/havia enviado' (Celso Cunha, Cap. 13, p. 416). (C) Errada: futuro do pretérito. (D) Errada: presente do subjuntivo. (E) Errada: ação contínua simultânea."
     },
     "pon-fgv-5": {
-      "question": "Texto: 'Hoje, analisam-se os riscos com rigor; ontem, ignorava-se a prevenção.' A ênclise ocorre nos dois verbos da frase porque:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Hoje, analisam-se os riscos com rigor; ontem, ignorava-se a prevenção.' A ênclise ocorre nos dois verbos da frase porque:",
       "options": [
         "os verbos estão no futuro do presente do indicativo",
         "os advérbios 'Hoje' e 'ontem' exigem obrigatoriamente a posposição do pronome",
@@ -77,7 +77,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: os verbos estão no presente e pretérito imperfeito. (B) Errada: sem vírgula, os advérbios atrairiam próclise ('Hoje se analisam'). (C) Correta: a pausa marcada pela vírgula após o advérbio anteposto impede a próclise e torna obrigatória a ênclise. (D) e (E) Erradas: 'riscos' está no plural e o modo é indicativo."
     },
     "pon-fgv-6": {
-      "question": "Texto: 'O regulador exigiu três medidas urgentes: controle de acesso, registro de eventos e revisão periódica.' Os dois-pontos foram empregados para introduzir:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O regulador exigiu três medidas urgentes: controle de acesso, registro de eventos e revisão periódica.' Os dois-pontos foram empregados para introduzir:",
       "options": [
         "uma oposição adversativa entre frases independentes",
         "uma enumeração explicativa anunciada na oração anterior",
@@ -88,7 +88,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (C), (D) e (E) Erradas: não há adversidade, chamamento, hipótese nem retificação. (B) Correta: os dois-pontos introduzem a enumeração que explicita 'três medidas urgentes' (Celso Cunha, Cap. 21, p. 669)."
     },
     "pon-fgv-7": {
-      "question": "Assinale a alternativa em que há erro de colocação pronominal segundo a norma culta.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que há erro de colocação pronominal segundo a norma culta.",
       "options": [
         "Tudo se resolveu durante a reunião técnica.",
         "Alguém me informou sobre o novo prazo.",
@@ -99,7 +99,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (C) e (D) Corretas: 'Tudo', 'Alguém', 'Embora' e 'Nunca' são palavras atrativas que exigem próclise. (E) Incorreta (gabarito): o advérbio negativo 'Jamais' exige próclise ('Jamais lhe entregaria'), sendo incorreta a ênclise e até mesmo a mesóclise nesse contexto."
     },
     "pon-fgv-8": {
-      "question": "Texto: 'Os sistemas críticos devem manter-se atualizados; os secundários, porém, podem aguardar a janela mensal.' O ponto e vírgula foi empregado adequadamente para:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Os sistemas críticos devem manter-se atualizados; os secundários, porém, podem aguardar a janela mensal.' O ponto e vírgula foi empregado adequadamente para:",
       "options": [
         "separar o sujeito 'Os sistemas críticos' do verbo 'devem'",
         "substituir o ponto de interrogação em frase exclamativa",
@@ -110,7 +110,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (D) e (E) Erradas: não correspondem às funções do ponto e vírgula. (C) Correta: quando uma das orações coordenadas já possui vírgula interna (como a que isola 'porém'), o ponto e vírgula garante clareza estrutural (Celso Cunha, Cap. 21, p. 666)."
     },
     "pon-fgv-9": {
-      "question": "Texto: 'Antigamente, os relatórios circulavam em papel; hoje, tramitam em formato digital.' O emprego do pretérito imperfeito 'circulavam' indica:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Antigamente, os relatórios circulavam em papel; hoje, tramitam em formato digital.' O emprego do pretérito imperfeito 'circulavam' indica:",
       "options": [
         "ação pontual ocorrida uma única vez no passado remoto",
         "fato habitual ou contínuo no passado em contraste com o presente",
@@ -121,7 +121,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: ação pontual seria pretérito perfeito ('circularam'). (B) Correta: o pretérito imperfeito do indicativo expressa continuidade ou hábito no passado ('Antigamente... circulavam') (Celso Cunha, Cap. 13, p. 466). (C), (D) e (E) Erradas: atribuem valores de outros modos/tempos."
     },
     "pon-fgv-10": {
-      "question": "Texto: 'Caso o comitê aprove a proposta, divulgaremos a resolução imediatamente.' Substituindo 'Caso' por 'Se' e mantendo o mesmo sentido de hipótese futura provável, o verbo 'aprove' deve assumir a forma:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Caso o comitê aprove a proposta, divulgaremos a resolução imediatamente.' Substituindo 'Caso' por 'Se' e mantendo o mesmo sentido de hipótese futura provável, o verbo 'aprove' deve assumir a forma:",
       "options": [
         "aprovou",
         "aprovasse",
@@ -130,6 +130,28 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "tivesse aprovado"
       ],
       "explanation": "(A) Errada: pretérito perfeito do indicativo não expressa hipótese futura. (B) e (E) Erradas: imperfeito/mais-que-perfeito do subjuntivo exigiriam 'divulgaríamos'. (C) Errada: futuro do pretérito não é usado após 'Se' condicional. (D) Correta: com 'Se' e verbo principal no futuro do presente ('divulgaremos'), usa-se o futuro do subjuntivo ('aprovar')."
+    },
+    "pon-fgv-11": {
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O comitê revisou — após intenso debate técnico — as exigências de liquidez.' Os travessões duplos foram empregados para:",
+      "options": [
+        "separar o sujeito do verbo por erro de pontuação",
+        "isolar uma circunstância intercalada com destaque expressivo",
+        "indicar fala direta de um personagem em diálogo",
+        "substituir o ponto final de uma oração coordenada",
+        "introduzir uma oração subordinada adjetiva restritiva"
+      ],
+      "explanation": "(A) Errada: o par de travessões preserva a integridade sintática, assim como duas vírgulas. (B) Correta: travessões duplos isolam elementos intercalados dando-lhes maior relevo que a vírgula (Celso Cunha, Cap. 21, p. 682). (C), (D) e (E) Erradas: não há diálogo, encerramento nem adjetiva restritiva."
+    },
+    "pon-fgv-12": {
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que a colocação pronominal em locução verbal está em DESACORDO com a norma culta.",
+      "options": [
+        "Deve-se revisar o contrato antes da assinatura.",
+        "Deve revisar-se o contrato antes da assinatura.",
+        "Não se deve revisar o contrato sem parecer jurídico.",
+        "Os auditores estavam analisando-o com rigor.",
+        "Não deve-se revisar o contrato sem autorização prévia."
+      ],
+      "explanation": "(A), (B), (C) e (D) Corretas: sem atrativo, aceita-se ênclise ao auxiliar ou ao principal; com 'Não', exige-se próclise ao auxiliar ('Não se deve revisar'). (E) Incorreta (gabarito): a palavra negativa 'Não' proíbe a ênclise ao verbo auxiliar ('Não deve-se'), exigindo próclise ('Não se deve')."
     }
   },
   "interviewQuestions": [
@@ -184,7 +206,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "title": "5. Como a FGV Cobra Pontuação, Verbos e Colocação",
       "summary": "Padrão observado nos materiais BACEN (Resumos 01 e 02): a banca testa vírgula por troca de sentido, correlação verbal em condicionais e atração proclítica em períodos com 'que' ou 'não' [VERIFICAR distribuição estatística].",
       "keyPoints": [
-        "Em locuções verbais sem palavra atrativa, o pronome pode ficar após o auxiliar ('Deve-se fazer') ou após o verbo principal no infinitivo/gerúndio ('Deve fazer-se'), nunca solto sem hífen."
+        "Em locuções verbais sem palavra atrativa, o pronome pode ficar após o auxiliar ('Deve-se fazer') ou após o verbo principal no infinitivo/gerúndio ('Deve fazer-se'), nunca solto sem hífen.",
+        "Pontuação expressiva (travessão/parênteses) e locuções verbais: travessões duplos e parênteses isolam comentários ou retificações do enunciador; em locuções verbais sem palavra atrativa, admite-se ênclise ao auxiliar ('Deve-se revisar') ou ao infinitivo/gerúndio ('Deve revisar-se')."
       ]
     }
   ]

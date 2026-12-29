@@ -22,7 +22,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
   },
   "quiz": {
     "per-fgv-1": {
-      "question": "Texto: 'Os sistemas de pagamento, que passaram por auditoria independente, receberam certificação.' Ao retirar as duas vírgulas da frase original, ocorre a seguinte alteração de sentido:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Os sistemas de pagamento, que passaram por auditoria independente, receberam certificação.' Ao retirar as duas vírgulas da frase original, ocorre a seguinte alteração de sentido:",
       "options": [
         "Passa-se a afirmar que todos os sistemas de pagamento receberam certificação sem auditoria",
         "Restringe-se a certificação apenas aos sistemas de pagamento que passaram por auditoria independente",
@@ -33,7 +33,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: a auditoria continua sendo critério. (B) Correta: sem vírgulas, a oração adjetiva deixa de ser explicativa (todos passaram por auditoria) e torna-se restritiva (apenas os que passaram) (Celso Cunha, Cap. 18, pp. 615–617). (C) Errada: continua pronome relativo. (D) e (E) Erradas: a sintaxe do sujeito permanece intacta."
     },
     "per-fgv-2": {
-      "question": "Assinale a alternativa em que o período respeita integralmente o paralelismo sintático e semântico.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que o período respeita integralmente o paralelismo sintático e semântico.",
       "options": [
         "A norma exige o registro dos acessos, que as senhas sejam trocadas e auditoria semestral.",
         "O comitê decidiu ampliar a fiscalização e pela redução imediata das tarifas.",
@@ -44,7 +44,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: mistura sintagma nominal com oração desenvolvida. (B) Errada: mistura infinitivo ('ampliar') com sintagma preposicionado ('pela redução'). (C) Correta: mantém infinitivos simétricos ('garantir... e fortalecer...'). (D) Errada: quebra paralelismo semântico ao comparar relatório com departamento. (E) Errada: mistura substantivo com oração."
     },
     "per-fgv-3": {
-      "question": "Texto: 'Cumpridas as exigências legais, o órgão autorizou a operação.' A oração reduzida destacada ('Cumpridas as exigências legais') pode ser corretamente desdobrada, mantendo o sentido temporal/condicional mais próximo do original, em:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Cumpridas as exigências legais, o órgão autorizou a operação.' A oração reduzida destacada ('Cumpridas as exigências legais') pode ser corretamente desdobrada, mantendo o sentido temporal/condicional mais próximo do original, em:",
       "options": [
         "Embora se cumprissem as exigências legais",
         "Para que se cumprissem as exigências legais",
@@ -55,7 +55,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) e (E) Erradas: 'embora' e 'conquanto' expressam concessão. (B) Errada: 'para que' indica finalidade posterior. (C) Errada: indica simultaneidade progressiva, não conclusão prévia. (D) Correta: o particípio 'Cumpridas' indica ação anterior concluída no tempo (= 'Depois que / Assim que se cumpriram')."
     },
     "per-fgv-4": {
-      "question": "Texto: 'É fundamental que as instituições mantenham reservas adequadas.' A oração subordinada 'que as instituições mantenham reservas adequadas' classifica-se como:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'É fundamental que as instituições mantenham reservas adequadas.' A oração subordinada 'que as instituições mantenham reservas adequadas' classifica-se como:",
       "options": [
         "subordinada substantiva subjetiva",
         "subordinada adjetiva restritiva",
@@ -66,7 +66,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: substitui-se por 'ISSO' ('É fundamental ISSO' -> 'ISSO é fundamental'), exercendo papel de sujeito da oração principal (Celso Cunha, Cap. 18, p. 614). (B) Errada: não há antecedente nominal. (C), (D) e (E) Erradas: não há verbo transitivo indireto nem valor consecutivo/explicativo."
     },
     "per-fgv-5": {
-      "question": "Texto: 'Investindo em prevenção, a instituição evitará prejuízos futuros.' A oração reduzida de gerúndio ('Investindo em prevenção') expressa ideia de:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Investindo em prevenção, a instituição evitará prejuízos futuros.' A oração reduzida de gerúndio ('Investindo em prevenção') expressa ideia de:",
       "options": [
         "concessão, equivalendo a 'embora invista'",
         "comparação, equivalendo a 'como investe'",
@@ -77,7 +77,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: não há oposição. (B) Errada: não compara dois elementos. (C) Errada: investir é o meio/condição prévia, não o fim. (D) Errada: o verbo principal está no futuro do presente indicando consequência condicional. (E) Correta: gerúndio associado a verbo principal no futuro expressa hipótese condicional ('Se investir...')."
     },
     "per-fgv-6": {
-      "question": "Assinale a frase em que a palavra 'que' NÃO atua como pronome relativo.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a frase em que a palavra 'que' NÃO atua como pronome relativo.",
       "options": [
         "O documento que protocolamos ontem já foi analisado.",
         "A equipe percebeu que o servidor apresentava instabilidade.",
@@ -88,7 +88,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (C), (D) e (E) Erradas: em todas, 'que' retoma um substantivo anterior e equivale a 'o qual / a qual'. (B) Correta: 'percebeu ISSO' — 'que' é conjunção integrante introduzindo oração subordinada substantiva objetiva direta."
     },
     "per-fgv-7": {
-      "question": "Texto: 'O regulador editou a norma, e as instituições ajustaram seus sistemas.' Do ponto de vista sintático-estilístico (Othon M. Garcia), ao transformar essa coordenação em subordinação para dar relevância ao ajuste dos sistemas, obtém-se:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O regulador editou a norma, e as instituições ajustaram seus sistemas.' Do ponto de vista sintático-estilístico (Othon M. Garcia), ao transformar essa coordenação em subordinação para dar relevância ao ajuste dos sistemas, obtém-se:",
       "options": [
         "Quando o regulador editou a norma, as instituições ajustaram seus sistemas.",
         "As instituições ajustaram seus sistemas, mas o regulador editou a norma.",
@@ -99,7 +99,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: transforma o primeiro fato em oração subordinada adverbial temporal e mantém 'as instituições ajustaram seus sistemas' como oração principal em destaque (Othon M. Garcia, 1. Fr., Cap. I, 1.5.2). (B), (C), (D) e (E) Erradas: mantêm coordenação ou alteram o sentido para oposição/alternância."
     },
     "per-fgv-8": {
-      "question": "Texto: 'Quanto mais complexo o algoritmo, maior a necessidade de auditoria.' A relação lógica estabelecida entre as orações é de:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Quanto mais complexo o algoritmo, maior a necessidade de auditoria.' A relação lógica estabelecida entre as orações é de:",
       "options": [
         "conformidade",
         "finalidade",
@@ -110,7 +110,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (D) e (E) Erradas: não indicam regra, objetivo, escolha nem justificativa. (C) Correta: a correlação 'Quanto mais... maior' expressa variação simultânea e proporcional (Celso Cunha, Cap. 16, p. 603)."
     },
     "per-fgv-9": {
-      "question": "Assinale a alternativa que apresenta uma oração subordinada substantiva completiva nominal.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa que apresenta uma oração subordinada substantiva completiva nominal.",
       "options": [
         "Convém que todos os logs sejam preservados.",
         "O comitê decidiu que todos os logs serão preservados.",
@@ -121,7 +121,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: subjetiva ('Convém ISSO'). (B) Errada: objetiva direta ('decidiu ISSO'). (C) Correta: completa o sentido do substantivo abstrato 'certeza' com preposição 'de' ('temos certeza DISSO'). (D) Errada: adjetiva restritiva. (E) Errada: adverbial final."
     },
     "per-fgv-10": {
-      "question": "Texto: 'O sistema falhou; os dados, porém, permaneceram íntegros.' A oração destacada classifica-se como:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O sistema falhou; os dados, porém, permaneceram íntegros.' A oração destacada classifica-se como:",
       "options": [
         "coordenada assindética",
         "subordinada adverbial concessiva",
@@ -130,6 +130,28 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "subordinada adverbial conformativa"
       ],
       "explanation": "(A) Errada: possui conjunção ('porém'), logo é sindética. (B) Errada: 'porém' é coordenativo adversativo com verbo no indicativo. (C) e (E) Erradas: não explica termo nominal nem indica conformidade. (D) Correta: oração coordenada ligada pela conjunção adversativa 'porém' deslocada entre vírgulas."
+    },
+    "per-fgv-11": {
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O analista enviou o parecer ao diretor, esperando aprovação imediata.' Do ponto de vista sintático-semântico (Othon M. Garcia), a oração reduzida 'esperando aprovação imediata' pode gerar ambiguidade porque:",
+      "options": [
+        "o gerúndio pode estar ligado tanto ao sujeito 'O analista' quanto, em leitura descuidada, ao diretor, além de permitir leitura temporal ou causal",
+        "o verbo 'esperar' é impessoal e exige sujeito inexistente",
+        "a oração principal está no modo subjuntivo",
+        "falta uma vírgula separando o sujeito 'O analista' do verbo 'enviou'",
+        "o termo 'aprovação' é um pronome relativo"
+      ],
+      "explanation": "(A) Correta: orações reduzidas de gerúndio pospostas sem sujeito expresso exigem atenção para não gerar dupla referência nem indeterminação lógica. (B), (C), (D) e (E) Erradas: descrevem regras falsas ou inexistentes na frase."
+    },
+    "per-fgv-12": {
+      "question": "[ADAPTADA FGV — AFRFB 2023, Q6] Assinale a reescrita em que a modificação feita na segunda frase está corretamente descrita.",
+      "options": [
+        "'Para enriquecer os objetos' / 'Para o enriquecimento dos objetos' = transformação de reduzida em desenvolvida",
+        "'Não basta fugir, é preciso fugir bem' / 'Não basta fugir, é preciso fazê-lo bem' = substituição por sinônimo",
+        "'Não há exceções à regra' / 'Não há exceções a ela' = substituição por hiperônimo",
+        "'O arquiteto deseja realizar o projeto e o pagamento' / 'O arquiteto deseja realizar o projeto e receber o pagamento' = restabelecimento de paralelismo",
+        "'Errar é humano. Culpar o sistema é fácil.' / 'Errar é humano, embora culpar o sistema seja fácil.' = manutenção exata sem conector"
+      ],
+      "explanation": "(A) Errada: houve nominalização ('enriquecimento' é substantivo), não oração desenvolvida. (B) Errada: 'fazê-lo' é verbo vicário + pronome, não sinônimo. (C) Errada: 'ela' é pronome pessoal, não hiperônimo. (D) Correta: na frase inicial 'realizar o pagamento' quebrava o sentido/paralelismo; inseriu-se 'receber' para restabelecer simetria. (E) Errada: a inserção de 'embora' cria concessão ausente no original."
     }
   },
   "interviewQuestions": [
@@ -175,7 +197,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "summary": "A banca combina reconhecimento de valor semântico em orações reduzidas, distinção restritiva × explicativa e identificação de quebra de paralelismo em itens de correção gramatical [VERIFICAR frequência estatística].",
       "keyPoints": [
         "O teste do 'ISSO' separa conjunção integrante ('Espero que venha' -> 'Espero ISSO') de pronome relativo ('O relatório que veio' -> 'O relatório o qual veio').",
-        "Reduzidas de gerúndio frequentemente mascaram valor temporal, causal, condicional ou concessivo — a FGV pede para identificar esse valor."
+        "Reduzidas de gerúndio frequentemente mascaram valor temporal, causal, condicional ou concessivo — a FGV pede para identificar esse valor.",
+        "Falsa coordenação e ambiguidade de reduzidas: como aponta Othon M. Garcia (1. Fr., Cap. I, 1.4.2), coordenar ideias que têm relação de causa ou consequência empobrece o nexo; na FGV, orações reduzidas mal posicionadas geram ambiguidade de sujeito ou de valor lógico."
       ]
     }
   ]

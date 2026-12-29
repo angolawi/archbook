@@ -22,7 +22,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
   },
   "quiz": {
     "sem-fgv-1": {
-      "question": "Texto: 'Após identificar erro de cálculo na tabela, a comissão decidiu _____ os valores publicados e _____ a validade das demais cláusulas.' As lacunas preenchem-se corretamente, nessa ordem, com:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Após identificar erro de cálculo na tabela, a comissão decidiu _____ os valores publicados e _____ a validade das demais cláusulas.' As lacunas preenchem-se corretamente, nessa ordem, com:",
       "options": [
         "ratificar / retificar",
         "retificar / ratificar",
@@ -33,7 +33,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: inverte os parônimos. (B) Correta: 'retificar' significa corrigir (o erro de cálculo) e 'ratificar' significa confirmar (as demais cláusulas). (C), (D) e (E) Erradas: pertencem a campos semânticos incompatíveis com o contexto."
     },
     "sem-fgv-2": {
-      "question": "Texto: 'O mercado reagiu com cautela depois que Brasília sinalizou novas regras fiscais.' O emprego do termo 'Brasília' para designar o governo federal exemplifica a figura de linguagem denominada:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O mercado reagiu com cautela depois que Brasília sinalizou novas regras fiscais.' O emprego do termo 'Brasília' para designar o governo federal exemplifica a figura de linguagem denominada:",
       "options": [
         "metáfora",
         "eufemismo",
@@ -44,7 +44,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: não há comparação implícita por semelhança. (B) Errada: não suaviza expressão desagradável. (C) Errada: não há contradição lógica. (D) Correta: substituir a instituição/autoridade pelo lugar onde ela se situa é metonímia por contiguidade (Othon M. Garcia, 1. Fr., Cap. I, 1.6.8.8). (E) Errada: catacrese é metáfora cristalizada por falta de termo próprio ('braço da cadeira')."
     },
     "sem-fgv-3": {
-      "question": "Assinale a frase que apresenta ambiguidade estrutural (vício de linguagem que prejudica a clareza).",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a frase que apresenta ambiguidade estrutural (vício de linguagem que prejudica a clareza).",
       "options": [
         "O analista entregou o parecer técnico ao diretor da área.",
         "A equipe revisou o contrato antes da assinatura final.",
@@ -55,7 +55,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (D) e (E) Erradas: todas são claras e unívocas. (C) Correta: o possessivo 'sua' gera duplo sentido, pois não deixa claro se expirou a senha do gerente ou a do supervisor (Celso Cunha, Cap. 11, p. 335)."
     },
     "sem-fgv-4": {
-      "question": "Texto: 'A equipe de resposta conterá o incidente ainda hoje.' Passando a frase para a voz passiva analítica, mantendo o mesmo tempo verbal e o sentido original, obtém-se:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'A equipe de resposta conterá o incidente ainda hoje.' Passando a frase para a voz passiva analítica, mantendo o mesmo tempo verbal e o sentido original, obtém-se:",
       "options": [
         "O incidente será contido pela equipe de resposta ainda hoje.",
         "O incidente foi contido pela equipe de resposta ainda hoje.",
@@ -66,7 +66,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: o objeto direto ('o incidente') torna-se sujeito paciente e o auxiliar 'ser' assume o futuro do presente ('será contido'). (B), (C) e (D) Erradas: alteram o tempo/modo verbal. (E) Errada: inverte agente e paciente."
     },
     "sem-fgv-5": {
-      "question": "Texto: 'O auditor afirmou: \"Revisarei este documento amanhã.\"' Transpondo a fala para o discurso indireto segundo a norma culta, tem-se:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O auditor afirmou: \"Revisarei este documento amanhã.\"' Transpondo a fala para o discurso indireto segundo a norma culta, tem-se:",
       "options": [
         "O auditor afirmou que revisará este documento amanhã.",
         "O auditor afirmou que revisava aquele documento hoje.",
@@ -77,7 +77,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (C) e (D) Erradas: não ajustam integralmente o futuro do presente ('revisarei' -> 'revisaria'), o demonstrativo ('este' -> 'aquele') ou o advérbio temporal ('amanhã' -> 'no dia seguinte'). (E) Correta (Celso Cunha, Cap. 20, p. 653)."
     },
     "sem-fgv-6": {
-      "question": "Texto: 'Alguns controles reduzem falhas operacionais; outros, as perdas financeiras.' A vírgula após 'outros' marca a figura de sintaxe denominada:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Alguns controles reduzem falhas operacionais; outros, as perdas financeiras.' A vírgula após 'outros' marca a figura de sintaxe denominada:",
       "options": [
         "pleonasmo",
         "zeugma",
@@ -88,7 +88,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: pleonasmo é repetição enfática. (B) Correta: zeugma é a elipse de um termo já expresso na oração anterior — aqui, o verbo 'reduzem' (Celso Cunha, Cap. 19, p. 638). (C) Errada: hipérbato é inversão de ordem. (D) Errada: silepse é concordância ideológica. (E) Errada: anacoluto é quebra de estrutura sintática."
     },
     "sem-fgv-7": {
-      "question": "Texto: 'A empresa anunciou uma reestruturação organizacional para ganhar agilidade, desligando trezentos colaboradores.' O uso de 'desligando colaboradores' no lugar de 'demitindo funcionários' exemplifica:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'A empresa anunciou uma reestruturação organizacional para ganhar agilidade, desligando trezentos colaboradores.' O uso de 'desligando colaboradores' no lugar de 'demitindo funcionários' exemplifica:",
       "options": [
         "paradoxo",
         "ironia",
@@ -99,7 +99,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: não há contradição lógica. (B) Errada: não diz o oposto em tom crítico. (C) Correta: eufemismo consiste em suavizar uma expressão considerada dura ou desagradável. (D) e (E) Erradas: não são falhas sonoras nem redundâncias."
     },
     "sem-fgv-8": {
-      "question": "Assinale a alternativa em que ocorre pleonasmo vicioso (redundância desnecessária a ser evitada na redação oficial).",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que ocorre pleonasmo vicioso (redundância desnecessária a ser evitada na redação oficial).",
       "options": [
         "O documento apresentou síntese objetiva dos resultados.",
         "O parecer técnico trouxe novo diagnóstico sobre a falha.",
@@ -110,7 +110,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (C) e (E) Erradas: são concisas e precisas. (D) Correta: 'adiar' já significa deixar para depois, tornando 'para depois' redundância viciosa (Othon M. Garcia, 3. Par., Cap. IV, 4.4.5.4)."
     },
     "sem-fgv-9": {
-      "question": "Texto: 'O sistema pode apresentar lentidão durante a janela de atualização.' Assinale a reescrita que ALTERA o sentido original do enunciado.",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O sistema pode apresentar lentidão durante a janela de atualização.' Assinale a reescrita que ALTERA o sentido original do enunciado.",
       "options": [
         "Durante a janela de atualização, o sistema pode apresentar lentidão.",
         "É possível que o sistema apresente lentidão durante a janela de atualização.",
@@ -121,7 +121,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (D) e (E) Erradas: todas preservam a modalidade de possibilidade ('pode' / 'é possível' / 'há possibilidade'). (C) Correta: troca possibilidade ('pode') por certeza obrigatória ('apresentará obrigatoriamente'), alterando o sentido."
     },
     "sem-fgv-10": {
-      "question": "Texto: 'Todos os auditores somos responsáveis pela qualidade dos relatórios.' A concordância 'Todos os auditores somos' exemplifica:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Todos os auditores somos responsáveis pela qualidade dos relatórios.' A concordância 'Todos os auditores somos' exemplifica:",
       "options": [
         "silepse de pessoa",
         "silepse de gênero",
@@ -130,6 +130,28 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "cacofonia"
       ],
       "explanation": "(A) Correta: o sujeito de 3ª pessoa ('Todos os auditores') leva o verbo para a 1ª pessoa do plural ('somos') porque o falante se inclui no grupo — silepse de pessoa (Celso Cunha, Cap. 19, p. 647). (B), (C), (D) e (E) Erradas: não há concordância de gênero divergente, contiguidade, termo solto nem choque sonoro."
+    },
+    "sem-fgv-11": {
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Felizmente, o sistema de contingência isolou a falha antes da abertura dos mercados.' O advérbio 'Felizmente' atua no enunciado como:",
+      "options": [
+        "adjunto adverbial de modo que descreve como o sistema operou tecnicamente",
+        "modalizador discursivo que expressa a avaliação subjetiva favorável do enunciador sobre o fato",
+        "conector subordinativo condicional equivalente a 'caso'",
+        "pronome indefinido que retoma 'o sistema'",
+        "pleonasmo vicioso sem função comunicativa"
+      ],
+      "explanation": "(A) Errada: não descreve o modo técnico de execução, mas o juízo do falante. (B) Correta: advérbios avaliativos antepostos à oração funcionam como modalizadores discursivos revelando o posicionamento do autor. (C), (D) e (E) Erradas."
+    },
+    "sem-fgv-12": {
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Para proteger os correntistas, o banco ampliou a fiscalização.' Assinale a reescrita por nominalização que mantém integralmente o sentido original e a correção gramatical.",
+      "options": [
+        "Para a proteção dos correntistas, o banco ampliou a fiscalização.",
+        "Embora protegesse os correntistas, o banco ampliou a fiscalização.",
+        "Protegidos os correntistas, o banco desistiu da fiscalização.",
+        "Para protegerem-se dos correntistas, os bancos ampliaram a fiscalização.",
+        "Se proteger os correntistas, o banco reduzirá a fiscalização."
+      ],
+      "explanation": "(A) Correta: transforma a oração reduzida final 'Para proteger' no sintagma nominal preposicionado 'Para a proteção dos correntistas', mantendo a finalidade intacta. (B), (C), (D) e (E) Erradas: mudam para concessão, contradição, troca de paciente ou condição."
     }
   },
   "interviewQuestions": [
@@ -181,7 +203,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "title": "5. Como a FGV Cobra Semântica, Figuras e Reescrita",
       "summary": "Padrão observado nos Resumos 02, 05 e 07: a banca pede identificação do sentido contextual de uma palavra polissêmica, reconhecimento de metonímia/ironia/eufemismo e eliminação de ambiguidade em reescritas [VERIFICAR distribuição estatística].",
       "keyPoints": [
-        "Em reescrita, se uma opção trocar 'pode' por 'deve' ou 'alguns' por 'todos', ela viola a manutenção de sentido mesmo estando gramaticalmente impecável."
+        "Em reescrita, se uma opção trocar 'pode' por 'deve' ou 'alguns' por 'todos', ela viola a manutenção de sentido mesmo estando gramaticalmente impecável.",
+        "Operações formais de reescrita (RFB 2023, Q6) e modalizadores discursivos: a FGV pede para identificar se houve nominalização (verbo -> substantivo: 'enriquecer' -> 'enriquecimento'), restabelecimento de paralelismo ou substituição por verbo vicário ('fazê-lo'), além de testar modalizadores ('provavelmente', 'lamentavelmente', 'deve')."
       ]
     }
   ]

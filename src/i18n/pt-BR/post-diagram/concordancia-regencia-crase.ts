@@ -22,7 +22,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
   },
   "quiz": {
     "crc-fgv-1": {
-      "question": "Assinale a alternativa em que a concordância verbal respeita integralmente a norma culta.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que a concordância verbal respeita integralmente a norma culta.",
       "options": [
         "Houveram diversas falhas na transmissão dos dados.",
         "Tratam-se de diretrizes essenciais para a estabilidade.",
@@ -33,7 +33,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: 'haver' (= existir) é impessoal ('Houve'). (B) Errada: 'tratar de' é VTI + IIS ('Trata-se'). (C) Correta: 'analisar' é VTD + partícula apassivadora 'se', logo concorda com o sujeito paciente plural 'os indicadores' (Celso Cunha, Cap. 13, p. 517). (D) Errada: 'fazer' temporal é impessoal ('Faz'). (E) Errada: 'precisar de' é VTI + IIS ('Precisa-se')."
     },
     "crc-fgv-2": {
-      "question": "Assinale a frase em que a regência verbal e o emprego do pronome relativo estão de acordo com a norma culta.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a frase em que a regência verbal e o emprego do pronome relativo estão de acordo com a norma culta.",
       "options": [
         "A resolução que nos referimos foi publicada ontem.",
         "O protocolo que obedecemos garante a integridade dos logs.",
@@ -44,7 +44,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Errada: 'referir-se' exige 'a' ('a que nos referimos'). (B) Errada: 'obedecer' exige 'a' ('a que obedecemos'). (C) Errada: 'aspirar' (= almejar) exige 'a' ('a que o analista aspira'). (D) Errada: 'assistir' (= presenciar) exige 'a' ('a que assistimos'). (E) Correta: 'submeter-se a' deslocou corretamente a preposição 'a' para antes de 'que' (Celso Cunha, Cap. 13, p. 531)."
     },
     "crc-fgv-3": {
-      "question": "Assinale a alternativa em que o uso do acento indicativo de crase está integralmente correto.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que o uso do acento indicativo de crase está integralmente correto.",
       "options": [
         "O comitê referiu-se àquele relatório técnico divulgado em março.",
         "A medida aplica-se à todas as instituições financeiras.",
@@ -55,7 +55,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: 'referir-se' exige preposição 'a', que se funde ao demonstrativo 'aquele' ('àquele') (Celso Cunha, Cap. 15, p. 576). (B) Errada: crase proibida antes de pronome indefinido ('todas'). (C) Errada: crase proibida antes de verbo. (D) Errada: 'a' no singular antes de plural ('usuários') não leva crase. (E) Errada: crase proibida antes de pronome de tratamento."
     },
     "crc-fgv-4": {
-      "question": "Texto: 'Enviamos, _____, os comprovantes e a planilha _____ ao processo.' Os termos que preenchem corretamente as lacunas são:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Os comprovantes seguem _____ e a planilha vai _____ ao processo.' Os termos que preenchem corretamente as lacunas são:",
       "options": [
         "anexo / anexas",
         "anexos / anexa",
@@ -63,10 +63,10 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "anexa / anexos",
         "em anexo / anexos"
       ],
-      "explanation": "(A), (C), (D) e (E) Erradas: não respeitam a concordância nominal de 'anexo' com seus referentes. (B) Correta: 'anexos' concorda no masculino plural com 'os comprovantes' (ou com 'comprovantes e planilha' pospostos? Aqui a primeira lacuna refere-se aos comprovantes/conjunto, e 'anexa' concorda no feminino singular com 'a planilha')."
+      "explanation": "(A), (C), (D) e (E) Erradas: não respeitam a concordância nominal de 'anexo' com os respectivos sujeitos. (B) Correta: 'anexos' concorda no masculino plural com 'Os comprovantes', e 'anexa' concorda no feminino singular com 'a planilha' (Celso Cunha, Cap. 10, p. 285)."
     },
     "crc-fgv-5": {
-      "question": "Texto: 'O regulador prefere a prevenção contínua _____ medidas meramente punitivas.' Mantendo a regência culta do verbo 'preferir', a lacuna preenche-se corretamente com:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O regulador prefere a prevenção contínua _____ medidas meramente punitivas.' Mantendo a regência culta do verbo 'preferir', a lacuna preenche-se corretamente com:",
       "options": [
         "do que",
         "mais do que",
@@ -77,7 +77,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) e (B) Erradas: a norma culta rejeita 'preferir... do que / mais do que'. (C) Correta: o verbo 'preferir' rege a preposição 'a' ('preferir X a Y') (Celso Cunha, Cap. 13, p. 545). (D) e (E) Erradas: não atendem à regência do verbo."
     },
     "crc-fgv-6": {
-      "question": "Assinale a frase em que a crase é FACULTATIVA segundo a gramática normativa.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a frase em que a crase é FACULTATIVA segundo a gramática normativa.",
       "options": [
         "O banco aderiu à nova política de segurança.",
         "As diretrizes aplicam-se às operações internacionais.",
@@ -88,7 +88,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (B), (D) e (E) Erradas: em todas, a crase é obrigatória. (C) Correta: antes de pronome possessivo feminino adjetivo no singular ('sua coordenadora'), o uso do artigo é facultativo, tornando a crase facultativa."
     },
     "crc-fgv-7": {
-      "question": "Texto: 'Esqueci _____ o prazo regulamentar, mas lembrei-me _____ compromisso na hora.' As lacunas preenchem-se corretamente com:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Esqueci _____ o prazo regulamentar, mas lembrei-me _____ compromisso na hora.' As lacunas preenchem-se corretamente com:",
       "options": [
         "do / o",
         "o / do",
@@ -99,7 +99,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A), (C), (D) e (E) Erradas: misturam as formas pronominal e não pronominal. (B) Correta: sem pronome ('Esqueci'), o verbo é VTD ('Esqueci o prazo'); com pronome 'me' ('lembrei-me'), exige preposição 'de' ('lembrei-me do compromisso') (Celso Cunha, Cap. 13, p. 539)."
     },
     "crc-fgv-8": {
-      "question": "Texto: 'Os relatórios devem permanecer _____ e os auditores precisam ficar _____ durante a inspeção.' Preenchem corretamente as lacunas:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Os relatórios devem permanecer _____ e os auditores precisam ficar _____ durante a inspeção.' Preenchem corretamente as lacunas:",
       "options": [
         "em anexo / alerta",
         "em anexos / alertas",
@@ -110,7 +110,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) Correta: a locução 'em anexo' e o advérbio 'alerta' (= atentamente) são invariáveis. (B), (C), (D) e (E) Erradas: flexionam indevidamente termos invariáveis ou erram gênero/número de 'relatórios'."
     },
     "crc-fgv-9": {
-      "question": "Texto: 'Mais de um servidor apresentou falha após a atualização.' Sobre a concordância do verbo 'apresentou', é correto afirmar que:",
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Mais de um servidor apresentou falha após a atualização.' Sobre a concordância do verbo 'apresentou', é correto afirmar que:",
       "options": [
         "deveria ir obrigatoriamente para o plural por causa da ideia de quantidade",
         "está incorreto porque 'Mais de um' exige sempre verbo no plural",
@@ -121,7 +121,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "(A) e (B) Erradas: a regra geral com 'Mais de um' pede singular. (C) Correta: 'Mais de um' concorda com 'um' no singular, salvo indicação de reciprocidade ('Mais de um colega se abraçaram') ou repetição ('Mais de um... mais de um') (Celso Cunha, Cap. 13, p. 514). (D) e (E) Erradas: 'apresentar' é pessoal."
     },
     "crc-fgv-10": {
-      "question": "Assinale a alternativa em que a troca de 'a' por 'à' ALTERA o sentido ou viola a correção gramatical.",
+      "question": "[INÉDITA — ESTILO FGV] Assinale a alternativa em que a troca de 'a' por 'à' ALTERA o sentido ou viola a correção gramatical.",
       "options": [
         "Entreguei o relatório a Ana. / Entreguei o relatório à Ana.",
         "Caminhei até a sala de reuniões. / Caminhei até à sala de reuniões.",
@@ -130,6 +130,28 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Devolvi o acesso a sua equipe. / Devolvi o acesso à sua equipe."
       ],
       "explanation": "(A), (B), (C) e (E) Erradas: em todas, a crase é facultativa (nome próprio feminino, após 'até', possessivo feminino singular) sem alterar o sentido. (D) Correta: sem crase ('a prova'), 'prova' é objeto direto; 'cheirar à prova' (com crase) mudaria para sentido figurado/intransitivo impróprio ou erro de regência."
+    },
+    "crc-fgv-11": {
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'O atendimento funcionará de segunda _____ sexta, mas a análise presencial ocorrerá da primeira _____ última semana do mês.' As lacunas preenchem-se corretamente com:",
+      "options": [
+        "à / a",
+        "a / à",
+        "à / à",
+        "a / a",
+        "para / à"
+      ],
+      "explanation": "(A), (C), (D) e (E) Erradas: quebram o paralelismo entre 'de... a...' (sem artigo) e 'da... à...' (com artigo). (B) Correta: 'de segunda a sexta' não admite artigo em 'de', logo não há crase em 'a'; já 'da primeira à última' traz artigo em 'da' ('de+a'), exigindo crase em 'à' ('a+a')."
+    },
+    "crc-fgv-12": {
+      "question": "[INÉDITA — ESTILO FGV] Texto: 'Apenas 15% da equipe técnica _____ o novo procedimento na primeira rodada.' Considerando as regras cultas de concordância com porcentagem, é correto afirmar que:",
+      "options": [
+        "apenas a forma plural 'aprovaram' é aceita pela norma culta",
+        "apenas o singular 'aprovou' é aceito porque todo numeral percentual é invariável",
+        "o verbo deve ficar no singular ('aprovou'), concordando com o especificador singular 'da equipe técnica'",
+        "trata-se de oração sem sujeito com verbo impessoal",
+        "a concordância depende do advérbio 'Apenas'"
+      ],
+      "explanation": "(A) e (B) Erradas: com porcentagem + especificador singular ('da equipe'), o verbo fica no singular ('aprovou'). (C) Correta: segundo Celso Cunha (Cap. 13, p. 516), com frações/porcentagens, o verbo concorda com o determinante/especificador singular. (D) e (E) Erradas."
     }
   },
   "interviewQuestions": [
@@ -184,7 +206,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "title": "5. Como a FGV Cobra Concordância, Regência e Crase",
       "summary": "Padrão observado nos materiais BACEN (Resumo 03): a banca testa voz passiva sintética ('se' + plural), preposição antes de 'que/qual' e crase em paralelismo e locuções [VERIFICAR distribuição estatística].",
       "keyPoints": [
-        "Erro recorrente FGV: colocar crase em 'a' singular diante de plural ('atendimento à pessoas') ou esquecer a crase em 'àquele' após verbo transitivo indireto ('refiro-me àquele caso')."
+        "Erro recorrente FGV: colocar crase em 'a' singular diante de plural ('atendimento à pessoas') ou esquecer a crase em 'àquele' após verbo transitivo indireto ('refiro-me àquele caso').",
+        "Porcentagens e crase em paralelismo: com porcentagem seguida de determinante ('25% dos bancos'), o verbo concorda com o numeral ou com o especificador ('aprovaram' / 'aprovou'); no paralelismo com 'de... a...' sem artigo, não há crase ('de segunda a sexta'), mas com artigo definido em ambos há crase ('da segunda à sexta')."
       ]
     }
   ]

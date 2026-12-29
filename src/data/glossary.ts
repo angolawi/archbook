@@ -1290,7 +1290,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'CN completa nome abstrato com sentido paciente; AA determina ou age junto ao substantivo. O verbo haver (= existir) é impessoal no singular.',
     lessonSlug: 'ortografia-classes-estrutura-frase',
-    aliases: ['OD', 'OI', 'CN', 'AA', 'COM', 'SEM']
+    aliases: ['OD', 'OI', 'CN', 'AA']
   },
   {
     id: 'periodo-composto-paralelismo',
@@ -1300,7 +1300,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'Adjetiva sem vírgula restringe parte do conjunto; com vírgulas explica todo o conjunto. Paralelismo exige simetria formal nos termos coordenados.',
     lessonSlug: 'periodo-composto-coordenacao-subordinacao-paralelismo',
-    aliases: ['ISSO', 'TODOS', 'APENAS', 'OS', 'QUE']
+    aliases: ['ISSO']
   },
   {
     id: 'pontuacao-verbos-colocacao',
@@ -1319,7 +1319,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'VTD + SE concorda com o sujeito paciente; VTI/VI + SE fica sempre na 3ª pessoa do singular. Crase funde preposição a + artigo a(s) ou aquele(a).',
     lessonSlug: 'concordancia-regencia-crase',
-    aliases: ['VTD', 'VTI', 'VTDI', 'VI', 'VL', 'IIS', 'FACULTATIVA']
+    aliases: ['VTD', 'VTI', 'VTDI', 'VI', 'VL', 'IIS']
   },
   {
     id: 'semantica-figuras-reescrita-fgv',
@@ -1328,8 +1328,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     summary: 'Denotação vs conotação, polissemia, parônimos (ratificar/retificar), figuras (metáfora, metonímia, zeugma, silepse) e reescrita.',
     details:
       'Avalia equivalência semântica em voz passiva, discurso indireto e eliminação de ambiguidade e pleonasmos viciosos.',
-    lessonSlug: 'semantica-figuras-reescrita-fgv',
-    aliases: ['ALTERA']
+    lessonSlug: 'semantica-figuras-reescrita-fgv'
   },
   {
     id: 'tipologia-falacias-fgv',
@@ -1338,7 +1337,6 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     summary: 'Tipos (narração, descrição, dissertação, injunção), dedução vs indução, silogismo, entimema e falácias (falsa causa, falso dilema, ad hominem).',
     details:
       'Orienta a leitura crítica FGV evitando erros de extrapolação, redução e contradição frente ao texto-base.',
-    lessonSlug: 'tipologia-generos-logica-interpretacao-fgv',
-    aliases: ['NÃO']
+    lessonSlug: 'tipologia-generos-logica-interpretacao-fgv'
   }
 ];
