@@ -28,59 +28,114 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     }
   ],
   codeExample: {
-    title: 'Configuração Híbrida PQC no OpenSSL 3.5+ / TLS 1.3 & Fluxo PAM',
-    summary: 'Parâmetros de transição criptoágil combinando acordo clássico e FIPS 203 (ML-KEM) e política PAM JIT.'
+    title: 'Política Criptoágil Híbrida PQC (TLS 1.3) & Fluxo PAM JIT (YAML)',
+    summary: 'Parâmetros de transição combinando acordo clássico + FIPS 203 (ML-KEM), assinatura FIPS 204 (ML-DSA), HSM PKCS#11 e política PAM.'
   },
   quiz: {
-    'pqc-shor-vs-grover': {
-      question: 'Qual é a diferença entre o impacto dos algoritmos quânticos de Shor e de Grover sobre a criptografia atual?',
+    'pqc-fgv-1': {
+      question: 'Um banco central planeja proteger comunicações interbancárias cujos dados precisam permanecer sigilosos por 25 anos contra adversários que já capturam tráfego criptografado hoje para decifração futura (Harvest Now, Decrypt Later). Considerando os padrões publicados pelo NIST em 2024, qual algoritmo deve ser priorizado para o encapsulamento/acordo de chaves resistente a computadores quânticos?',
       options: [
-        'Shor reduz pela metade a chave do AES, enquanto Grover quebra o RSA',
-        'Shor quebra criptografia assimétrica (RSA, ECC, DH) em tempo polinomial, enquanto Grover reduz pela metade a força efetiva de cifras simétricas (mitigável usando AES-256)',
-        'Ambos quebram apenas funções hash MD5',
-        'Nenhum dos dois afeta a troca de chaves Diffie-Hellman'
+        'AES-128 no modo ECB',
+        'FIPS 203 (ML-KEM), derivado do CRYSTALS-Kyber, preferencialmente em modo híbrido com ECDHE',
+        'SHA-1 com sal de 16 bits',
+        'RSA-4096 com padding PKCS#1 v1.5',
+        'RC4 com chave de 256 bits'
       ],
-      explanation: 'Shor ataca fatoração/logaritmo discreto; Grover acelera busca exaustiva (mitigado com AES-256).'
+      explanation: 'O NIST FIPS 203 (ML-KEM) é o padrão pós-quântico para encapsulamento de chaves (KEM), substituindo ECDH/RSA-KEM vulneráveis a Shor.'
     },
-    'pqc-fips-standards': {
-      question: 'Assinale a correspondência correta entre os padrões pós-quânticos publicados pelo NIST em 2024 e suas finalidades:',
+    'pqc-fgv-2': {
+      question: 'Durante a avaliação de impacto da computação quântica sobre o inventário criptográfico (CBOM) de uma instituição financeira, um auditor analisa dois sistemas: o Sistema A usa ECDSA P-256 para assinatura de transações e o Sistema B usa AES-256-GCM para cifrar backups. À luz dos algoritmos de Shor e Grover, é correto concluir que:',
       options: [
-        'FIPS 203 (ML-KEM) para encapsulamento de chaves; FIPS 204 (ML-DSA) e FIPS 205 (SLH-DSA) para assinatura digital',
-        'FIPS 203 para hash simétrico; FIPS 204 para compactação de logs',
-        'FIPS 205 para troca de chaves em redes Wi-Fi',
-        'Todos os três substituem o AES-256 em cifragem em bloco'
+        'O Sistema A permanece totalmente imune, enquanto o Sistema B é quebrado em tempo polinomial pelo algoritmo de Shor',
+        'O Sistema A (ECDSA) é quebrado em tempo polinomial pelo algoritmo de Shor, enquanto o Sistema B (AES-256) sofre redução quadrática pelo algoritmo de Grover, mantendo 128 bits de segurança efetiva',
+        'Ambos os sistemas são quebrados em tempo polinomial pelo algoritmo de Grover',
+        'Nenhum dos sistemas é afetado por computadores quânticos',
+        'A solução para o Sistema A é dobrar a chave ECDSA para 512 bits'
       ],
-      explanation: 'ML-KEM (Kyber) é KEM; ML-DSA (Dilithium) e SLH-DSA (SPHINCS+) são assinaturas digitais.'
+      explanation: 'Shor quebra assimétrica clássica (RSA/ECC); Grover reduz quadraticamente a força do simétrico (AES-256 -> 128 bits efetivos, ainda seguro).'
     },
-    'pqc-hndl-threat': {
-      question: 'Por que a migração para criptografia pós-quântica já é urgente mesmo antes da existência de computadores quânticos de larga escala?',
+    'pqc-fgv-3': {
+      question: 'Ao especificar um HSM (Hardware Security Module) certificado em FIPS 140-3 Nível 3 para custódia das chaves mestras do Pix/SPB, o requisito arquitetural essencial que garante que nenhuma aplicação ou administrador de sistema operacional consiga copiar a chave privada do disco ou da RAM do servidor é:',
       options: [
-        'Porque o TLS 1.3 já deixou de funcionar',
-        'Devido ao ataque "Harvest Now, Decrypt Later" (HNDL), no qual dados sensíveis capturados hoje podem ser decifrados no futuro',
-        'Porque o SHA-256 já foi quebrado por força bruta',
-        'Porque HSMs não suportam RSA'
+        'Exportar a chave privada em Base64 para variáveis de ambiente na inicialização do pod',
+        'Gerar a chave internamente no HSM com atributo não-exportável (CKA_EXTRACTABLE=FALSE), executando assinaturas dentro da fronteira física tamper-responsive',
+        'Armazenar a chave privada em um bucket S3 público com criptografia SSE-S3',
+        'Utilizar o protocolo Telnet para enviar a chave às aplicações',
+        'Desabilitar o gerador de números aleatórios em hardware (TRNG)'
       ],
-      explanation: 'Dados com longo requisito de sigilo interceptados hoje ficam expostos no futuro.'
+      explanation: 'HSMs certificados mantêm chaves não-exportáveis dentro de fronteira física resistente a violação com zeroização.'
     },
-    'pqc-hsm-property': {
-      question: 'Qual característica define a segurança fundamental de um HSM (Hardware Security Module) certificado em FIPS 140-3?',
+    'pqc-fgv-4': {
+      question: 'Uma equipe de infraestrutura utilizava uma única conta "root" compartilhada via planilha criptografada para administrar 40 servidores Linux críticos. Após um incidente de alteração não rastreada, a auditoria recomendou implantar uma solução PAM (Privileged Access Management). Qual fluxo reflete corretamente a operação segura de um PAM?',
       options: [
-        'Armazena chaves privadas em arquivos texto no diretório /etc',
-        'Gera e utiliza chaves criptográficas dentro de fronteira física resistente a violação (tamper-responsive), sem expor a chave privada em texto claro',
-        'Substitui o firewall de aplicação (WAF)',
-        'Dispensa qualquer controle de autenticação para uso'
+        'O operador consulta a senha em texto claro no cofre e faz login direto via SSH sem proxy',
+        'O operador autentica com MFA, solicita acesso temporário (JIT), conecta via proxy PAM que injeta a credencial sem revelá-la, tem a sessão gravada e a senha é rotacionada automaticamente ao término',
+        'O PAM desabilita o MFA para agilizar atendimentos emergenciais',
+        'Todos os desenvolvedores recebem privilégio permanente de Domain Admin',
+        'O PAM substitui o algoritmo AES-GCM por 3DES'
       ],
-      explanation: 'O HSM protege o ciclo de vida das chaves em hardware dedicado com zeroização.'
+      explanation: 'PAM aplica Zero Standing Privileges (JIT), MFA, proxy sem revelar senha, gravação e rotação automática.'
     },
-    'pqc-pam-controls': {
-      question: 'Em uma arquitetura PAM (Privileged Access Management), qual prática reduz drasticamente o risco de movimento lateral com credenciais administrativas?',
+    'pqc-fgv-5': {
+      question: 'Na escolha entre os padrões NIST de assinatura digital pós-quântica FIPS 204 (ML-DSA) e FIPS 205 (SLH-DSA), qual justificativa técnica fundamenta a adoção do SLH-DSA como alternativa conservadora em casos específicos (como raiz de confiança de firmware)?',
       options: [
-        'Compartilhar a senha de Domain Admin por e-mail criptografado',
-        'Cofre com rotação automática, acesso Just-in-Time (JIT), MFA e proxy com gravação de sessão sem revelar a senha ao operador',
-        'Desabilitar expiração de senhas de contas de serviço',
-        'Conceder privilégio de root permanente a todos os desenvolvedores'
+        'O SLH-DSA gera assinaturas menores de apenas 32 bytes e é o mais rápido de todos',
+        'O SLH-DSA é stateless e baseia sua segurança exclusivamente em funções hash criptográficas, não dependendo da dureza matemática de reticulados',
+        'O SLH-DSA utiliza curvas elípticas P-256 resistentes a Shor',
+        'O SLH-DSA exige controle estrito de estado (stateful) por contador em NVRAM',
+        'O SLH-DSA substitui o protocolo SNMPv3'
       ],
-      explanation: 'PAM aplica menor privilégio, elimina senhas estáticas visíveis e grava sessões.'
+      explanation: 'SLH-DSA (SPHINCS+) é stateless e depende apenas de propriedades de funções hash.'
+    },
+    'pqc-ceb-1': {
+      question: '[CEBRASPE] O algoritmo quântico de Shor compromete em tempo polinomial a segurança de esquemas baseados em fatoração de inteiros e logaritmo discreto, incluindo RSA, Diffie-Hellman e ECDSA.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Shor resolve eficientemente fatoração e logaritmo discreto (clássico e em curvas elípticas).'
+    },
+    'pqc-ceb-2': {
+      question: '[CEBRASPE] O impacto do algoritmo de Grover sobre cifras simétricas torna o AES-256 completamente quebrado em tempo polinomial, razão pela qual o NIST publicou o FIPS 203 para substituí-lo.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. Grover oferece aceleração quadrática; AES-256 mantém 128 bits efetivos. FIPS 203 substitui troca de chaves assimétricas.'
+    },
+    'pqc-ceb-3': {
+      question: '[CEBRASPE] A ameaça conhecida como Harvest Now, Decrypt Later (HNDL) justifica iniciar a migração para troca de chaves pós-quântica mesmo antes da existência de computadores quânticos de larga escala.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Dados sensíveis interceptados hoje podem ser armazenados e decifrados futuramente.'
+    },
+    'pqc-ceb-4': {
+      question: '[CEBRASPE] O padrão NIST FIPS 203 (ML-KEM) destina-se exclusivamente à geração de assinaturas digitais, enquanto o FIPS 204 (ML-DSA) realiza encapsulamento de chaves.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. As funções estão invertidas: ML-KEM é encapsulamento de chaves; ML-DSA é assinatura digital.'
+    },
+    'pqc-ceb-5': {
+      question: '[CEBRASPE] O padrão NIST FIPS 205 (SLH-DSA) implementa assinatura digital sem estado (stateless) baseada em funções hash.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Diferente de LMS/XMSS (stateful), o SLH-DSA é stateless.'
+    },
+    'pqc-ceb-6': {
+      question: '[CEBRASPE] A criptoagilidade pressupõe manter os algoritmos criptográficos codificados diretamente (hardcoded) na lógica de negócio para evitar alterações não autorizadas.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. Criptoagilidade é exatamente a capacidade de substituir algoritmos e parâmetros com mínimo impacto no código.'
+    },
+    'pqc-ceb-7': {
+      question: '[CEBRASPE] Em um HSM certificado em FIPS 140-3 com proteção tamper-responsive, a detecção de violação física da carcaça desencadeia o apagamento automático (zeroização) das chaves armazenadas.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. A zeroização imediata impede extração de chaves via acesso físico.'
+    },
+    'pqc-ceb-8': {
+      question: '[CEBRASPE] As assinaturas digitais geradas pelos padrões pós-quânticos ML-DSA e SLH-DSA possuem exatamente o mesmo tamanho em bytes que as assinaturas ECDSA P-256 (64 bytes).',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. Assinaturas PQC são muito maiores (kilobytes no ML-DSA e dezenas de KB no SLH-DSA).'
+    },
+    'pqc-ceb-9': {
+      question: '[CEBRASPE] No modelo de Gestão de Acessos Privilegiados (PAM) baseado em Zero Standing Privileges, permissões administrativas são concedidas apenas sob demanda e por tempo limitado (Just-in-Time).',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Eliminar privilégios permanentes reduz drasticamente a janela de exploração.'
+    },
+    'pqc-ceb-10': {
+      question: '[CEBRASPE] De acordo com boas práticas de gerenciamento de chaves (NIST SP 800-57), uma mesma chave criptográfica deve ser utilizada simultaneamente para assinatura digital e para cifragem de dados em repouso, reduzindo o número de chaves no HSM.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. O princípio de separação de uso (key separation) exige chaves distintas para funções distintas.'
     }
   },
   interviewQuestions: [

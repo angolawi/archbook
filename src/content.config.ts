@@ -35,7 +35,9 @@ const lessons = defineCollection({
         question: z.string(),
         options: z.array(z.string()).min(2).max(5),
         correctIndex: z.number().int().min(0),
-        explanation: z.string()
+        explanation: z.string(),
+        bank: z.enum(['FGV', 'CEBRASPE']).optional(),
+        format: z.enum(['multiple-choice', 'cebraspe-ce']).optional()
       })
     ),
     interviewQuestions: z.array(
@@ -58,6 +60,52 @@ const lessons = defineCollection({
           summary: z.string(),
           keyPoints: z.array(z.string()),
           cebraspeTraps: z.array(z.string()).optional()
+        })
+      )
+      .optional(),
+    comparativeTables: z
+      .array(
+        z.object({
+          title: z.string(),
+          headers: z.array(z.string()),
+          rows: z.array(z.array(z.string()))
+        })
+      )
+      .optional(),
+    normativeRefs: z
+      .array(
+        z.object({
+          norm: z.string(),
+          item: z.string(),
+          summary: z.string(),
+          url: z.string().optional(),
+          verify: z.boolean().optional()
+        })
+      )
+      .optional(),
+    appliedScenario: z
+      .object({
+        title: z.string(),
+        context: z.string(),
+        architectureFlow: z.array(z.string()),
+        examTakeaway: z.string()
+      })
+      .optional(),
+    discursivas: z
+      .array(
+        z.object({
+          bank: z.enum(['FGV', 'CEBRASPE']),
+          exam: z.string(),
+          maxLines: z.number().int(),
+          prompt: z.string(),
+          rubric: z.array(
+            z.object({
+              criterion: z.string(),
+              points: z.string(),
+              expected: z.string()
+            })
+          ),
+          modelAnswer: z.string()
         })
       )
       .optional()

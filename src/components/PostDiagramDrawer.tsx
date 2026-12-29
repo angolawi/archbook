@@ -43,6 +43,8 @@ export interface PostDiagramData {
     options: string[];
     correctIndex: number;
     explanation: string;
+    bank?: 'FGV' | 'CEBRASPE';
+    format?: 'multiple-choice' | 'cebraspe-ce';
   }>;
   interviewQuestions: Array<{
     prompt: string;
@@ -58,6 +60,36 @@ export interface PostDiagramData {
     summary: string;
     keyPoints: string[];
     cebraspeTraps?: string[];
+  }>;
+  comparativeTables?: Array<{
+    title: string;
+    headers: string[];
+    rows: string[][];
+  }>;
+  normativeRefs?: Array<{
+    norm: string;
+    item: string;
+    summary: string;
+    url?: string;
+    verify?: boolean;
+  }>;
+  appliedScenario?: {
+    title: string;
+    context: string;
+    architectureFlow: string[];
+    examTakeaway: string;
+  };
+  discursivas?: Array<{
+    bank: 'FGV' | 'CEBRASPE';
+    exam: string;
+    maxLines: number;
+    prompt: string;
+    rubric: Array<{
+      criterion: string;
+      points: string;
+      expected: string;
+    }>;
+    modelAnswer: string;
   }>;
 }
 
@@ -171,28 +203,85 @@ export default function PostDiagramDrawer({
         <span className="text-[10.5px] text-[var(--muted)]">{ui.lesson.collapsedHint}</span>
       </div>
 
-      {/* 0. Optional Comprehensive Theory & Exam Traps */}
+      {/* 0. Always-Visible & Navigable Theory, Tables, Normative Base & Applied Scenario */}
       {data.theory && data.theory.length > 0 && (
-        <CollapsibleSection
-          title="Teoria Completa & Pontos de Prova (CEBRASPE)"
-          badge={`${data.theory.length} blocos`}
-          icon={<BookOpen className="h-3.5 w-3.5" />}
-          defaultOpen={true}
-        >
+        <section className="notebook-sheet p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
+            <div className="flex items-center gap-2.5 text-[13px] font-bold text-[var(--ink)]">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[var(--line-strong)] bg-[var(--card-elevated)] text-[var(--ink-2)]">
+                <BookOpen className="h-3.5 w-3.5" />
+              </span>
+              <span>Teoria Avançada &amp; Referência de Prova (FGV / CEBRASPE)</span>
+            </div>
+            <span className="rounded-full border border-[var(--line-strong)] bg-[var(--card)] px-2 py-0.5 text-[10px] font-semibold text-[var(--muted)]">
+              {data.theory.length} seções
+            </span>
+          </div>
+
+          <nav aria-label="Índice da teoria" className="flex flex-wrap gap-1.5">
+            {data.theory.map((block, idx) => (
+              <a
+                key={idx}
+                href={`#teoria-${idx}`}
+                className="rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-1 text-[11px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+              >
+                {block.title}
+              </a>
+            ))}
+            {data.comparativeTables && data.comparativeTables.length > 0 && (
+              <a
+                href="#tabelas-comparativas"
+                className="rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-1 text-[11px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+              >
+                Tabelas Comparativas
+              </a>
+            )}
+            {data.normativeRefs && data.normativeRefs.length > 0 && (
+              <a
+                href="#base-normativa"
+                className="rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-1 text-[11px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+              >
+                Base Normativa
+              </a>
+            )}
+            {data.appliedScenario && (
+              <a
+                href="#cenario-aplicado"
+                className="rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-1 text-[11px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+              >
+                Cenário Aplicado
+              </a>
+            )}
+            <a
+              href="#questoes-ineditas"
+              className="rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-1 text-[11px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+            >
+              Questões ({data.quiz.length})
+            </a>
+            {data.discursivas && data.discursivas.length > 0 && (
+              <a
+                href="#discursiva"
+                className="rounded-md border border-[var(--line)] bg-[var(--card)] px-2 py-1 text-[11px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+              >
+                Discursiva &amp; Espelho
+              </a>
+            )}
+          </nav>
+
           <div className="space-y-3">
             {data.theory.map((block, idx) => (
-              <div key={idx} className="notebook-card p-3.5 text-[12.5px]">
+              <div key={idx} id={`teoria-${idx}`} className="notebook-card scroll-mt-4 p-3.5 text-[12.5px]">
                 <h3 className="font-bold text-[var(--ink)]">{block.title}</h3>
-                <p className="mt-1 text-[var(--ink-2)]">{block.summary}</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-[var(--ink-2)]">
+                <p className="mt-1 leading-relaxed text-[var(--ink-2)]">{block.summary}</p>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[12px] leading-relaxed text-[var(--ink-2)]">
                   {block.keyPoints.map((kp, kIdx) => (
                     <li key={kIdx}>{kp}</li>
                   ))}
                 </ul>
                 {block.cebraspeTraps && block.cebraspeTraps.length > 0 && (
-                  <div className="mt-2.5 rounded-lg border border-[var(--line-strong)] bg-[var(--card-elevated)] p-2.5 text-[11.5px]">
+                  <div className="mt-3 rounded-lg border border-[var(--line-strong)] bg-[var(--card-elevated)] p-2.5 text-[11.5px]">
                     <div className="font-bold uppercase tracking-wider text-[var(--tone-bad-ink)]">
-                      Pegadinhas Clássicas CEBRASPE
+                      Exceções &amp; Pegadinhas de Banca (FGV / CEBRASPE)
                     </div>
                     <ul className="mt-1 list-disc space-y-1 pl-4 text-[var(--ink-2)]">
                       {block.cebraspeTraps.map((trap, tIdx) => (
@@ -204,7 +293,93 @@ export default function PostDiagramDrawer({
               </div>
             ))}
           </div>
-        </CollapsibleSection>
+
+          {data.comparativeTables && data.comparativeTables.length > 0 && (
+            <div id="tabelas-comparativas" className="scroll-mt-4 space-y-3">
+              {data.comparativeTables.map((tbl, tIdx) => (
+                <div key={tIdx} className="notebook-card p-3.5">
+                  <h3 className="mb-2 text-[12.5px] font-bold text-[var(--ink)]">{tbl.title}</h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-[11.5px]">
+                      <thead>
+                        <tr className="border-b border-[var(--line-strong)] text-[10.5px] uppercase tracking-wider text-[var(--muted)]">
+                          {tbl.headers.map((h, hIdx) => (
+                            <th key={hIdx} className="py-2 pr-3 font-bold">
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--line)]">
+                        {tbl.rows.map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            {row.map((cell, cIdx) => (
+                              <td
+                                key={cIdx}
+                                className={`py-2 pr-3 align-top ${cIdx === 0 ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-2)]'}`}
+                              >
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {data.normativeRefs && data.normativeRefs.length > 0 && (
+            <div id="base-normativa" className="notebook-card scroll-mt-4 p-3.5">
+              <h3 className="mb-2 text-[12.5px] font-bold text-[var(--ink)]">Base Normativa &amp; Fontes Primárias</h3>
+              <div className="space-y-2">
+                {data.normativeRefs.map((ref, rIdx) => (
+                  <div key={rIdx} className="flex flex-col gap-0.5 border-b border-[var(--line)] pb-2 last:border-b-0 last:pb-0 text-[12px]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-[var(--ink)]">{ref.norm}</span>
+                      <span className="rounded bg-[var(--card-elevated)] px-1.5 py-0.5 text-[10.5px] font-mono text-[var(--ink-2)]">
+                        {ref.item}
+                      </span>
+                      {ref.verify && (
+                        <span className="rounded bg-[var(--tone-warn-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--tone-warn-ink)]">
+                          [VERIFICAR]
+                        </span>
+                      )}
+                      {ref.url && (
+                        <a
+                          href={ref.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] text-[var(--ink-2)] underline hover:text-[var(--ink)]"
+                        >
+                          Fonte oficial <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                    <p className="m-0 text-[11.5px] text-[var(--ink-2)]">{ref.summary}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {data.appliedScenario && (
+            <div id="cenario-aplicado" className="notebook-card scroll-mt-4 p-3.5 text-[12px]">
+              <h3 className="text-[12.5px] font-bold text-[var(--ink)]">{data.appliedScenario.title}</h3>
+              <p className="mt-1 leading-relaxed text-[var(--ink-2)]">{data.appliedScenario.context}</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-[var(--ink-2)]">
+                {data.appliedScenario.architectureFlow.map((step, sIdx) => (
+                  <li key={sIdx}>{step}</li>
+                ))}
+              </ol>
+              <div className="mt-2.5 rounded-lg border border-[var(--line-strong)] bg-[var(--card-elevated)] p-2.5 text-[11.5px] text-[var(--ink)]">
+                <strong>Ponto-chave de prova:</strong> {data.appliedScenario.examTakeaway}
+              </div>
+            </div>
+          )}
+        </section>
       )}
 
       {/* 1. Trade-offs & Production Failure Modes */}
@@ -278,10 +453,12 @@ export default function PostDiagramDrawer({
       </CollapsibleSection>
 
       {/* 3. Quiz with Spaced Repetition Tracking */}
+      <div id="questoes-ineditas" className="scroll-mt-4">
       <CollapsibleSection
         title={ui.post.quizTitle}
         badge={ui.post.quizMastered(correctCount, data.quiz.length)}
         icon={<HelpCircle className="h-3.5 w-3.5" />}
+        defaultOpen={data.quiz.length >= 10}
       >
         <p className="m-0 mb-3 text-[11.5px] text-[var(--muted)]">
           {ui.post.quizSrsNoteBefore}
@@ -299,8 +476,13 @@ export default function PostDiagramDrawer({
 
             return (
               <div key={q.id} className="notebook-card p-3.5">
-                <div className="text-[12.5px] font-bold text-[var(--ink)]">
-                  {qIdx + 1}. {q.question}
+                <div className="flex flex-wrap items-center gap-2 text-[12.5px] font-bold text-[var(--ink)]">
+                  {q.bank && (
+                    <span className="rounded border border-[var(--line-strong)] bg-[var(--card-elevated)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                      {q.bank} {q.format === 'cebraspe-ce' ? '· C/E (Inédita)' : '· 5 Alt. (Inédita)'}
+                    </span>
+                  )}
+                  <span>{qIdx + 1}. {q.question}</span>
                 </div>
                 <div className="mt-2.5 space-y-1.5">
                   {q.options.map((opt, optIdx) => {
@@ -359,6 +541,59 @@ export default function PostDiagramDrawer({
           })}
         </div>
       </CollapsibleSection>
+      </div>
+
+      {/* 3.5 Discursiva com Espelho de Correção */}
+      {data.discursivas && data.discursivas.length > 0 && (
+        <section id="discursiva" className="notebook-sheet scroll-mt-4 p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
+            <div className="flex items-center gap-2 text-[13px] font-bold text-[var(--ink)]">
+              <MessageSquare className="h-4 w-4 text-[var(--ink-2)]" />
+              <span>Prova Discursiva &amp; Espelho de Correção</span>
+            </div>
+            <span className="rounded-full border border-[var(--line-strong)] bg-[var(--card)] px-2 py-0.5 text-[10px] font-semibold text-[var(--muted)]">
+              {data.discursivas.length} questão(ões)
+            </span>
+          </div>
+          {data.discursivas.map((disc, dIdx) => (
+            <div key={dIdx} className="notebook-card space-y-3 p-3.5 text-[12px]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded border border-[var(--line-strong)] bg-[var(--card-elevated)] px-2 py-0.5 text-[10px] font-bold uppercase">
+                  {disc.bank} · {disc.exam}
+                </span>
+                <span className="rounded bg-[var(--card)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--muted)]">
+                  Limite: até {disc.maxLines} linhas
+                </span>
+              </div>
+              <p className="leading-relaxed text-[var(--ink)] font-medium">{disc.prompt}</p>
+              <div>
+                <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                  Espelho de Correção (Critérios)
+                </h4>
+                <div className="space-y-1.5">
+                  {disc.rubric.map((r, rIdx) => (
+                    <div key={rIdx} className="rounded border border-[var(--line)] bg-[var(--sheet)] p-2 text-[11.5px]">
+                      <div className="flex items-center justify-between font-bold text-[var(--ink)]">
+                        <span>{r.criterion}</span>
+                        <span className="text-[var(--tone-good-ink)]">{r.points}</span>
+                      </div>
+                      <p className="mt-0.5 text-[var(--ink-2)]">{r.expected}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h4 className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+                  Padrão de Resposta Esperado
+                </h4>
+                <p className="whitespace-pre-line rounded-lg border border-[var(--line-strong)] bg-[var(--paper-subtle)] p-3 leading-relaxed text-[var(--ink-2)]">
+                  {disc.modelAnswer}
+                </p>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       {/* 4. Interview Questions & Verified Further Reading */}
       <CollapsibleSection
