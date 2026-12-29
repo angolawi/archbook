@@ -17,54 +17,114 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     }
   ],
   codeExample: {
-    title: 'Checklist Técnico de Comunicação de Incidente (Res. CD/ANPD nº 15/2024)',
-    summary: 'Campos mínimos exigidos no formulário de comunicação de incidente à ANPD em até 3 dias úteis.'
+    title: 'Payload de Comunicação de Incidente (Res. CD/ANPD nº 15/2024)',
+    summary: 'Estrutura técnica mínima para notificação preliminar à ANPD dentro do prazo legal de 3 dias úteis.'
   },
   quiz: {
-    'lgpd-res15-deadline': {
-      question: 'Nos termos da Resolução CD/ANPD nº 15/2024, qual é o prazo geral para o controlador comunicar à ANPD a ocorrência de incidente de segurança que possa acarretar risco ou dano relevante aos titulares?',
+    'lgpd-fgv-1': {
+      question: 'Um banco sofreu um ataque de exfiltração que comprometeu dados cadastrais e informações biométricas de 80 mil clientes na terça-feira às 10h, momento em que a equipe tomou ciência inequívoca do ocorrido. Nos termos da Resolução CD/ANPD nº 15/2024 (regra geral), qual é o prazo para comunicar o incidente à ANPD e aos titulares afetados?',
       options: [
-        '24 horas corridas',
-        '3 dias úteis contados da data de conhecimento do incidente (6 dias úteis para agentes de pequeno porte)',
-        '30 dias corridos',
-        'Apenas no relatório anual de atividades'
+        '24 horas corridas, sem possibilidade de complementação',
+        '3 dias úteis contados do conhecimento do incidente, com possibilidade de complementação fundamentada em até 20 dias úteis',
+        '15 dias corridos após o término completo da perícia forense',
+        '30 dias úteis apenas para a ANPD, dispensando aviso aos titulares',
+        'Apenas no relatório anual de impacto à proteção de dados'
       ],
-      explanation: 'A Res. CD/ANPD nº 15/2024 fixou o prazo geral em 3 dias úteis (6 para pequeno porte).'
+      explanation: 'A Res. CD/ANPD nº 15/2024 fixa prazo geral de 3 dias úteis do conhecimento (6 para pequeno porte), com complementação em até 20 dias úteis.'
     },
-    'lgpd-sensitive-legal-basis': {
-      question: 'De acordo com o Art. 11 da LGPD (Lei nº 13.709/2018), qual das bases legais abaixo NÃO pode ser utilizada para justificar o tratamento de dados pessoais sensíveis?',
+    'lgpd-fgv-2': {
+      question: 'Uma fintech pretende treinar um modelo antifraude utilizando dados biométricos faciais dos usuários. A diretoria propõe fundamentar o tratamento na base legal do "legítimo interesse do controlador". À luz da LGPD (Lei nº 13.709/2018), essa proposta é:',
       options: [
-        'Cumprimento de obrigação legal ou regulatória pelo controlador',
-        'Legítimo interesse do controlador',
-        'Proteção da vida ou da incolumidade física do titular ou de terceiro',
-        'Garantia da prevenção à fraude e à segurança do titular'
+        'Válida, pois o legítimo interesse aplica-se irrestritamente a qualquer dado pessoal',
+        'Inválida, pois dados biométricos vinculados a pessoa natural são dados pessoais sensíveis (Art. 5º, II), e o Art. 11 não prevê o legítimo interesse como hipótese legal',
+        'Válida apenas se os dados forem armazenados em servidor no exterior',
+        'Desnecessária, pois biometria facial é dado anonimizado por natureza',
+        'Válida mediante guarda de logs por 30 dias'
       ],
-      explanation: 'O legítimo interesse (Art. 7º, IX) não consta no rol taxativo do Art. 11.'
+      explanation: 'Biometria é dado pessoal sensível (Art. 5º, II); o Art. 11 não contempla o legítimo interesse.'
     },
-    'lgpd-pseudo-vs-anon': {
-      question: 'Sobre a distinção entre dado anonimizado e dado pseudonimizado na LGPD, é correto afirmar que:',
+    'lgpd-fgv-3': {
+      question: 'Na governança de privacidade de uma organização, o diretor de TI acumula informalmente a função de Encarregado (DPO) sem ato formal de indicação e decide sozinho quais incidentes não devem ser reportados à ANPD para evitar impacto comercial. À luz da Resolução CD/ANPD nº 18/2024, essa prática viola diretamente os requisitos de:',
       options: [
-        'O dado pseudonimizado continua sendo considerado dado pessoal e sujeito à LGPD, pois permite associação ao titular mediante informação adicional',
-        'Ambos ficam totalmente fora do escopo de aplicação da LGPD',
-        'A anonimização é sempre reversível por definição legal',
-        'A pseudonimização dispensa qualquer medida de segurança técnica'
+        'Criptografia pós-quântica ML-KEM',
+        'Indicação por ato formal, autonomia técnica, acesso direto à alta gestão e ausência de conflito de interesses',
+        'Guarda de registros de conexão por 1 ano',
+        'Uso de DNSSEC na zona raiz',
+        'Sub-redes CIDR /31'
       ],
-      explanation: 'Dado pseudonimizado continua sendo dado pessoal (Art. 13, § 4º).'
+      explanation: 'A Res. CD/ANPD nº 18/2024 exige indicação formal, recursos adequados, autonomia e prevenção de conflito de interesses.'
     },
-    'lgpd-marco-civil-logs': {
-      question: 'Conforme o Marco Civil da Internet (Lei nº 12.965/2014), quais são os prazos legais de guarda de registros de conexão (provedor de conexão) e de registros de acesso a aplicações (provedor de aplicação), respectivamente?',
-      options: ['6 meses e 1 ano', '1 ano e 6 meses', '5 anos e 5 anos', '30 dias e 90 dias'],
-      explanation: 'Art. 13 (conexão): 1 ano; Art. 15 (aplicações): 6 meses.'
-    },
-    'lgpd-lei-15211-criancas': {
-      question: 'À luz da Lei nº 15.211/2025 e do Decreto nº 12.880/2026 (proteção de crianças e adolescentes em ambientes digitais), produtos e serviços de acesso provável por esse público devem adotar:',
+    'lgpd-fgv-4': {
+      question: 'Durante uma investigação judicial de fraude eletrônica, a autoridade requisita registros de conexão ao provedor de Internet (ISP) e registros de acesso à aplicação ao provedor de aplicativo de mensagens. Conforme o Marco Civil da Internet (Lei nº 12.965/2014), os prazos legais mínimos de guarda exigidos de cada provedor são, respectivamente:',
       options: [
-        'Perfilamento publicitário irrestrito e configurações padrão abertas',
-        'Configurações padrão mais protetivas, mecanismos de aferição de idade, supervisão parental e prevenção ao uso compulsivo',
-        'Eliminação de canais de denúncia para reduzir custos',
-        'Coleta obrigatória de biometria facial sem base legal'
+        '6 meses e 6 meses',
+        '1 ano (conexão) e 6 meses (acesso a aplicações)',
+        '6 meses (conexão) e 1 ano (acesso a aplicações)',
+        '5 anos e 1 ano',
+        '30 dias e 90 dias'
       ],
-      explanation: 'A proteção integral exige privacy/safety by default, aferição de idade e supervisão parental.'
+      explanation: 'Art. 13: conexão por 1 ano; Art. 15: acesso a aplicações por 6 meses.'
+    },
+    'lgpd-fgv-5': {
+      question: 'Uma plataforma de jogos eletrônicos de acesso provável por crianças e adolescentes pretende adotar por padrão perfilamento comportamental para publicidade direcionada e caixas de recompensa (loot boxes) sem supervisão parental. À luz da Lei nº 15.211/2025 e do princípio do melhor interesse, essa configuração padrão:',
+      options: [
+        'É obrigatória para monetização de lojas de aplicações',
+        'Viola o dever de prevenção e configurações padrão mais protetivas, exigindo aferição de idade, supervisão parental e restrições a perfilamento/uso compulsivo',
+        'É permitida mediante simples aviso em letras pequenas no rodapé',
+        'Dispensa canais de denúncia e remoção de conteúdo',
+        'Aplica-se apenas a serviços governamentais'
+      ],
+      explanation: 'A Lei nº 15.211/2025 exige proteção integral, configurações padrão mais protetivas, aferição de idade e supervisão parental.'
+    },
+    'lgpd-ceb-1': {
+      question: '[CEBRASPE] A Emenda Constitucional nº 115/2022 incluiu expressamente a proteção dos dados pessoais, inclusive nos meios digitais, entre os direitos e garantias fundamentais da Constituição Federal.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Art. 5º, inciso LXXIX da CF/88, inserido pela EC 115/2022.'
+    },
+    'lgpd-ceb-2': {
+      question: '[CEBRASPE] Na LGPD, dados pseudonimizados permanecem sujeitos à lei porque a associação ao titular continua possível mediante o uso de informação adicional mantida separadamente pelo controlador.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Art. 13, § 4º da LGPD diferencia pseudonimização (dado pessoal) de anonimização irreversível.'
+    },
+    'lgpd-ceb-3': {
+      question: '[CEBRASPE] De acordo com a LGPD, o tratamento de dados pessoais sensíveis pode ser fundamentado na hipótese de legítimo interesse do controlador.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. O legítimo interesse (Art. 7º, IX) não integra o rol de hipóteses do Art. 11.'
+    },
+    'lgpd-ceb-4': {
+      question: '[CEBRASPE] Pela Resolução CD/ANPD nº 15/2024, o prazo geral para comunicação de incidente de segurança com risco ou dano relevante é de 3 dias úteis contados do conhecimento pelo controlador.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Prazo geral de 3 dias úteis (6 para agente de pequeno porte).'
+    },
+    'lgpd-ceb-5': {
+      question: '[CEBRASPE] A Resolução CD/ANPD nº 15/2024 dispensa o controlador de manter registro interno de incidentes de segurança que não tenham sido comunicados à ANPD por ausência de risco relevante.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. O controlador deve manter registro de todos os incidentes por no mínimo 5 anos.'
+    },
+    'lgpd-ceb-6': {
+      question: '[CEBRASPE] Conforme a Resolução CD/ANPD nº 18/2024, a identidade e as informações de contato do Encarregado pelo tratamento de dados pessoais devem ser divulgadas publicamente, de forma clara e objetiva.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Previsão expressa na LGPD e detalhada na Res. CD/ANPD nº 18/2024.'
+    },
+    'lgpd-ceb-7': {
+      question: '[CEBRASPE] O Marco Civil da Internet autoriza o provedor de conexão à Internet a guardar os registros de acesso a aplicações dos seus assinantes pelo prazo de 1 ano para fins comerciais.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. O Art. 13, § 1º do Marco Civil veda ao provedor de conexão guardar registros de acesso a aplicações.'
+    },
+    'lgpd-ceb-8': {
+      question: '[CEBRASPE] Entre os direitos do titular previstos no Art. 18 da LGPD inclui-se o direito de solicitar a revisão de decisões tomadas unicamente com base em tratamento automatizado de dados pessoais que afetem seus interesses.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Art. 20 da LGPD assegura o direito de revisão de decisões automatizadas.'
+    },
+    'lgpd-ceb-9': {
+      question: '[CEBRASPE] Produtos e serviços digitais de acesso provável por crianças e adolescentes devem adotar configurações padrão mais protetivas e mecanismos de aferição de idade nos termos da Lei nº 15.211/2025.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Deveres de prevenção e proteção integral previstos na Lei nº 15.211/2025.'
+    },
+    'lgpd-ceb-10': {
+      question: '[CEBRASPE] A transferência internacional de dados pessoais prevista na LGPD só é permitida mediante consentimento específico de cada titular, não existindo hipóteses como cláusulas-padrão contratuais ou países com nível de proteção adequado.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. O Art. 33 da LGPD prevê decisão de adequação, cláusulas-padrão contratuais e normas corporativas globais.'
     }
   },
   interviewQuestions: [

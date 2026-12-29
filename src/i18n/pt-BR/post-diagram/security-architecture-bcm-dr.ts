@@ -17,59 +17,102 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     }
   ],
   codeExample: {
-    title: 'Matriz BIA & Política de Backup Imutável (YAML)',
-    summary: 'Objetivos RTO/RPO por criticidade e política WORM alinhada ao NIST SP 800-34 r1.'
+    title: 'Matriz BIA, Política de Backup 3-2-1-1-0 & Testes DRP (YAML)',
+    summary: 'Definição de metas de recuperação por criticidade e governança de testes conforme NIST SP 800-34 r1.'
   },
   quiz: {
-    'bcm-rto-vs-rpo': {
-      question: 'Em Gestão de Continuidade de Negócios (NIST SP 800-34 r1), qual é a diferença exata entre RPO e RTO?',
-      options: [
-        'RPO mede o custo financeiro do servidor e RTO mede o número de usuários',
-        'RPO define a perda máxima aceitável de dados (no tempo), enquanto RTO define o tempo máximo tolerável para restaurar o serviço',
-        'RTO deve ser sempre maior que o MTD (Maximum Tolerable Downtime)',
-        'Ambos referem-se exclusivamente à largura de banda da rede'
-      ],
-      explanation: 'RPO trata da perda de dados; RTO trata do tempo de retomada (RTO ≤ MTD).'
+    'bcm-fgv-1': {
+      question: 'Durante a elaboração da Análise de Impacto nos Negócios (BIA) de um sistema de compensação bancária, definiu-se que a instituição suporta no máximo 2 horas de parada antes de sofrer sanções e danos irreversíveis (MTD), que o sistema deve voltar ao ar em até 45 minutos e que não se tolera perda de dados superior aos últimos 5 minutos. Os valores de RTO e RPO são, respectivamente:',
+      options: ['2 horas e 45 minutos', '45 minutos e 5 minutos', '5 minutos e 45 minutos', '45 minutos e 2 horas', '5 minutos e 2 horas'],
+      explanation: 'RTO (tempo máximo para restaurar o serviço) = 45 min (≤ MTD de 2h); RPO (perda máxima de dados) = 5 min.'
     },
-    'bcm-bia-purpose': {
-      question: 'Qual instrumento do planejamento de continuidade identifica os processos críticos de negócio, suas dependências e o impacto da interrupção para definir RTO e RPO?',
+    'bcm-fgv-2': {
+      question: 'Um banco utilizava replicação síncrona entre dois datacenters, mas não mantinha backups imutáveis nem air-gapped. Quando um ransomware obteve credenciais de administrador de armazenamento e cifrou os volumes no datacenter primário, a replicação síncrona propagou a cifragem instantaneamente para o datacenter secundário. Qual estratégia corrigiria essa vulnerabilidade mantendo resiliência?',
       options: [
-        'Análise de Impacto nos Negócios (BIA — Business Impact Analysis)',
-        'Tabela ARP',
-        'Regra YARA',
-        'Protocolo OSPF'
+        'Desativar toda criptografia dos servidores',
+        'Adotar a estratégia 3-2-1-1-0 mantendo ao menos uma cópia imutável (WORM/Object Lock) ou air-gapped com credenciais isoladas e testes periódicos de restauração',
+        'Reduzir o RTO para 48 horas',
+        'Armazenar os backups na mesma pasta compartilhada SMB do servidor de produção',
+        'Substituir o firewall por NAT estático'
       ],
-      explanation: 'A BIA fundamenta as decisões de prioridade, RTO, RPO e DRP.'
+      explanation: 'Replicação síncrona propaga cifragem maliciosa; imutabilidade (WORM/air-gap) com credenciais segregadas é indispensável.'
     },
-    'bcm-backup-32110': {
-      question: 'Na estratégia moderna de backup 3-2-1-1-0 contra ransomware, o segundo "1" e o "0" representam respectivamente:',
-      options: [
-        '1 servidor na nuvem e 0 criptografia',
-        '1 cópia imutável ou air-gapped e 0 erros verificados em testes periódicos de restauração',
-        '1 fita LTO e 0 usuários autenticados',
-        '1 semana de retenção e 0 redundância'
-      ],
-      explanation: 'Imutabilidade protege contra ransomware e testes garantem restauração sem erros.'
+    'bcm-fgv-3': {
+      question: 'Após um incidente envolvendo comprometimento de uma biblioteca de terceiros fornecida por parceiro de software, a auditoria exigiu a implantação de um programa estruturado de Gestão de Riscos Cibernéticos na Cadeia de Suprimentos (C-SCRM). Qual publicação do NIST é a referência específica para essa disciplina?',
+      options: ['NIST SP 800-161 Rev. 1', 'NIST FIPS 203', 'NIST SP 800-88 Rev. 1', 'NIST SP 800-101 Rev. 1', 'NIST SP 800-41 Rev. 1'],
+      explanation: 'O NIST SP 800-161 r1 trata especificamente de Cybersecurity Supply Chain Risk Management (C-SCRM).'
     },
-    'bcm-800-53-control-types': {
-      question: 'Um sistema SIEM que correlaciona logs para gerar alertas de invasão e um firewall que bloqueia conexões não autorizadas classificam-se, respectivamente, como controles:',
+    'bcm-fgv-4': {
+      question: 'Um arquiteto classifica os controles de segurança de uma nova plataforma: (I) MFA FIDO2 no login; (II) correlação de alertas no SIEM; e (III) execução de playbook SOAR isolando o host comprometido. Segundo a taxonomia clássica de controles, I, II e III são, respectivamente:',
       options: [
-        'Corretivo e Físico',
-        'Detectivo e Preventivo',
-        'Preventivo e Responsivo',
-        'Dissuasivo e Compensatório apenas'
+        'Detectivo, Preventivo e Corretivo',
+        'Preventivo, Detectivo e Responsivo/Corretivo',
+        'Responsivo, Físico e Dissuasivo',
+        'Corretivo, Preventivo e Detectivo',
+        'Apenas administrativos sem efeito técnico'
       ],
-      explanation: 'Firewall bloqueia antes (Preventivo); SIEM identifica e alerta (Detectivo).'
+      explanation: 'MFA bloqueia antes (Preventivo); SIEM identifica (Detectivo); SOAR contém e inicia recuperação (Responsivo/Corretivo).'
     },
-    'bcm-800-161-cscrm': {
-      question: 'O foco principal do NIST SP 800-161 r1 (C-SCRM) é:',
+    'bcm-fgv-5': {
+      question: 'Ao testar o Plano de Recuperação de Desastres (DRP) de um ambiente Warm Standby, a equipe opta inicialmente por reunir os líderes técnicos e de negócio em sala para percorrer passo a passo o roteiro de decisão diante de um cenário simulado, sem impactar produção. Conforme o NIST SP 800-34 r1, essa modalidade de exercício denomina-se:',
       options: [
-        'Configurar sub-redes IPv6 SLAAC',
-        'Gerenciar riscos de segurança cibernética na cadeia de suprimentos (fornecedores, software de terceiros, componentes e serviços)',
-        'Substituir a LGPD no setor privado',
-        'Realizar engenharia reversa de malware em Assembly'
+        'Teste de Penetração Caixa Preta',
+        'Exercício de Mesa (Tabletop Exercise)',
+        'Failover Paralelo em Produção',
+        'Sanitização Purge',
+        'Fuzzing Estático'
       ],
-      explanation: 'C-SCRM trata de riscos introduzidos por fornecedores e cadeia de software.'
+      explanation: 'O exercício Tabletop valida papéis, comunicações e decisões sem interromper produção.'
+    },
+    'bcm-ceb-1': {
+      question: '[CEBRASPE] A Análise de Impacto nos Negócios (BIA) é a etapa que identifica processos críticos, suas dependências e o impacto da interrupção, servindo de base para definir RTO, RPO e MTD.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Sem a BIA, as metas técnicas não refletem as prioridades reais do negócio.'
+    },
+    'bcm-ceb-2': {
+      question: '[CEBRASPE] O RTO (Recovery Time Objective) deve ser menor ou igual ao MTD (Maximum Tolerable Downtime) para evitar danos inaceitáveis ao negócio durante uma interrupção.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Se RTO > MTD, a organização sofre prejuízo irreversível.'
+    },
+    'bcm-ceb-3': {
+      question: '[CEBRASPE] O RPO (Recovery Point Objective) mede a quantidade máxima de tempo que um sistema pode permanecer fora do ar durante a execução do plano de recuperação.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. RPO mede a perda máxima tolerável de dados; quem mede o tempo fora do ar é o RTO.'
+    },
+    'bcm-ceb-4': {
+      question: '[CEBRASPE] O NIST SP 800-53 Rev. 5 incorporou controles de privacidade e de gestão de riscos da cadeia de suprimentos ao mesmo catálogo integrado dos controles de segurança.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. A revisão 5 integrou privacidade (PT) e supply chain (SR) ao catálogo unificado.'
+    },
+    'bcm-ceb-5': {
+      question: '[CEBRASPE] Na regra de backup 3-2-1-1-0, o dígito "0" indica que não deve haver nenhuma cópia de backup armazenada fora da sede da organização.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. O "0" significa zero erros em testes de restauração; a cópia externa está no terceiro "1" (offsite).'
+    },
+    'bcm-ceb-6': {
+      question: '[CEBRASPE] Um Cold Site apresenta custo de manutenção menor que um Hot Site, porém exige um RTO significativamente maior para retomar a operação.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. Cold Site não tem infraestrutura pré-carregada, elevando o tempo de restauração.'
+    },
+    'bcm-ceb-7': {
+      question: '[CEBRASPE] O NIST SP 800-171 Rev. 3 estabelece requisitos para proteger Informações Controladas Não Classificadas (CUI) processadas em ambientes de parceiros e organizações não federais.',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. O 800-171 r3 protege CUI fora de sistemas federais diretos.'
+    },
+    'bcm-ceb-8': {
+      question: '[CEBRASPE] Controles detectivos, como sistemas SIEM e sensores NDR, têm como função principal impedir fisicamente que pacotes maliciosos atravessem o perímetro da rede.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. Bloquear antes é função de controles preventivos; detectivos identificam e alertam.'
+    },
+    'bcm-ceb-9': {
+      question: '[CEBRASPE] A exigência de SBOM (Software Bill of Materials) de fornecedores de software é uma prática recomendada no contexto de C-SCRM (NIST SP 800-161 r1).',
+      options: ['Certo', 'Errado'],
+      explanation: 'CERTO. O SBOM dá visibilidade sobre componentes e dependências de terceiros.'
+    },
+    'bcm-ceb-10': {
+      question: '[CEBRASPE] Um Plano de Recuperação de Desastres (DRP) aprovado pela diretoria dispensa atualizações ou testes práticos caso a infraestrutura de produção não sofra alterações físicas de hardware.',
+      options: ['Certo', 'Errado'],
+      explanation: 'ERRADO. Mudanças de software, equipe, nuvem e fornecedores exigem manutenção e testes periódicos.'
     }
   },
   interviewQuestions: [

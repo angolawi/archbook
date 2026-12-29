@@ -1,105 +1,242 @@
 ---
 slug: "governance-ppsi-csf-itil"
 title: "Governança de SI/TI, NIST CSF 2.0, PPSI (MGI), CIS & ITIL 4"
-subtitle: "NIST CSWP 29 (CSF 2.0), PPSI/SGD/MGI, maturidade, PNSI, PNCiber, E-Ciber, CIS Controls, ISO/IEC 27001/27002:2022 e ITIL 4."
+subtitle: "NIST CSWP 29 (CSF 2.0), PPSI/SGD/MGI, PNSI (Dec. 9.637/2018), PNCiber (Dec. 11.856/2023), E-Ciber, CIS Controls v8 e ITIL 4."
 moduleId: "governance-lgpd-ppsi"
 theory:
-  - title: "1. NIST CSF 2.0 (CSWP 29) & CIS Controls v8"
-    summary: "Frameworks de referência mundial para governança, priorização de controles e avaliação de maturidade cibernética."
+  - title: "1. Definição Precisa & Problema que Resolve"
+    summary: "A Governança de Privacidade, Segurança da Informação e Serviços de TI resolve o desalinhamento entre controles técnicos isolados e os objetivos estratégicos/regulatórios da organização, fornecendo modelos de maturidade, métricas de evolução e processos padronizados de operação."
     keyPoints:
-      - "NIST CSF 2.0 (2024): adicionou a 6ª função central — GOVERN (GV) — ao lado de Identify (ID), Protect (PR), Detect (DE), Respond (RS) e Recover (RC), além de Tiers de Implementação (Tier 1 Parcial a Tier 4 Adaptativo) e Perfis (Atual vs Alvo)."
-      - "CIS Controls v8: 18 controles críticos (153 salvaguardas) organizados em Grupos de Implementação: IG1 (higiene cibernética essencial para qualquer organização), IG2 e IG3."
+      - "Governança vs Gestão: Governança define direção, políticas, apetite a risco, papéis e prestação de contas (alta administração); Gestão planeja, executa e monitora atividades alinhadas a essa direção."
+      - "Problema no setor público e financeiro: órgãos enfrentam múltiplas exigências (LGPD, TCU, BCB, normativos federais) e precisam de um roteiro mensurável para sair de controles reativos e atingir maturidade institucional."
+  - title: "2. Funcionamento Interno Passo a Passo: NIST CSF 2.0, CIS Controls v8, PPSI & ITIL 4"
+    summary: "Como os principais frameworks internacionais e o programa federal brasileiro (PPSI) se articulam para diagnosticar lacunas e sustentar a evolução contínua."
+    keyPoints:
+      - "NIST CSF 2.0 (CSWP 29 — fevereiro/2024): evoluiu da v1.1 adicionando a 6ª função transversal GOVERN (GV) no centro de Identify (ID), Protect (PR), Detect (DE), Respond (RS) e Recover (RC). Estrutura-se em Perfis (Perfil Atual vs Perfil Alvo para priorizar lacunas) e Tiers de Implementação (Tier 1 Parcial, Tier 2 Informado sobre Riscos, Tier 3 Repetível, Tier 4 Adaptativo)."
+      - "CIS Controls v8: 18 controles críticos (153 salvaguardas) organizados em 3 Grupos de Implementação (IGs): IG1 (higiene cibernética essencial para toda organização — ex.: inventário de ativos, gestão de contas, backup, patching básico), IG2 (ambientes com maior complexidade e equipe dedicada) e IG3 (organizações maduras sujeitas a adversários sofisticados)."
+      - "PPSI (Programa de Privacidade e Segurança da Informação — SGD/MGI): iniciativa do Ministério da Gestão e da Inovação em Serviços Públicos para órgãos e entidades do SISP. Funciona em ciclos contínuos de: (1) Instituição de governança e papéis; (2) Diagnóstico de maturidade (iESPP / instrumento de avaliação baseado em controles de SI e Privacidade/LGPD); (3) Identificação de lacunas e elaboração do Plano de Trabalho de Adequação; (4) Monitoramento da evolução."
+      - "Normativos Federais de Segurança Cibernética: PNSI (Política Nacional de Segurança da Informação — Decreto nº 9.637/2018, abrange segurança cibernética, defesa cibernética, segurança física e proteção de dados organizacionais); PNCiber (Política Nacional de Cibersegurança — Decreto nº 11.856/2023, institui o Comitê Nacional de Cibersegurança — CNCiber); E-Ciber (Estratégia Nacional de Cibersegurança — desdobramento estratégico com objetivos para infraestrutura crítica, cooperação e capacitação)."
+      - "ITIL 4 (Gerenciamento de Serviços de TI): substituindo a abordagem rígida em estágios da v3, adota o Sistema de Valor de Serviço (SVS) composto por: Princípios Orientadores (ex.: Foco no valor, Começar de onde está), Governança, Cadeia de Valor de Serviço (SVC — 6 atividades: Plan, Improve, Engage, Design & Transition, Obtain/Build, Deliver & Support), 4 Dimensões (Organizações e Pessoas; Informação e Tecnologia; Parceiros e Fornecedores; Fluxos de Valor e Processos) e 34 Práticas."
+      - "Práticas ITIL 4 críticas para SI/Concursos: Gerenciamento de Incidentes (restaurar operação normal o mais rápido possível), Gerenciamento de Problemas (investigar causa raiz e erros conhecidos para evitar recorrência), Habilitação de Mudança / Change Enablement (avaliar riscos de alterações em produção — padrão, normal, emergencial) e Gerenciamento de Segurança da Informação."
     cebraspeTraps:
-      - "PEGADINHA: 'O NIST Cybersecurity Framework (CSF) 2.0 manteve exatamente as mesmas 5 funções da versão 1.1, sem criar novas funções' -> ERRADO! O CSF 2.0 criou a função GOVERN (GV) como núcleo transversal."
-  - title: "2. PPSI (SGD/MGI), PNSI, PNCiber & E-Ciber"
-    summary: "Arcabouço normativo e de maturidade em privacidade e segurança da informação do Governo Federal brasileiro."
+      - "INVERTIDA DE BANCA: 'O NIST CSF 2.0 manteve exatamente as cinco funções originais da versão 1.1, sem acrescentar novas funções.' -> ERRADO! A principal mudança estrutural do CSF 2.0 foi a inclusão da 6ª função central: GOVERN (GV)."
+      - "INVERTIDA DE BANCA: 'Na ITIL 4, o Gerenciamento de Problemas tem como finalidade principal restaurar o serviço afetado no menor tempo possível, mesmo que com solução de contorno.' -> ERRADO! Restaurar rapidamente o serviço é objetivo do Gerenciamento de Incidentes; o Gerenciamento de Problemas busca a causa raiz e erros conhecidos."
+      - "INVERTIDA DE BANCA: 'Nos CIS Controls v8, o Grupo de Implementação IG1 reúne apenas controles avançados de red teaming destinados exclusivamente a grandes bancos.' -> ERRADO! O IG1 representa a higiene cibernética básica e essencial recomendada como ponto de partida para qualquer organização."
+  - title: "3. Limitações, Falhas Comuns & Contramedidas"
+    summary: "Por que programas de governança falham quando tratados apenas como preenchimento burocrático de formulários."
     keyPoints:
-      - "PPSI (Programa de Privacidade e Segurança da Informação da SGD/MGI): orienta órgãos do SISP com guias operacionais, diagnóstico de maturidade (iESPP / questionários baseados em CIS/NIST/LGPD) e planos de trabalho para elevar a conformidade."
-      - "PNSI (Decreto nº 9.637/2018): Política Nacional de Segurança da Informação (abrange segurança cibernética, defesa cibernética, segurança física e proteção de dados organizacionais)."
-      - "PNCiber (Decreto nº 11.856/2023): Política Nacional de Cibersegurança, instituindo o Comitê Nacional de Cibersegurança (CNCiber) e princípios de resiliência, cooperação e soberania."
-      - "E-Ciber: Estratégia Nacional de Cibersegurança, desdobrando objetivos estratégicos para o país e setor público/crítico."
-  - title: "3. Gerenciamento de Serviços de TI: ITIL 4"
-    summary: "Estrutura moderna de criação de valor em serviços de TI cobrada no edital ANPD."
-    keyPoints:
-      - "SVS (Sistema de Valor de Serviço): Princípios Orientadores, Governança, Cadeia de Valor de Serviço (SVC), Práticas e Melhoria Contínua."
-      - "4 Dimensões do Gerenciamento de Serviços: Organizações e Pessoas; Informação e Tecnologia; Parceiros e Fornecedores; Fluxos de Valor e Processos."
-      - "Práticas essenciais: Gerenciamento de Incidentes (restaurar serviço rapidamente), Gerenciamento de Problemas (investigar causa raiz e erros conhecidos), Habilitação de Mudança (Change Enablement — avaliar risco antes de alterar produção) e Gerenciamento de Segurança da Informação."
-    cebraspeTraps:
-      - "PEGADINHA: 'Na ITIL 4, o Gerenciamento de Problemas tem como objetivo restaurar a operação normal do serviço o mais rápido possível usando soluções de contorno' -> ERRADO! Restaurar rapidamente é papel do Gerenciamento de Incidentes; o Gerenciamento de Problemas investiga a causa raiz para prevenir recorrências."
-tradeoffs:
-  - approach: "Maturidade por CIS IG1 Primeiro vs Implementar Todos os Controles Simultaneamente"
-    strengths: "Focar no IG1 (inventário, MFA, patching, backup) entrega redução imediata de risco com menor custo."
-    weaknesses: "Não atende sozinho requisitos avançados de setores regulados (IG2/IG3)."
-    bestFor: "Evolução em ondas (IG1 -> IG2 -> IG3) alinhada ao diagnóstico do PPSI."
-failureModes:
-  - name: "Diagnóstico de Maturidade Sem Plano de Ação e Dono"
-    symptom: "Órgão preenche o questionário do PPSI anualmente, mas mantém as mesmas lacunas por falta de orçamento e priorização."
-    mitigation: "Vincular lacunas do diagnóstico a metas trimestrais, KRIs e comitê de governança (CSF GOVERN)."
+      - "Conformidade de papel (Checkbox Compliance): preencher o diagnóstico PPSI sem alocar orçamento, donos e prazos para as lacunas. Contramedida: vincular metas do plano de trabalho a OKRs/KRIs e acompanhamento mensal do Comitê de SI/Privacidade."
+      - "Tiers do CSF interpretados como nota obrigatória de auditoria: Tier 4 não é obrigatório para todo sistema; o NIST recomenda escolher o Tier alvo proporcional ao risco e orçamento."
+comparativeTables:
+  - title: "Tabela Comparativa 1 — Frameworks de Governança & Normativos Federais"
+    headers: ["Instrumento / Normativo", "Origem / Escopo", "Estrutura / Foco", "Uso em Provas"]
+    rows:
+      - ["NIST CSF 2.0 (CSWP 29)", "NIST (todos os setores)", "6 funções (GV, ID, PR, DE, RS, RC), Perfis e Tiers 1–4", "Governança no centro (GV) e gestão de C-SCRM"]
+      - ["CIS Controls v8", "Center for Internet Security", "18 controles / 153 salvaguardas (IG1, IG2, IG3)", "Priorização prática por higiene cibernética (IG1)"]
+      - ["PPSI (SGD/MGI)", "Governo Federal (SISP)", "Diagnóstico de maturidade SI + Privacidade + Planos de Trabalho", "Instrumento de adequação e evolução no setor público"]
+      - ["PNSI (Dec. 9.637/2018)", "Governo Federal", "Política Nacional de Segurança da Informação", "Escopo amplo (ciber, defesa, física, dados org.)"]
+      - ["PNCiber (Dec. 11.856/2023)", "Governo Federal", "Política Nacional de Cibersegurança + CNCiber", "Resiliência cibernética nacional e cooperação"]
+      - ["ITIL 4", "Axelos / PeopleCert", "SVS, 4 Dimensões, SVC (6 atividades) e 34 Práticas", "Diferenciar Incidente vs Problema vs Mudança"]
+normativeRefs:
+  - norm: "NIST CSWP 29 (CSF 2.0)"
+    item: "The NIST Cybersecurity Framework (CSF) 2.0"
+    summary: "Introduz a função GOVERN (GV), Perfis Organizacionais e Tiers de Implementação."
+    url: "https://www.nist.gov/cyberframework"
+  - norm: "PPSI — SGD/MGI"
+    item: "Programa de Privacidade e Segurança da Informação"
+    summary: "Conjunto de guias, diagnósticos de maturidade e metas de adequação para órgãos do SISP."
+    url: "https://www.gov.br/governodigital/pt-br/privacidade-e-seguranca"
+  - norm: "Decreto nº 9.637/2018 (PNSI) & Decreto nº 11.856/2023 (PNCiber)"
+    item: "Políticas Nacionais de SI e Cibersegurança"
+    summary: "Instituem a PNSI e a PNCiber (com o CNCiber) na Administração Pública e ecossistema nacional."
+    url: "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/decreto/d11856.htm"
+appliedScenario:
+  title: "7. Cenário Aplicado: Ciclo de Evolução de Maturidade PPSI + CSF 2.0 em Órgão Público"
+  context: "Uma autarquia federal obteve índice inicial baixo no diagnóstico do PPSI (SGD/MGI), apresentando lacunas em inventário de ativos, MFA administrativo e gestão de incidentes."
+  architectureFlow:
+    - "Governança (CSF 2.0 GOVERN / PPSI): Instituir Comitê de Segurança da Informação e Privacidade, nomear Encarregado/DPO e definir o Perfil Alvo alinhado ao apetite a risco."
+    - "Priorização Técnica (CIS IG1 -> IG2): Atacar primeiro as salvaguardas básicas de maior impacto (inventário CMDB, MFA FIDO2 em contas privilegiadas, patching de críticos e backup imutável)."
+    - "Operação & Melhoria Contínua (ITIL 4 + PPSI): Integrar detecções ao fluxo de Gerenciamento de Incidentes/Problemas e Change Enablement da ITIL 4, reavaliando a maturidade no ciclo seguinte."
+  examTakeaway: "Em provas FGV e Cebraspe, PPSI não é apenas LGPD nem apenas TI: ele integra Privacidade e Segurança da Informação com base em diagnósticos de maturidade e planos de trabalho contínuos."
 codeExample:
-  title: "Mapeamento de Perfil Alvo CSF 2.0 & Plano PPSI (YAML)"
+  title: "Perfil Alvo NIST CSF 2.0 & Plano de Evolução PPSI (YAML)"
   language: "yaml"
-  summary: "Estrutura de perfil alvo (NIST CSF 2.0) integrada a metas do PPSI/MGI e práticas ITIL 4."
+  summary: "Mapeamento integrado entre as 6 funções do CSF 2.0, CIS Controls e práticas ITIL 4."
   code: |
-    governance_profile:
-      framework: "NIST_CSF_2.0 + PPSI_MGI"
+    maturity_roadmap:
+      reference: "NIST_CSF_2.0 + PPSI_SGD_MGI"
+      current_tier: "Tier_1_Partial"
+      target_tier: "Tier_3_Repeatable"
       functions:
-        GV_Govern: "Comitê SI + Política + Gestão C-SCRM"
-        ID_Identify: "Inventário CMDB + BIA + GAV"
-        PR_Protect: "CIS IG1/IG2 + MFA FIDO2 + Zero Trust"
+        GV_Govern: "Comitê SI/Privacidade + Política C-SCRM + Papéis"
+        ID_Identify: "CMDB vivo + BIA + GAV (CIS IG1)"
+        PR_Protect: "MFA FIDO2 + Zero Trust + Hardening + Treinamento"
         DE_Detect: "SIEM + NDR + Logs 800-92"
-        RS_Respond: "CSIRT 800-61 r3 + ITIL Incident Mgmt"
-        RC_Recover: "DRP 800-34 + Backup 3-2-1-1-0"
+        RS_Respond: "CSIRT 800-61 r3 + ITIL Incident Management"
+        RC_Recover: "DRP 800-34 + Backup 3-2-1-1-0 + ITIL Problem Mgmt"
+tradeoffs:
+  - approach: "Maturidade por CIS IG1 Primeiro vs Todos os Controles Simultaneamente"
+    strengths: "IG1 entrega redução imediata de risco com menor custo."
+    weaknesses: "Não atende sozinho requisitos avançados (IG2/IG3)."
+    bestFor: "Evolução em ondas alinhada ao diagnóstico do PPSI."
+failureModes:
+  - name: "Diagnóstico de Maturidade Sem Plano de Ação"
+    symptom: "Questionário do PPSI preenchido sem fechar lacunas."
+    mitigation: "Vincular lacunas a metas trimestrais, KRIs e comitê (CSF GOVERN)."
 quiz:
-  - id: "gov-csf-2-govern"
-    question: "Qual nova função foi adicionada ao núcleo do NIST Cybersecurity Framework (CSF) na versão 2.0?"
-    options: [
-      "Prevent (PV)",
-      "Govern (GV)",
-      "Sanitize (SN)",
-      "Encrypt (EN)"
-    ]
+  - id: "gov-fgv-1"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Ao atualizar o programa de governança cibernética de uma instituição para o NIST Cybersecurity Framework (CSF) 2.0, um auditor destaca a inclusão de uma sexta função transversal posicionada no centro do framework para conectar estratégia organizacional, papéis, políticas e gestão de cadeia de suprimentos às operações técnicas. Essa função é:"
+    options:
+      - "Identify (ID)"
+      - "Govern (GV)"
+      - "Protect (PR)"
+      - "Respond (RS)"
+      - "Sanitize (SN)"
     correctIndex: 1
-    explanation: "O CSF 2.0 adicionou a função GOVERN (GV) no centro das cinco funções anteriores (Identify, Protect, Detect, Respond, Recover)."
-  - id: "gov-ppsi-mgi"
-    question: "O Programa de Privacidade e Segurança da Informação (PPSI), conduzido pela SGD/MGI, tem como finalidade principal:"
-    options: [
-      "Substituir o protocolo TCP/IP nos órgãos federais",
-      "Elevar a maturidade e a conformidade dos órgãos e entidades do SISP em privacidade (LGPD) e segurança da informação por meio de diagnóstico e planos de adequação",
-      "Regular taxas de juros do Sistema Financeiro Nacional",
-      "Proibir o uso de computação em nuvem no setor público"
-    ]
-    correctIndex: 1
-    explanation: "O PPSI fornece instrumentos de diagnóstico, guias e metas para estruturar SI e privacidade na Administração Pública Federal."
-  - id: "gov-pnciber-decree"
-    question: "Qual instrumento normativo instituiu a Política Nacional de Cibersegurança (PNCiber) e o Comitê Nacional de Cibersegurança (CNCiber)?"
-    options: [
-      "Decreto nº 11.856/2023",
-      "Lei nº 8.112/1990",
-      "Resolução CD/ANPD nº 15/2024",
-      "NIST FIPS 203"
-    ]
+    explanation: "O NIST CSF 2.0 (CSWP 29) adicionou a função GOVERN (GV) como núcleo que orienta Identify, Protect, Detect, Respond e Recover."
+  - id: "gov-fgv-2"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Um órgão federal participante do SISP precisa mensurar sua evolução em privacidade e segurança da informação utilizando os instrumentos oficiais da Secretaria de Governo Digital (SGD/MGI), identificando lacunas e estruturando planos de trabalho com indicadores. O programa federal que consolida essas diretrizes e instrumentos é:"
+    options:
+      - "PPSI (Programa de Privacidade e Segurança da Informação)"
+      - "Protocolo BGP"
+      - "OWASP CLASP"
+      - "NIST FIPS 205"
+      - "RFC 6598 (CGNAT)"
     correctIndex: 0
-    explanation: "A PNCiber foi instituída pelo Decreto nº 11.856/2023 em complemento à E-Ciber e à PNSI (Decreto nº 9.637/2018)."
-  - id: "gov-itil4-incident-problem"
-    question: "Na ITIL 4, qual é a distinção correta entre as práticas de Gerenciamento de Incidentes e Gerenciamento de Problemas?"
-    options: [
-      "Incidentes buscam restaurar a operação normal do serviço o mais rápido possível; Problemas investigam a causa raiz de um ou mais incidentes para evitar recorrências",
-      "Problemas são tratados apenas pelo usuário final e Incidentes apenas por fornecedores",
-      "Gerenciamento de Problemas substitui completamente o Gerenciamento de Mudanças",
-      "Não há diferença entre incidente e problema na ITIL 4"
-    ]
-    correctIndex: 0
-    explanation: "Incidente foca na restauração rápida do serviço (mesmo via workaround); Problema foca na causa raiz e erros conhecidos."
-  - id: "gov-cis-ig1"
-    question: "Nos CIS Controls v8, o Grupo de Implementação 1 (IG1) representa:"
-    options: [
-      "Controles exclusivos para agências espaciais",
-      "A higiene cibernética básica e essencial que toda organização deve implementar como linha de base prioritária",
-      "Apenas controles físicos de data centers",
-      "Algoritmos de criptografia pós-quântica"
-    ]
+    explanation: "O PPSI (SGD/MGI) fornece estrutura, guias e ferramentas de avaliação de maturidade em Privacidade e SI para o setor público federal."
+  - id: "gov-fgv-3"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Durante a operação de um serviço bancário crítico sob ITIL 4, ocorre uma queda recorrente toda sexta-feira às 18h. A equipe de N1 aplica um reinício rápido (workaround) para restabelecer o atendimento em 5 minutos, enquanto a equipe de N3 investiga os logs para descobrir o vazamento de memória que causa a falha. Na ITIL 4, essas duas atuações correspondem, respectivamente, às práticas de:"
+    options:
+      - "Gerenciamento de Mudanças e Catálogo de Serviços"
+      - "Gerenciamento de Incidentes e Gerenciamento de Problemas"
+      - "Gerenciamento de Problemas e Gerenciamento de Incidentes"
+      - "Central de Serviços e Gestão de Fornecedores"
+      - "Disponibilidade e Capacidade apenas"
     correctIndex: 1
-    explanation: "O IG1 reúne as salvaguardas fundamentais de menor complexidade e maior retorno na redução de ataques comuns."
+    explanation: "Restaurar o serviço rapidamente (mesmo com workaround) é Gerenciamento de Incidentes; investigar a causa raiz de incidentes recorrentes é Gerenciamento de Problemas."
+  - id: "gov-fgv-4"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "Uma instituição com recursos limitados decide adotar os CIS Controls v8 de forma gradual, priorizando inicialmente inventário de ativos, controle básico de contas, backup e patching essencial antes de investir em ferramentas avançadas de caça a ameaças. Nos CIS Controls v8, essa linha de base prioritária corresponde ao:"
+    options:
+      - "Implementation Group 1 (IG1 — Higiene Cibernética Essencial)"
+      - "Tier 4 Adaptativo exclusivo"
+      - "Grupo FIPS 204"
+      - "Modo Promíscuo"
+      - "Modelo Classful"
+    correctIndex: 0
+    explanation: "O IG1 reúne as salvaguardas básicas essenciais (Essential Cyber Hygiene) recomendadas como primeiro degrau para qualquer organização."
+  - id: "gov-fgv-5"
+    bank: "FGV"
+    format: "multiple-choice"
+    question: "No contexto das normas e políticas federais brasileiras de segurança cibernética, assinale a associação correta entre o instrumento normativo e seu objeto:"
+    options:
+      - "O Decreto nº 11.856/2023 instituiu a Política Nacional de Cibersegurança (PNCiber) e o Comitê Nacional de Cibersegurança (CNCiber)"
+      - "A PNSI (Decreto nº 9.637/2018) aplica-se exclusivamente a bancos privados estrangeiros"
+      - "A E-Ciber proíbe cooperação internacional em resposta a incidentes"
+      - "A PNCiber revogou integralmente a LGPD"
+      - "O PPSI substitui a Constituição Federal em matéria de dados"
+    correctIndex: 0
+    explanation: "O Decreto nº 11.856/2023 instituiu a PNCiber e o CNCiber, somando-se à PNSI (Decreto nº 9.637/2018) e à E-Ciber."
+  - id: "gov-ceb-1"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O NIST Cybersecurity Framework (CSF) 2.0 é estruturado em seis funções: Govern, Identify, Protect, Detect, Respond e Recover."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. A função Govern foi adicionada na versão 2.0 às cinco funções já existentes na v1.1."
+  - id: "gov-ceb-2"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] No NIST CSF 2.0, o conceito de Perfil (Profile) permite à organização comparar seu estado atual de cibersegurança com o estado alvo desejado para priorizar melhorias."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. A análise de lacunas (gap analysis) entre Perfil Atual e Perfil Alvo orienta o plano de ação."
+  - id: "gov-ceb-3"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] O Programa de Privacidade e Segurança da Informação (PPSI) da SGD/MGI restringe-se exclusivamente à adequação jurídica à LGPD, não contemplando controles técnicos de segurança cibernética."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. O PPSI integra explicitamente Privacidade (LGPD) e Segurança da Informação (com base em frameworks como CIS Controls e NIST)."
+  - id: "gov-ceb-4"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] Na ITIL 4, o Sistema de Valor de Serviço (SVS) inclui quatro dimensões de gerenciamento: Organizações e Pessoas, Informação e Tecnologia, Parceiros e Fornecedores, e Fluxos de Valor e Processos."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Essas 4 dimensões garantem visão holística na entrega de valor de serviços."
+  - id: "gov-ceb-5"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] Na ITIL 4, a prática de Habilitação de Mudança (Change Enablement) tem como foco avaliar riscos, autorizar e gerenciar alterações em produção de forma segura."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Change Enablement equilibra agilidade com controle de risco nas mudanças (padrão, normal e emergencial)."
+  - id: "gov-ceb-6"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] A Política Nacional de Segurança da Informação (PNSI), instituída pelo Decreto nº 9.637/2018, abrange apenas a segurança lógica de redes, excluindo segurança física e defesa cibernética."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. A PNSI abrange explicitamente segurança cibernética, defesa cibernética, segurança física e proteção de dados organizacionais."
+  - id: "gov-ceb-7"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] Nos CIS Controls v8, a implementação dos controles do Grupo 1 (IG1) é recomendada como ponto de partida de higiene cibernética básica antes da adoção de controles mais complexos de IG2 e IG3."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. IG1 prioriza salvaguardas fundamentais de alto retorno e baixa complexidade relativa."
+  - id: "gov-ceb-8"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] No NIST CSF 2.0, toda organização é obrigada a atingir o Tier 4 (Adaptativo) em todas as subcategorias antes de poder operar sistemas em produção."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. Os Tiers não são níveis de certificação obrigatórios; a organização escolhe o Tier adequado ao seu risco e recursos."
+  - id: "gov-ceb-9"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] A avaliação periódica de maturidade em privacidade e segurança da informação permite identificar lacunas, priorizar investimentos e acompanhar a evolução da capacidade institucional de prevenção, detecção, resposta e recuperação."
+    options: ["Certo", "Errado"]
+    correctIndex: 0
+    explanation: "CERTO. Esse é exatamente o propósito dos instrumentos de maturidade (como PPSI e CSF 2.0)."
+  - id: "gov-ceb-10"
+    bank: "CEBRASPE"
+    format: "cebraspe-ce"
+    question: "[CEBRASPE] Na ITIL 4, um 'Erro Conhecido' (Known Error) é um problema que já foi analisado, mas que ainda não possui nenhuma causa raiz identificada nem solução de contorno documentada."
+    options: ["Certo", "Errado"]
+    correctIndex: 1
+    explanation: "ERRADO. Um Erro Conhecido é justamente um problema cuja causa raiz já foi analisada (ou possui workaround/solução permanente documentada)."
+discursivas:
+  - bank: "FGV"
+    exam: "BACEN 2026 — Auditor, Perfil 4 (Segurança Cibernética)"
+    maxLines: 30
+    prompt: "Uma instituição pública federal passou por diagnóstico do Programa de Privacidade e Segurança da Informação (PPSI/MGI) e obteve baixo índice de maturidade, revelando ausência de política formal de governança, falhas recorrentes em produção por mudanças não avaliadas e baixa capacidade de resposta a incidentes. Elabore um plano de evolução de maturidade (até 30 linhas) articulando: (1) estruturação da governança e diagnóstico contínuo via PPSI e NIST CSF 2.0; (2) priorização de controles técnicos com CIS Controls v8 e alinhamento às políticas federais (PNSI/PNCiber); e (3) integração operacional com práticas da ITIL 4."
+    rubric:
+      - criterion: "1. Governança PPSI & NIST CSF 2.0"
+        points: "7,0 pts"
+        expected: "Aplicar função GOVERN do CSF 2.0 (comitê, papéis, apetite a risco), usar diagnóstico PPSI para definir Perfil Atual vs Perfil Alvo e plano de trabalho com donos/prazos."
+      - criterion: "2. Priorização CIS Controls & Normativos Federais"
+        points: "7,0 pts"
+        expected: "Priorizar CIS IG1 (higiene cibernética: inventário, MFA, patching, backup) evoluindo para IG2/IG3; alinhar às diretrizes da PNSI (Dec. 9.637/2018), PNCiber (Dec. 11.856/2023) e E-Ciber."
+      - criterion: "3. Integração Operacional com ITIL 4"
+        points: "6,0 pts"
+        expected: "Adotar Change Enablement para evitar quedas por mudanças sem avaliação, Gerenciamento de Incidentes para retomada rápida e Gerenciamento de Problemas para causa raiz."
+    modelAnswer: |
+      Para elevar a maturidade institucional de forma estruturada, o órgão deve articular o diagnóstico do PPSI (SGD/MGI) ao NIST CSF 2.0, aos CIS Controls v8 e às práticas da ITIL 4, em conformidade com a PNSI (Decreto nº 9.637/2018) e a PNCiber (Decreto nº 11.856/2023).
+
+      Na camada de governança, aplica-se a função GOVERN do NIST CSF 2.0: instituir Comitê de Privacidade e Segurança da Informação, formalizar políticas e papéis (incluindo Encarregado/DPO e CSIRT) e definir o apetite a risco. A partir do instrumento de diagnóstico do PPSI, compara-se o Perfil Atual ao Perfil Alvo, transformando as lacunas em um Plano de Trabalho priorizado com responsáveis, prazos e indicadores de evolução (KRIs/KPIs) para acompanhamento pela alta gestão.
+
+      Na priorização técnica, adota-se a abordagem em ondas dos CIS Controls v8: primeiro consolidar o Grupo de Implementação 1 (IG1 — higiene cibernética essencial: inventário de ativos e softwares, MFA, gestão de vulnerabilidades/patching e backups testados) e, na sequência, avançar para salvaguardas de IG2 e IG3 (SIEM/NDR, testes de invasão, segmentação avançada), fortalecendo prevenção, detecção, resposta e recuperação conforme preconizam a PNCiber e a E-Ciber.
+
+      Por fim, para estabilizar a operação e evitar falhas recorrentes, integram-se práticas da ITIL 4 ao Sistema de Valor de Serviço (SVS): Habilitação de Mudança (Change Enablement) para avaliar risco e aprovação antes de alterações em produção; Gerenciamento de Incidentes para restaurar serviços rapidamente em conjunto com o CSIRT; e Gerenciamento de Problemas para investigar a causa raiz de falhas repetitivas e registrar Erros Conhecidos, retroalimentando a melhoria contínua nos ciclos seguintes do PPSI.
 interviewQuestions:
   - prompt: "Como alinhar o diagnóstico do PPSI (MGI) ao NIST CSF 2.0 e à ITIL 4 em uma autarquia federal?"
     strongAnswerHint: "Usar o CSF 2.0 GOVERN para patrocínio e papéis, aplicar o diagnóstico PPSI/CIS IG1-IG2 para mapear lacunas (Perfil Atual vs Alvo), priorizar por risco e operacionalizar via práticas ITIL 4 (Incident, Problem, Change Enablement)."
