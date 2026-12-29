@@ -18,13 +18,13 @@
 | :--- | :---: | :--- | :---: | :---: | :---: |
 | **1. Gestão de ameaças, vulnerabilidades e riscos cibernéticos** (1.1–1.8: GAV, classificação/priorização, avaliação/tratamento, impacto, risco residual, planos, KRIs, redução superfície de ataque) | 8 pts | `risk-vulnerability-patch` | **completo** | FGV + Cebraspe | **1** |
 | **2.1–2.6 Defesa, Teams & CTI** (Red/Blue/Purple Team, BAS, TTPs, CTI, IoCs, MITRE ATT&CK) | 8 pts | `cti-purple-incident-response`, `network-app-attacks` | **completo** | FGV + Cebraspe | **1** |
-| **2.7–2.8 SOC & Soluções** (SOC arquitetura/processos, SIEM, SOAR, EDR, XDR, NDR) | 8 pts | `network-defense-soc`, `cti-purple-incident-response` | **completo** (`cti-purple-incident-response`; `network-defense-soc` raso) | FGV + Cebraspe | **1** |
+| **2.7–2.8 SOC & Soluções** (SOC arquitetura/processos, SIEM, SOAR, EDR, XDR, NDR) | 8 pts | `network-defense-soc`, `cti-purple-incident-response` | **completo** | FGV + Cebraspe | **1** |
 | **2.9–2.11 Resposta a Incidentes** (Identificação, classificação, investigação, contenção, erradicação, recuperação, prevenção de recorrência) | 8 pts | `cti-purple-incident-response` | **completo** | FGV + Cebraspe | **1** |
 | **3.1–3.5 AppSec & DevSecOps** (Desenvolvimento seguro, DevSecOps, SAST, SonarQube, GitHub Enterprise, CodeQL, SDLC) | 8 pts | `appsec-devsecops-ai-security`, `devsecops-supply-chain` | **completo** | FGV + Cebraspe | **1** |
 | **3.6–3.9 Segurança de IA e IA Generativa** (Riscos de IA/GenAI, proteção de dados institucionais, ameaças a IA, governança/controles) | 8 pts | `appsec-devsecops-ai-security`, `mlops-lifecycle` | **completo** | FGV + Cebraspe | **1** |
 | **4.1–4.5 Segurança em Nuvem** (Pública/privada/híbrida/multicloud, IAM/Microsoft Entra ID, config segura, workloads/dados, responsabilidade compartilhada) | 8 pts | `cloud-containers-openshift` | **completo** | FGV + Cebraspe | **1** |
 | **4.6–4.11 Contêineres, K8s & OpenShift** (Contêineres, K8s, Red Hat OpenShift, imagens/registros, segredos, isolamento/NetworkPolicy, CI/CD, runtime) | 8 pts | `cloud-containers-openshift`, `containers-kubernetes` | **completo** | FGV + Cebraspe | **1** |
-| **5.1–5.3 Redes & Perímetro** (Arquitetura/segmentação, firewalls, proxies web, NAC, monitoramento de tráfego) | 8 pts | `zero-trust-iam-ad-hardening`, `network-defense-soc` | **completo** (`zero-trust-iam-ad-hardening`; `network-defense-soc` raso) | FGV + Cebraspe | **1** |
+| **5.1–5.3 Redes & Perímetro** (Arquitetura/segmentação, firewalls, proxies web, NAC, monitoramento de tráfego) | 8 pts | `zero-trust-iam-ad-hardening`, `network-defense-soc` | **completo** | FGV + Cebraspe | **1** |
 | **5.4–5.7 Identidades, AD & Zero Trust** (Autenticação, privilégios, Active Directory hardening DCs/ataques, Zero Trust, acesso contextual) | 8 pts | `zero-trust-iam-ad-hardening`, `oauth2-oidc`, `jwt-security`, `api-security` | **completo** (`zero-trust-iam-ad-hardening`; `oauth2-oidc` raso) | FGV + Cebraspe | **1** |
 | **5.8–5.13 SOs, Hardening & Patching** (Windows Server, RHEL, Windows 11, hardening SOs, atualizações, auditoria, endpoints/credenciais) | 8 pts | `zero-trust-iam-ad-hardening`, `risk-vulnerability-patch` | **completo** | FGV + Cebraspe | **1** |
 | **6.1–6.4 Criptografia Pós-Quântica (PQC)** (Fundamentos PQC, impactos quânticos, algoritmos/padrões FIPS 203-205, riscos e migração) | 8 pts | `post-quantum-hsm-pam` | **completo** | FGV | **2** |
@@ -47,11 +47,11 @@
 | **SI 4: Desenvolvimento Seguro** (SDL, CLASP, OWASP Top 10) | `appsec-devsecops-ai-security`, `api-security` | **completo** | Cebraspe + FGV | **1** |
 | **SI 5: Segurança de Contêineres** (Docker, Kubernetes, runtime security) | `cloud-containers-openshift`, `containers-kubernetes` | **completo** | Cebraspe + FGV | **1** |
 | **SI 6–7: Inteligência de Ameaças, OSINT, Esteganografia, Coleta de Evidências & Cadeia de Custódia** | `digital-forensics-custody-os`, `cti-purple-incident-response` | **completo** | Cebraspe (+ FGV CTI) | **1** |
-| **Redes Seg 1.1: Firewall, IDS/IPS, AV, EDR, XDR, SOAR, SIEM, NAT, Proxy, VPN** | `network-defense-soc` | raso | Cebraspe + FGV | **1** |
-| **Redes Seg 1.2: IPsec, DNSSEC, DMARC, DKIM, SPF** | `network-email-security-protocols` | raso | Cebraspe | **3** |
-| **Redes Seg 1.3: Segurança Wi-Fi** (EAP, WEP, WPA, WPA2, WPA3, contexto, 802.1X) | `wireless-security` | raso | Cebraspe | **3** |
+| **Redes Seg 1.1: Firewall, IDS/IPS, AV, EDR, XDR, SOAR, SIEM, NAT, Proxy, VPN** | `network-defense-soc` | **completo** | Cebraspe + FGV | **1** |
+| **Redes Seg 1.2: IPsec, DNSSEC, DMARC, DKIM, SPF** | `network-email-security-protocols` | **completo** | Cebraspe | **3** |
+| **Redes Seg 1.3: Segurança Wi-Fi** (EAP, WEP, WPA, WPA2, WPA3, contexto, 802.1X) | `wireless-security` | **completo** | Cebraspe | **3** |
 | **Redes Seg 1.4: Sniffers e Traffic Shaping** | `cebraspe-tcp-ip-headers-qos`, `network-defense-soc` | raso | Cebraspe | **3** |
-| **Redes Seg 1.5: Ataques** (DoS/DDoS, botnets, phishing, zero-day, ping da morte, UDP/MAC flood, IP/ARP spoofing, buffer overflow, SQLi, XSS, DNS poisoning) | `network-app-attacks` | raso | Cebraspe + FGV | **1** |
+| **Redes Seg 1.5: Ataques** (DoS/DDoS, botnets, phishing, zero-day, ping da morte, UDP/MAC flood, IP/ARP spoofing, buffer overflow, SQLi, XSS, DNS poisoning) | `network-app-attacks` | **completo** | Cebraspe + FGV | **1** |
 | **Redes Seg 1.6: MITRE ATT&CK e APTs** | `cti-purple-incident-response` | **completo** | Cebraspe + FGV | **1** |
 | **Redes Seg 1.7–1.10: PNCiber, PNSI, E-Ciber, PPSI (SGD/MGI)** | `governance-ppsi-csf-itil` | **completo** | Cebraspe + FGV | **1** |
 | **Criptografia 1.1–1.3: Cifras Simétricas/Assimétricas & Modos** (RSA, AES, ECC, IDEA, Twofish, Blowfish, 3DES, RC4, modos de operação) | `crypto-classic-pki-signal` | **completo** | Cebraspe + FGV | **1** |
