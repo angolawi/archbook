@@ -1112,7 +1112,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'Inclui níveis de identidade NIST SP 800-63 (IAL, AAL, FAL), defesa contra Kerberoasting (SPN/TGS/RC4) e AS-REP Roasting, além de LAPS, WDAC e VBS/TPM.',
     lessonSlug: 'zero-trust-iam-ad-hardening',
-    aliases: ['ZTNA', 'PDP', 'PE', 'PA', 'PEP', 'IAL', 'AAL', 'AAL2', 'AAL3', 'FAL', 'NTLM', 'SPN', 'TGS', 'AS-REP', 'LSASS', 'LAPS', 'WDAC', 'VBS', 'TPM', 'UEFI', 'LDAP', 'RHEL']
+    aliases: ['ZTNA', 'PDP', 'PE', 'PA', 'PEP', 'IAL', 'AAL', 'AAL2', 'AAL3', 'FAL', 'NTLM', 'SPN', 'TGS', 'AS-REP', 'LSASS', 'LAPS', 'WDAC', 'VBS', 'TPM', 'UEFI', 'LDAP', 'RHEL', 'MFA']
   },
   {
     id: 'crypto-modes-hash-mac',
@@ -1223,5 +1223,45 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'No TOR, cada salto conhece apenas o anterior e o próximo; o Exit Node enxerga tráfego não cifrado (exigindo HTTPS/HSTS E2E), e fluxos WAN/PCAP podem sofrer correlação temporal.',
     lessonSlug: 'tor-anonymity-network-security',
     aliases: ['TOR', 'SOCKS', 'SOCKS5', 'E2E', 'HSTS', 'PCAP', 'WAN', 'DSCP']
+  },
+  {
+    id: 'net-def-soc-terms',
+    term: 'NGFW, IDPS (NIDS/NIPS), EPP, PAT & ZTNA',
+    category: 'Security',
+    summary: 'Firewalls de próxima geração (NGFW/DPI), detecção/prevenção de intrusões (IDPS/NIDS/NIPS), antivírus (EPP/AV), PAT e ZTNA.',
+    details:
+      'Inclui tradução de portas (PAT), proxies (HTTP/SOCKS), camadas OSI (L3/L4/L4-L7/L7), monitoramento de memória (AMSI) e proteção de perímetro.',
+    lessonSlug: 'network-defense-soc',
+    aliases: ['NGFW', 'DPI', 'IDPS', 'NIDS', 'NIPS', 'EPP', 'AV', 'PAT', 'DMZ', 'OSI', 'SSL', 'L4', 'L4-L7', 'URL', 'VPN', 'WAF']
+  },
+  {
+    id: 'net-app-attacks-terms',
+    term: 'Ataques L2/L3/L7: CAM, DAI, BCP 38, CSP, CORS & RPKI',
+    category: 'Security',
+    summary: 'Tabela CAM, Dynamic ARP Inspection (DAI), Ingress Filtering (BCP 38/uRPF), Content-Security-Policy (CSP), CORS, ORM, RPKI e CDN.',
+    details:
+      'Cobre defesas contra MAC Flooding (CAM), ARP Spoofing (DAI), IP Spoofing (BCP 38), XSS (CSP), SQLi (ORM) e DDoS (Anycast/CDN).',
+    lessonSlug: 'network-app-attacks',
+    aliases: ['CAM', 'DAI', 'BCP', 'CSP', 'CORS', 'ORM', 'RPKI', 'CDN', 'ICMP', 'TXID', 'AAAA', 'OTP', 'ASLR', 'DEP', 'NX', 'LAN']
+  },
+  {
+    id: 'net-email-ipsec-terms',
+    term: 'IPsec (AH/ESP/NAT-T), DNSSEC (KSK/ZSK/NSEC3) & DMARC',
+    category: 'Networking & Protocols',
+    summary: 'Protocolos IPsec (AH/ESP/NAT-T/IKE), registros DNSSEC (KSK/ZSK/NSEC/NSEC3/DS/TXT/MX/PTR/CNAME) e relatórios DMARC (RUA/SMTP/S/MIME/PGP).',
+    details:
+      'Diferencia confidencialidade (ESP/PGP/MIME) de integridade/autenticidade (AH/DNSSEC/DKIM/DMARC), além de portas e limites (10 lookups SPF).',
+    lessonSlug: 'network-email-security-protocols',
+    aliases: ['AH', 'ESP', 'NAT-T', 'IKE', 'KSK', 'ZSK', 'NSEC', 'NSEC3', 'DS', 'TXT', 'MX', 'PTR', 'CNAME', 'RUA', 'SMTP', 'MIME', 'PGP', 'PSK', 'SERVFAIL', 'CRM']
+  },
+  {
+    id: 'wifi-8021x-terms',
+    term: 'Wi-Fi (WEP/WPA/WPA2/WPA3), 802.1X, EAP-TLS/PEAP & NAC',
+    category: 'Networking & Protocols',
+    summary: 'Evolução Wi-Fi (WEP RC4/CRC-32/ICV/FMS/PTW, TKIP/MIC, WPA2 AES-CCMP, WPA3 SAE/GCMP-256/PMF/OWE), 802.1X (AP/RADIUS/FQDN) e NAC.',
+    details:
+      'Cobre métodos EAP (EAP-TLS, PEAP, EAP-TTLS), ocultação de SSID, proteção de quadros de gerenciamento (PMF) e controle contextual (NAC/BYOD).',
+    lessonSlug: 'wireless-security',
+    aliases: ['WEP', 'WPA', 'WPA2', 'WPA2-PSK', 'WPA3', 'WPA3-SAE', 'AES-CCMP', 'GCMP-256', 'CBC-MAC', 'CRC-32', 'ICV', 'FMS', 'PTW', 'TKIP', 'MIC', 'SAE', 'PMF', 'OWE', 'EAP', 'EAP-TLS', 'EAP-TTLS', 'PEAP', 'TTLS', 'RADIUS', 'FQDN', 'SSID', 'NAC', 'BYOD', 'AP', 'CA']
   }
 ];

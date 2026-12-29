@@ -64,9 +64,9 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Na investigação de um incidente em estação de trabalho de um analista, o SOC constatou que um script PowerShell codificado em Base64 executou diretamente em memória, realizou dump de credenciais do processo LSASS e estabeleceu conexão HTTPS com um servidor externo, sem gravar nenhum arquivo executável (.exe) no disco. Qual tecnologia fornece telemetria contínua de linha de comando, árvore de processos e memória para detectar e isolar remotamente esse endpoint?",
       "options": [
         "Antivírus tradicional baseado exclusivamente em assinaturas de arquivos em disco",
-        "EDR (Endpoint Detection and Response)",
-        "NAT estático na borda",
         "Firewall stateless de camada 3",
+        "NAT estático na borda",
+        "EDR (Endpoint Detection and Response)",
         "Servidor DHCP com reserva por MAC"
       ],
       "explanation": "Ataques fileless evadem assinaturas de disco; o EDR monitora criação de processos, linha de comando, memória e conexões do endpoint, permitindo contenção e isolamento remoto."
@@ -86,10 +86,10 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Ao publicar uma API REST crítica na Internet, a equipe de arquitetura posicionou um componente na DMZ para realizar terminação TLS, balanceamento de carga, ocultação da topologia interna e inspeção HTTP antes de encaminhar as requisições aos servidores de aplicação. Esse componente atua como:",
       "options": [
         "Proxy Forward",
-        "Proxy Reverso",
+        "Servidor RADIUS",
         "Sensor IDS passivo",
         "Agente Syslog",
-        "Servidor RADIUS"
+        "Proxy Reverso"
       ],
       "explanation": "O Proxy Reverso fica à frente dos servidores de destino (protegendo e intermediando requisições externas para o backend), enquanto o Proxy Forward intermedia clientes internos rumo à Internet."
     },
@@ -97,8 +97,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Em uma auditoria de conformidade, verificou-se que os servidores de aplicação, bancos de dados e firewalls enviam logs ao SIEM com fusos horários distintos e relógios dessincronizados em até 12 minutos, impossibilitando reconstruir a linha do tempo de um ataque. Qual controle técnico básico corrige a correlação cronológica no SIEM?",
       "options": [
         "Substituir o SIEM por um firewall stateless",
-        "Sincronizar todos os ativos via NTP (Network Time Protocol) autenticado e padronizar timestamps em UTC",
         "Desabilitar logs de autenticação no Active Directory",
+        "Sincronizar todos os ativos via NTP (Network Time Protocol) autenticado e padronizar timestamps em UTC",
         "Ativar NAT/PAT nos servidores de banco de dados",
         "Trocar VPN IPsec por HTTP plano"
       ],

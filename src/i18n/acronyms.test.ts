@@ -29,7 +29,11 @@ const AUDITED_SLUGS = [
   'web-apis-languages-translators',
   'databases-sqlite-logs-nosql',
   'ai-ml-dl-nlp-llms',
-  'tor-anonymity-network-security'
+  'tor-anonymity-network-security',
+  'network-defense-soc',
+  'network-app-attacks',
+  'network-email-security-protocols',
+  'wireless-security'
 ] as const;
 
 /**
@@ -237,6 +241,15 @@ const NON_TECH_ALLOWLIST = new Set([
   'L7',
   'DELETE',
   'IEEE',
+  'DISPONIBILIDADE',
+  'NAVEGADOR',
+  'BD',
+  'FROM',
+  'MAIL',
+  'BR',
+  'T1190',
+  'T1566',
+  'UNION',
   'Leste',
   'Oeste'
 ]);

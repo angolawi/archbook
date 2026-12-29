@@ -86,11 +86,11 @@ quiz:
   question: Em uma rede corporativa protegida por IEEE 802.1X, um colaborador conecta seu notebook (Suplicante) ao Access Point (Autenticador). Qual afirmação descreve corretamente o fluxo de decisão da autenticação?
   options:
   - O Access Point valida localmente a senha em sua própria tabela e não se comunica com servidores externos
-  - O Access Point atua como intermediário (pass-through), encapsulando mensagens EAP via RADIUS para o Servidor de Autenticação, que aprova ou nega o acesso
-  - O protocolo 802.1X funciona apenas em redes Wi-Fi, sendo incompatível com switches cabeados Ethernet
   - O RADIUS envia a chave privada da CA para o Access Point descriptografar o tráfego TLS do navegador
+  - O protocolo 802.1X funciona apenas em redes Wi-Fi, sendo incompatível com switches cabeados Ethernet
+  - O Access Point atua como intermediário (pass-through), encapsulando mensagens EAP via RADIUS para o Servidor de Autenticação, que aprova ou nega o acesso
   - O Suplicante assume o papel de servidor DNS da sub-rede
-  correctIndex: 1
+  correctIndex: 3
   explanation: No 802.1X, o AP/Switch é apenas o Autenticador que bloqueia ou libera a porta controlada conforme a resposta do Servidor de Autenticação (RADIUS/Diameter).
 - id: wifi-fgv-3
   bank: FGV
@@ -121,12 +121,12 @@ quiz:
   format: multiple-choice
   question: 'Em uma arquitetura Zero Trust para acesso sem fio, o servidor NAC/RADIUS consulta em tempo real sinais do MDM e do EDR antes de liberar a VLAN corporativa ao usuário já autenticado. Se o endpoint estiver sem criptografia de disco ou com vulnerabilidade crítica ativa, ele é direcionado automaticamente para uma VLAN de remediação. Esse conceito corresponde a:'
   options:
-  - Autenticação baseada em contexto e avaliação contínua de postura do dispositivo
+  - Zone walking em DNSSEC
   - Autenticação estática por chave WEP
   - Filtragem stateless por porta UDP
   - MAC Flooding controlado
-  - Zone walking em DNSSEC
-  correctIndex: 0
+  - Autenticação baseada em contexto e avaliação contínua de postura do dispositivo
+  correctIndex: 4
   explanation: A autenticação baseada em contexto avalia sinais de risco e postura do dispositivo (local, horário, MDM/EDR) para aplicar controle de acesso dinâmico.
 - id: wifi-ceb-1
   bank: CEBRASPE
@@ -314,4 +314,11 @@ discursivas:
     expected: Papéis no 802.1X (Suplicante, Autenticador/AP e RADIUS), EAP-TLS (certificados mútuos) e avaliação contextual de postura
   modelAnswer: A evolução da segurança sem fio demonstra que o WEP tornou-se inviável por utilizar RC4 com vetor de inicialização de 24 bits e CRC-32, permitindo recuperação da chave por ataques estatísticos. Embora o WPA2 (IEEE 802.11i) tenha introduzido o algoritmo robusto AES-CCMP, seu modo pessoal (PSK) sofre com chave compartilhada difícil de revogar no desligamento de servidores e vulnerabilidade a ataques de dicionário offline após captura do 4-Way Handshake — frequentemente forçada por quadros de desautenticação quando o 802.11w (PMF) não está ativo. O WPA3 corrige essas lacunas ao adotar o handshake SAE (com Forward Secrecy e resistência a força bruta offline) e tornar o PMF obrigatório. Contudo, em ambientes corporativos, a arquitetura recomendada é o WPA3-Enterprise baseado no padrão IEEE 802.1X. Nele, o dispositivo do usuário (Suplicante) autentica-se por meio do Access Point (Autenticador, que apenas repassa quadros EAP) junto ao Servidor de Autenticação (RADIUS). Adotando EAP-TLS,
     cliente e servidor realizam autenticação mútua por certificados digitais X.509 sem tráfego de senhas, mitigando ataques Evil Twin. Por fim, a autenticação baseada em contexto integra o RADIUS ao MDM e ao EDR para verificar postura do dispositivo e atribuir VLAN corporativa ou de quarentena dinamicamente.
+prerequisites:
+- term: RC4, AES, IV, PKI & CA
+  summary: Cifras de fluxo e bloco, vetores de inicialização e autoridades certificadoras X.509.
+  lessonSlug: crypto-classic-pki-signal
+- term: LAN, MAC, VLAN, EDR & MDM
+  summary: Redes locais, endereços físicos, segmentação virtual e gestão de endpoints/dispositivos.
+  lessonSlug: network-defense-soc
 ---

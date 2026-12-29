@@ -110,12 +110,12 @@ quiz:
   format: multiple-choice
   question: Após contratar três novas plataformas SaaS de envio de e-mail transacional e adicioná-las com `include:` no registro SPF do domínio principal, mensagens legítimas passaram a falhar com `PermError` nos servidores receptores. Qual limite técnico da RFC 7208 foi violado?
   options:
-  - Limite máximo de 10 consultas DNS (DNS lookups) aninhadas por avaliação SPF
+  - Proibição de usar IPv4 no registro SPF
   - Limite máximo de 256 bits de chave no DKIM
   - Expiração obrigatória de 5 minutos no registro DMARC
-  - Proibição de usar IPv4 no registro SPF
+  - Limite máximo de 10 consultas DNS (DNS lookups) aninhadas por avaliação SPF
   - Incompatibilidade entre SPF e TLS
-  correctIndex: 0
+  correctIndex: 3
   explanation: A RFC 7208 impõe limite rígido de 10 lookups DNS durante a avaliação de um registro SPF; excedê-lo gera PermError.
 - id: netmail-fgv-3
   bank: FGV
@@ -134,12 +134,12 @@ quiz:
   format: multiple-choice
   question: Ao rotacionar a chave KSK do DNSSEC de uma zona institucional sem atualizar o hash correspondente na zona pai, todos os resolvedores validadores passaram a retornar `SERVFAIL` para o domínio. Qual registro na zona pai mantém a cadeia de confiança DNSSEC?
   options:
-  - DS (Delegation Signer)
+  - TXT de DMARC
   - MX (Mail Exchanger)
   - PTR (Pointer)
   - CNAME
-  - TXT de DMARC
-  correctIndex: 0
+  - DS (Delegation Signer)
+  correctIndex: 4
   explanation: O registro DS (Delegation Signer) na zona pai armazena o digest da KSK da zona filha, formando a cadeia de confiança do DNSSEC.
 - id: netmail-fgv-5
   bank: FGV
@@ -147,11 +147,11 @@ quiz:
   question: Uma organização deseja impedir que interceptadores passivos na rede Wi-Fi pública consigam visualizar quais nomes de domínio os colaboradores estão consultando ao navegar. Qual protocolo atende a esse objetivo de confidencialidade das consultas DNS?
   options:
   - DNSSEC com RRSIG
-  - DoT (DNS over TLS, TCP 853) ou DoH (DNS over HTTPS, TCP 443)
   - SPF com `-all`
+  - DoT (DNS over TLS, TCP 853) ou DoH (DNS over HTTPS, TCP 443)
   - DKIM com seletor rotativo
   - ICMP Timestamp
-  correctIndex: 1
+  correctIndex: 2
   explanation: DNSSEC assina respostas (integridade/autenticidade), mas trafega em texto claro; a criptografia do canal de consulta DNS é feita por DoT (TCP 853) ou DoH (TCP 443).
 - id: netmail-ceb-1
   bank: CEBRASPE
@@ -219,12 +219,12 @@ quiz:
 - id: netmail-ceb-8
   bank: CEBRASPE
   format: cebraspe-ce
-  question: (Inédita — Cebraspe) No DNSSEC, o registro NSEC3 provê prova autenticada de inexistência de um nome de domínio enquanto dificulta a enumeração direta dos registros da zona (zone walking).
+  question: '[CEBRASPE] No DNSSEC, o registro NSEC3 publica em texto claro a lista completa e ordenada de todos os subdomínios da zona para facilitar o zone walking.'
   options:
   - Certo
   - Errado
-  correctIndex: 0
-  explanation: Certo. NSEC3 utiliza hashes dos nomes em cadeia para provar inexistência sem expor em texto claro todos os subdomínios como ocorria no NSEC.
+  correctIndex: 1
+  explanation: ERRADO. O NSEC3 utiliza hashes dos nomes em cadeia justamente para provar inexistência de registros enquanto dificulta a enumeração direta (zone walking).
 - id: netmail-ceb-9
   bank: CEBRASPE
   format: cebraspe-ce
@@ -348,4 +348,11 @@ discursivas:
     expected: Distinção precisa entre DNSSEC (integridade e autenticidade via RRSIG/DS, sem sigilo) e DoT/DoH (confidencialidade do canal de consulta)
   modelAnswer: Para mitigar a falsificação de e-mails com o domínio oficial, a instituição deve implementar de forma integrada SPF, DKIM e DMARC. O SPF, publicado em registro TXT, lista os endereços IP autorizados a enviar mensagens pelo domínio do envelope SMTP (MAIL FROM), respeitando o limite máximo de 10 consultas DNS (RFC 7208). O DKIM complementa o controle ao inserir assinatura criptográfica nos cabeçalhos e no corpo da mensagem, verificável via chave pública publicada em `<seletor>._domainkey.<domínio>`, assegurando integridade e autenticidade mesmo após encaminhamentos. Contudo, SPF e DKIM isolados não impedem a falsificação do cabeçalho `From:` visível ao cidadão; essa lacuna é coberta pelo DMARC (`_dmarc.<domínio>`), que exige alinhamento entre o `From:` e ao menos um dos mecanismos anteriores, permitindo evoluir da política `p=none` (monitoramento via relatórios `rua=`) até `p=reject`. Quanto ao DNS, o DNSSEC garante autenticidade e integridade das respostas por meio de assinaturas
     digitais (RRSIG, DNSKEY e registro DS na zona pai), neutralizando ataques de cache poisoning, mas não criptografa as consultas; para assegurar confidencialidade do tráfego DNS em trânsito contra interceptação passiva, devem ser adotados DoT (TCP 853) ou DoH (TCP 443).
+prerequisites:
+- term: DNS, IP, TCP/UDP, NAT & VPN
+  summary: Resolução de nomes, cabeçalhos IP, tradução de endereços e túneis de camada 3.
+  lessonSlug: network-defense-soc
+- term: RSA, DH & Assinatura Digital
+  summary: Troca de chaves Diffie-Hellman e verificação criptográfica de autenticidade e integridade.
+  lessonSlug: crypto-classic-pki-signal
 ---

@@ -57,10 +57,10 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     "netmail-fgv-2": {
       "question": "Após contratar três novas plataformas SaaS de envio de e-mail transacional e adicioná-las com `include:` no registro SPF do domínio principal, mensagens legítimas passaram a falhar com `PermError` nos servidores receptores. Qual limite técnico da RFC 7208 foi violado?",
       "options": [
-        "Limite máximo de 10 consultas DNS (DNS lookups) aninhadas por avaliação SPF",
+        "Proibição de usar IPv4 no registro SPF",
         "Limite máximo de 256 bits de chave no DKIM",
         "Expiração obrigatória de 5 minutos no registro DMARC",
-        "Proibição de usar IPv4 no registro SPF",
+        "Limite máximo de 10 consultas DNS (DNS lookups) aninhadas por avaliação SPF",
         "Incompatibilidade entre SPF e TLS"
       ],
       "explanation": "A RFC 7208 impõe limite rígido de 10 lookups DNS durante a avaliação de um registro SPF; excedê-lo gera PermError."
@@ -79,11 +79,11 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     "netmail-fgv-4": {
       "question": "Ao rotacionar a chave KSK do DNSSEC de uma zona institucional sem atualizar o hash correspondente na zona pai, todos os resolvedores validadores passaram a retornar `SERVFAIL` para o domínio. Qual registro na zona pai mantém a cadeia de confiança DNSSEC?",
       "options": [
-        "DS (Delegation Signer)",
+        "TXT de DMARC",
         "MX (Mail Exchanger)",
         "PTR (Pointer)",
         "CNAME",
-        "TXT de DMARC"
+        "DS (Delegation Signer)"
       ],
       "explanation": "O registro DS (Delegation Signer) na zona pai armazena o digest da KSK da zona filha, formando a cadeia de confiança do DNSSEC."
     },
@@ -91,8 +91,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Uma organização deseja impedir que interceptadores passivos na rede Wi-Fi pública consigam visualizar quais nomes de domínio os colaboradores estão consultando ao navegar. Qual protocolo atende a esse objetivo de confidencialidade das consultas DNS?",
       "options": [
         "DNSSEC com RRSIG",
-        "DoT (DNS over TLS, TCP 853) ou DoH (DNS over HTTPS, TCP 443)",
         "SPF com `-all`",
+        "DoT (DNS over TLS, TCP 853) ou DoH (DNS over HTTPS, TCP 443)",
         "DKIM com seletor rotativo",
         "ICMP Timestamp"
       ],
@@ -155,12 +155,12 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "Certo. IKE/IKEv2 negocia as SAs inicialmente na UDP 500 e comuta para UDP 4500 quando detecta NAT (NAT-T)."
     },
     "netmail-ceb-8": {
-      "question": "(Inédita — Cebraspe) No DNSSEC, o registro NSEC3 provê prova autenticada de inexistência de um nome de domínio enquanto dificulta a enumeração direta dos registros da zona (zone walking).",
+      "question": "[CEBRASPE] No DNSSEC, o registro NSEC3 publica em texto claro a lista completa e ordenada de todos os subdomínios da zona para facilitar o zone walking.",
       "options": [
         "Certo",
         "Errado"
       ],
-      "explanation": "Certo. NSEC3 utiliza hashes dos nomes em cadeia para provar inexistência sem expor em texto claro todos os subdomínios como ocorria no NSEC."
+      "explanation": "ERRADO. O NSEC3 utiliza hashes dos nomes em cadeia justamente para provar inexistência de registros enquanto dificulta a enumeração direta (zone walking)."
     },
     "netmail-ceb-9": {
       "question": "(Inédita — Cebraspe) O protocolo AH do IPsec funciona nativamente através de dispositivos NAT sem necessidade de encapsulamento adicional, pois não autentica o cabeçalho IP externo.",

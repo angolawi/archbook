@@ -58,9 +58,9 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Em uma rede corporativa protegida por IEEE 802.1X, um colaborador conecta seu notebook (Suplicante) ao Access Point (Autenticador). Qual afirmação descreve corretamente o fluxo de decisão da autenticação?",
       "options": [
         "O Access Point valida localmente a senha em sua própria tabela e não se comunica com servidores externos",
-        "O Access Point atua como intermediário (pass-through), encapsulando mensagens EAP via RADIUS para o Servidor de Autenticação, que aprova ou nega o acesso",
-        "O protocolo 802.1X funciona apenas em redes Wi-Fi, sendo incompatível com switches cabeados Ethernet",
         "O RADIUS envia a chave privada da CA para o Access Point descriptografar o tráfego TLS do navegador",
+        "O protocolo 802.1X funciona apenas em redes Wi-Fi, sendo incompatível com switches cabeados Ethernet",
+        "O Access Point atua como intermediário (pass-through), encapsulando mensagens EAP via RADIUS para o Servidor de Autenticação, que aprova ou nega o acesso",
         "O Suplicante assume o papel de servidor DNS da sub-rede"
       ],
       "explanation": "No 802.1X, o AP/Switch é apenas o Autenticador que bloqueia ou libera a porta controlada conforme a resposta do Servidor de Autenticação (RADIUS/Diameter)."
@@ -90,11 +90,11 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     "wifi-fgv-5": {
       "question": "Em uma arquitetura Zero Trust para acesso sem fio, o servidor NAC/RADIUS consulta em tempo real sinais do MDM e do EDR antes de liberar a VLAN corporativa ao usuário já autenticado. Se o endpoint estiver sem criptografia de disco ou com vulnerabilidade crítica ativa, ele é direcionado automaticamente para uma VLAN de remediação. Esse conceito corresponde a:",
       "options": [
-        "Autenticação baseada em contexto e avaliação contínua de postura do dispositivo",
+        "Zone walking em DNSSEC",
         "Autenticação estática por chave WEP",
         "Filtragem stateless por porta UDP",
         "MAC Flooding controlado",
-        "Zone walking em DNSSEC"
+        "Autenticação baseada em contexto e avaliação contínua de postura do dispositivo"
       ],
       "explanation": "A autenticação baseada em contexto avalia sinais de risco e postura do dispositivo (local, horário, MDM/EDR) para aplicar controle de acesso dinâmico."
     },

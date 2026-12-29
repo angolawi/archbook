@@ -842,5 +842,29 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Roteamento em cebola em 3 saltos (Guard, Middle, Exit), Hidden Services v3, proxy SOCKS5, E2E, HSTS, PCAP e correlação de tráfego.',
     details:
       'No TOR, cada salto conhece apenas o anterior e o próximo; o Exit Node enxerga tráfego não cifrado (exigindo HTTPS/HSTS E2E), e fluxos WAN/PCAP podem sofrer correlação temporal.'
+  },
+  'net-def-soc-terms': {
+    term: 'NGFW, IDPS (NIDS/NIPS), EPP, PAT & ZTNA',
+    summary: 'Firewalls de próxima geração (NGFW/DPI), detecção/prevenção de intrusões (IDPS/NIDS/NIPS), antivírus (EPP/AV), PAT e ZTNA.',
+    details:
+      'Inclui tradução de portas (PAT), proxies (HTTP/SOCKS), camadas OSI (L3/L4/L4-L7/L7), monitoramento de memória (AMSI) e proteção de perímetro.'
+  },
+  'net-app-attacks-terms': {
+    term: 'Ataques L2/L3/L7: CAM, DAI, BCP 38, CSP, CORS & RPKI',
+    summary: 'Tabela CAM, Dynamic ARP Inspection (DAI), Ingress Filtering (BCP 38/uRPF), Content-Security-Policy (CSP), CORS, ORM, RPKI e CDN.',
+    details:
+      'Cobre defesas contra MAC Flooding (CAM), ARP Spoofing (DAI), IP Spoofing (BCP 38), XSS (CSP), SQLi (ORM) e DDoS (Anycast/CDN).'
+  },
+  'net-email-ipsec-terms': {
+    term: 'IPsec (AH/ESP/NAT-T), DNSSEC (KSK/ZSK/NSEC3) & DMARC',
+    summary: 'Protocolos IPsec (AH/ESP/NAT-T/IKE), registros DNSSEC (KSK/ZSK/NSEC/NSEC3/DS/TXT/MX/PTR/CNAME) e relatórios DMARC (RUA/SMTP/S/MIME/PGP).',
+    details:
+      'Diferencia confidencialidade (ESP/PGP/MIME) de integridade/autenticidade (AH/DNSSEC/DKIM/DMARC), além de portas e limites (10 lookups SPF).'
+  },
+  'wifi-8021x-terms': {
+    term: 'Wi-Fi (WEP/WPA/WPA2/WPA3), 802.1X, EAP-TLS/PEAP & NAC',
+    summary: 'Evolução Wi-Fi (WEP RC4/CRC-32/ICV/FMS/PTW, TKIP/MIC, WPA2 AES-CCMP, WPA3 SAE/GCMP-256/PMF/OWE), 802.1X (AP/RADIUS/FQDN) e NAC.',
+    details:
+      'Cobre métodos EAP (EAP-TLS, PEAP, EAP-TTLS), ocultação de SSID, proteção de quadros de gerenciamento (PMF) e controle contextual (NAC/BYOD).'
   }
 };
