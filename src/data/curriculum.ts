@@ -144,6 +144,14 @@ export const MODULES: ModuleMeta[] = [
     shortTitle: 'Governança & LGPD',
     color: '#0284c7',
     description: 'NIST 800-53/34/161, CSF 2.0, PPSI/MGI, ITIL 4, LGPD, Resoluções ANPD, Marco Civil e ECA Digital.'
+  },
+  {
+    id: 'anpd-core-foundations',
+    number: '16',
+    title: 'Software, Bancos de Dados, IA & Anonimato (ANPD)',
+    shortTitle: 'Software, IA & TOR',
+    color: '#4f46e5',
+    description: 'Dev Web/APIs, C/Java/JS/Python, Tradutores, SQLite/Logs/NoSQL/OLAP, ML/DL/PLN/LLMs e Redes TOR.'
   }
 ];
 
@@ -1316,6 +1324,72 @@ export const LESSONS: LessonMeta[] = [
       'Compreender obrigações de plataformas, Marco Civil (Decretos 12.975 e 12.976/2026) e proteção infantojuvenil (Lei 15.211/2025)'
     ],
     tags: ['lgpd', 'anpd', 'res-15-2024', 'res-18-2024', 'marco-civil', 'eca-digital', 'privacidade']
+  },
+
+  // 16. Software, Bancos de Dados, IA & Anonimato (ANPD)
+  {
+    slug: 'web-apis-languages-translators',
+    moduleId: 'anpd-core-foundations',
+    order: 1,
+    title: 'Desenvolvimento Web, APIs, Linguagens (C/Java/JS/Python) & Tradutores',
+    subtitle: 'HTML, XML, JSON, REST, GraphQL, C/Java/JS/Python, POO vs Procedural, controle de fluxo, montadores, compiladores, ligadores, interpretadores e SonarQube.',
+    duration: '16 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Diferenciar formatos de interoperabilidade (HTML, XML, JSON) e paradigmas de APIs (REST vs GraphQL)',
+      'Comparar linguagens (C, Java, JS, Python), POO vs procedural e o papel de montadores, compiladores, ligadores e interpretadores'
+    ],
+    tags: ['html', 'xml', 'json', 'rest', 'graphql', 'c', 'java', 'javascript', 'python', 'compilers']
+  },
+  {
+    slug: 'databases-sqlite-logs-nosql',
+    moduleId: 'anpd-core-foundations',
+    order: 2,
+    title: 'Bancos de Dados: SQLite, Logs de Transação, NoSQL & Multidimensional',
+    subtitle: 'Arquitetura, modelos lógicos, representação física, SGBDs relacionais e embarcados (SQLite), SQL, transações/logs (WAL/Redo/Undo), NoSQL e OLAP.',
+    duration: '16 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Explicar arquitetura de SGBDs, representação física, SQLite embarcado e análise forense/ACID de logs de transação',
+      'Contrastar modelos relacionais, NoSQL (chave-valor, documento, colunar, grafo) e bancos multidimensionais (OLAP)'
+    ],
+    tags: ['sqlite', 'sql', 'wal', 'transactions', 'nosql', 'olap', 'multidimensional']
+  },
+  {
+    slug: 'ai-ml-dl-nlp-llms',
+    moduleId: 'anpd-core-foundations',
+    order: 3,
+    title: 'Inteligência Artificial, Aprendizado de Máquina, Deep Learning & LLMs',
+    subtitle: 'ML supervisionado, não supervisionado, semi-supervisionado, reforço, análise preditiva, Redes Neurais, Deep Learning, PLN, LLMs e IA Generativa.',
+    duration: '16 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Distinguir paradigmas de Machine Learning (supervisionado, não supervisionado, semi-supervisionado e reforço) e análise preditiva',
+      'Explicar arquiteturas de Redes Neurais, Deep Learning, PLN, Transformers/LLMs e IA Generativa sob a ótica da LGPD'
+    ],
+    tags: ['machine-learning', 'deep-learning', 'nlp', 'llm', 'genai', 'ai']
+  },
+  {
+    slug: 'tor-anonymity-network-security',
+    moduleId: 'anpd-core-foundations',
+    order: 4,
+    title: 'Redes de Anonimato (TOR), Sniffers, Traffic Shaping & Protocolos Seguros',
+    subtitle: 'Roteamento Cebola (Redes TOR, Guard/Middle/Exit, .onion), sniffers, traffic shaping, IPsec/DNSSEC/SPF/DKIM/DMARC e Wi-Fi 802.1X/WPA3.',
+    duration: '15 min',
+    difficulty: 'Advanced',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Descrever o funcionamento interno das Redes TOR (circuitos em 3 saltos, criptografia em camadas e serviços .onion)',
+      'Relacionar sniffers, traffic shaping, IPsec/DNSSEC/e-mail seguro e 802.1X/WPA3 à proteção de dados e perícia'
+    ],
+    tags: ['tor', 'onion-routing', 'anonymity', 'sniffers', 'traffic-shaping', 'ipsec', 'dnssec']
   }
 ];
 

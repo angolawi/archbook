@@ -77,6 +77,10 @@ import { overlay as digitalForensicsCustodyOs } from './digital-forensics-custod
 import { overlay as securityArchitectureBcmDr } from './security-architecture-bcm-dr';
 import { overlay as governancePpsiCsfItil } from './governance-ppsi-csf-itil';
 import { overlay as lgpdAnpdMarcoCivilEca } from './lgpd-anpd-marco-civil-eca';
+import { overlay as webApisLanguagesTranslators } from './web-apis-languages-translators';
+import { overlay as databasesSqliteLogsNosql } from './databases-sqlite-logs-nosql';
+import { overlay as aiMlDlNlpLlms } from './ai-ml-dl-nlp-llms';
+import { overlay as torAnonymityNetworkSecurity } from './tor-anonymity-network-security';
 
 export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'requirements-constraints': requirementsConstraints,
@@ -156,5 +160,9 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'digital-forensics-custody-os': digitalForensicsCustodyOs,
   'security-architecture-bcm-dr': securityArchitectureBcmDr,
   'governance-ppsi-csf-itil': governancePpsiCsfItil,
-  'lgpd-anpd-marco-civil-eca': lgpdAnpdMarcoCivilEca
+  'lgpd-anpd-marco-civil-eca': lgpdAnpdMarcoCivilEca,
+  'web-apis-languages-translators': webApisLanguagesTranslators,
+  'databases-sqlite-logs-nosql': databasesSqliteLogsNosql,
+  'ai-ml-dl-nlp-llms': aiMlDlNlpLlms,
+  'tor-anonymity-network-security': torAnonymityNetworkSecurity
 };

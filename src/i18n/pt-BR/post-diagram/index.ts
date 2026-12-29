@@ -77,6 +77,10 @@ import { postDiagramPtBr as digitalForensicsCustodyOs } from './digital-forensic
 import { postDiagramPtBr as securityArchitectureBcmDr } from './security-architecture-bcm-dr';
 import { postDiagramPtBr as governancePpsiCsfItil } from './governance-ppsi-csf-itil';
 import { postDiagramPtBr as lgpdAnpdMarcoCivilEca } from './lgpd-anpd-marco-civil-eca';
+import { postDiagramPtBr as webApisLanguagesTranslators } from './web-apis-languages-translators';
+import { postDiagramPtBr as databasesSqliteLogsNosql } from './databases-sqlite-logs-nosql';
+import { postDiagramPtBr as aiMlDlNlpLlms } from './ai-ml-dl-nlp-llms';
+import { postDiagramPtBr as torAnonymityNetworkSecurity } from './tor-anonymity-network-security';
 
 export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'requirements-constraints': requirementsConstraints,
@@ -156,5 +160,9 @@ export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'digital-forensics-custody-os': digitalForensicsCustodyOs,
   'security-architecture-bcm-dr': securityArchitectureBcmDr,
   'governance-ppsi-csf-itil': governancePpsiCsfItil,
-  'lgpd-anpd-marco-civil-eca': lgpdAnpdMarcoCivilEca
+  'lgpd-anpd-marco-civil-eca': lgpdAnpdMarcoCivilEca,
+  'web-apis-languages-translators': webApisLanguagesTranslators,
+  'databases-sqlite-logs-nosql': databasesSqliteLogsNosql,
+  'ai-ml-dl-nlp-llms': aiMlDlNlpLlms,
+  'tor-anonymity-network-security': torAnonymityNetworkSecurity
 };

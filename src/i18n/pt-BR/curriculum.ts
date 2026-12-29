@@ -90,6 +90,12 @@ export const PT_BR_MODULES: Record<string, ModuleTranslation> = {
     shortTitle: 'Governança & LGPD',
     description:
       'NIST 800-53/34/161, CSF 2.0, PPSI/MGI, ITIL 4, LGPD, Resoluções ANPD, Marco Civil e ECA Digital.'
+  },
+  'anpd-core-foundations': {
+    title: 'Software, Bancos de Dados, IA & Anonimato (ANPD)',
+    shortTitle: 'Software, IA & TOR',
+    description:
+      'Dev Web/APIs, C/Java/JS/Python, Tradutores, SQLite/Logs/NoSQL/OLAP, ML/DL/PLN/LLMs e Redes TOR.'
   }
 };
 
@@ -835,6 +841,44 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     objectives: [
       'Aplicar bases legais, direitos dos titulares, papel do Encarregado (Res. 18/2024) e comunicação de incidentes (Res. 15/2024)',
       'Compreender obrigações de plataformas, Marco Civil (Decretos 12.975 e 12.976/2026) e proteção infantojuvenil (Lei 15.211/2025)'
+    ]
+  },
+
+  // 16. Software, Bancos de Dados, IA & Anonimato (ANPD)
+  'web-apis-languages-translators': {
+    title: 'Desenvolvimento Web, APIs, Linguagens (C/Java/JS/Python) & Tradutores',
+    subtitle:
+      'HTML, XML, JSON, REST, GraphQL, C/Java/JS/Python, POO vs Procedural, controle de fluxo, montadores, compiladores, ligadores, interpretadores e SonarQube.',
+    objectives: [
+      'Diferenciar formatos de interoperabilidade (HTML, XML, JSON) e paradigmas de APIs (REST vs GraphQL)',
+      'Comparar linguagens (C, Java, JS, Python), POO vs procedural e o papel de montadores, compiladores, ligadores e interpretadores'
+    ]
+  },
+  'databases-sqlite-logs-nosql': {
+    title: 'Bancos de Dados: SQLite, Logs de Transação, NoSQL & Multidimensional',
+    subtitle:
+      'Arquitetura, modelos lógicos, representação física, SGBDs relacionais e embarcados (SQLite), SQL, transações/logs (WAL/Redo/Undo), NoSQL e OLAP.',
+    objectives: [
+      'Explicar arquitetura de SGBDs, representação física, SQLite embarcado e análise forense/ACID de logs de transação',
+      'Contrastar modelos relacionais, NoSQL (chave-valor, documento, colunar, grafo) e bancos multidimensionais (OLAP)'
+    ]
+  },
+  'ai-ml-dl-nlp-llms': {
+    title: 'Inteligência Artificial, Aprendizado de Máquina, Deep Learning & LLMs',
+    subtitle:
+      'ML supervisionado, não supervisionado, semi-supervisionado, reforço, análise preditiva, Redes Neurais, Deep Learning, PLN, LLMs e IA Generativa.',
+    objectives: [
+      'Distinguir paradigmas de Machine Learning (supervisionado, não supervisionado, semi-supervisionado e reforço) e análise preditiva',
+      'Explicar arquiteturas de Redes Neurais, Deep Learning, PLN, Transformers/LLMs e IA Generativa sob a ótica da LGPD'
+    ]
+  },
+  'tor-anonymity-network-security': {
+    title: 'Redes de Anonimato (TOR), Sniffers, Traffic Shaping & Protocolos Seguros',
+    subtitle:
+      'Roteamento Cebola (Redes TOR, Guard/Middle/Exit, .onion), sniffers, traffic shaping, IPsec/DNSSEC/SPF/DKIM/DMARC e Wi-Fi 802.1X/WPA3.',
+    objectives: [
+      'Descrever o funcionamento interno das Redes TOR (circuitos em 3 saltos, criptografia em camadas e serviços .onion)',
+      'Relacionar sniffers, traffic shaping, IPsec/DNSSEC/e-mail seguro e 802.1X/WPA3 à proteção de dados e perícia'
     ]
   }
 };

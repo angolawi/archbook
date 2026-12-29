@@ -77,6 +77,10 @@ import { DIGITAL_FORENSICS_CUSTODY_OS_DIAGRAM } from '@/data/diagrams/digital-fo
 import { SECURITY_ARCHITECTURE_BCM_DR_DIAGRAM } from '@/data/diagrams/security-architecture-bcm-dr';
 import { GOVERNANCE_PPSI_CSF_ITIL_DIAGRAM } from '@/data/diagrams/governance-ppsi-csf-itil';
 import { LGPD_ANPD_MARCO_CIVIL_ECA_DIAGRAM } from '@/data/diagrams/lgpd-anpd-marco-civil-eca';
+import { WEB_APIS_LANGUAGES_TRANSLATORS_DIAGRAM } from '@/data/diagrams/web-apis-languages-translators';
+import { DATABASES_SQLITE_LOGS_NOSQL_DIAGRAM } from '@/data/diagrams/databases-sqlite-logs-nosql';
+import { AI_ML_DL_NLP_LLMS_DIAGRAM } from '@/data/diagrams/ai-ml-dl-nlp-llms';
+import { TOR_ANONYMITY_NETWORK_SECURITY_DIAGRAM } from '@/data/diagrams/tor-anonymity-network-security';
 
 export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'requirements-constraints': REQUIREMENTS_CONSTRAINTS_DIAGRAM,
@@ -156,7 +160,11 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'digital-forensics-custody-os': DIGITAL_FORENSICS_CUSTODY_OS_DIAGRAM,
   'security-architecture-bcm-dr': SECURITY_ARCHITECTURE_BCM_DR_DIAGRAM,
   'governance-ppsi-csf-itil': GOVERNANCE_PPSI_CSF_ITIL_DIAGRAM,
-  'lgpd-anpd-marco-civil-eca': LGPD_ANPD_MARCO_CIVIL_ECA_DIAGRAM
+  'lgpd-anpd-marco-civil-eca': LGPD_ANPD_MARCO_CIVIL_ECA_DIAGRAM,
+  'web-apis-languages-translators': WEB_APIS_LANGUAGES_TRANSLATORS_DIAGRAM,
+  'databases-sqlite-logs-nosql': DATABASES_SQLITE_LOGS_NOSQL_DIAGRAM,
+  'ai-ml-dl-nlp-llms': AI_ML_DL_NLP_LLMS_DIAGRAM,
+  'tor-anonymity-network-security': TOR_ANONYMITY_NETWORK_SECURITY_DIAGRAM
 };
 
 export function getDiagramForLesson(slug: string): LessonDiagramSpec | undefined {
