@@ -770,5 +770,35 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Segurança de contêineres nas 5 camadas do NIST 800-190 (set/2017): SCC, SELinux, RBAC, Admission Controllers (OPA), KMS no etcd e eBPF (ACS).',
     details:
       'O OpenShift impõe SCC (restricted-v2), RHCOS imutável com SELinux Enforcing, imagens mínimas UBI, controle OPA/Kyverno e detecção de syscalls em runtime via eBPF/ACS.'
+  },
+  'zero-trust-ad-hardening-terms': {
+    term: 'Zero Trust (PDP/PEP/ZTNA) & AD Hardening',
+    summary: 'Arquitetura Zero Trust (NIST SP 800-207, ago/2020) com PDP/PEP e endurecimento de AD (NTLM, SPN, TGS, LAPS, WDAC, VBS, TPM, UEFI).',
+    details:
+      'Inclui níveis de identidade NIST SP 800-63 (IAL, AAL, FAL), defesa contra Kerberoasting (SPN/TGS/RC4) e AS-REP Roasting, além de LAPS, WDAC e VBS/TPM.'
+  },
+  'crypto-modes-hash-mac': {
+    term: 'Cifras Simétricas, Modos (ECB/CBC/CTR/GCM) & HMAC',
+    summary: 'AES, TDEA, IDEA, RC4, modos de operação (ECB, CBC, CTR, GCM/GMAC/GHASH/AAD/SIV), padding oracle (POODLE), HMAC e KDF.',
+    details:
+      'AES-GCM provê AEAD (autenticidade + confidencialidade) com nonce/IV único. ECB vaza padrões (não é IND-CPA). HMAC-SHA e X3DH garantem integridade e sigilo no Signal.'
+  },
+  'pki-x509-icp-brasil': {
+    term: 'PKI, X.509, CRL/OCSP & ICP-Brasil',
+    summary: 'Infraestrutura de Chaves Públicas (AC, AR, EE, CN, SAN), revogação (CRL/LCR, OCSP), RSA (OAEP/PSS), ECC (ECDHE/ECDSA/ES256) e ICP-Brasil.',
+    details:
+      'Regida no Brasil pela MP 2.200-2/2001 e pelo ITI (ICP-Brasil), seguindo perfis X.509 da RFC 5280 e OCSP da RFC 6960.'
+  },
+  'pqc-fips-203-204-205': {
+    term: 'Criptografia Pós-Quântica (ML-KEM, ML-DSA, SLH-DSA)',
+    summary: 'Padrões NIST FIPS 203, 204 e 205 (13 ago/2024) contra ameaça CRQC/Shor/HNDL: reticulados (MLWE/LWE) e hashes stateless (FORS/WOTS/XMSS/LMS).',
+    details:
+      'Inclui troca híbrida (X25519MLKEM768), inventário CBOM, mecanismos KEM (RSA-KEM, ML-KEM) e contexto quântico (QFT, BHT, OTS).'
+  },
+  'hsm-fips-140-3-pam': {
+    term: 'HSM (FIPS 140-3), KMIP & Cofres PAM',
+    summary: 'Módulos de segurança de hardware (FIPS 140-3, mar/2019; TRNG, NVRAM, JCE, PKCS#11, KMIP) e gestão de acesso privilegiado (PAM, RDP, SSH, DBA).',
+    details:
+      'HSMs protegem chaves raiz contra adulteração física; plataformas PAM aplicam cofre de senhas, rotação automática, acesso JIT e gravação de sessões.'
   }
 };

@@ -1100,5 +1100,55 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'O OpenShift impõe SCC (restricted-v2), RHCOS imutável com SELinux Enforcing, imagens mínimas UBI, controle OPA/Kyverno e detecção de syscalls em runtime via eBPF/ACS.',
     lessonSlug: 'cloud-containers-openshift',
     aliases: ['SCC', 'RHCOS', 'SELinux', 'RBAC', 'OPA', 'KMS', 'ESO', 'ACS', 'UBI', 'UID', 'VM', 'GCM', 'AES-256', 'RCE']
+  },
+  {
+    id: 'zero-trust-ad-hardening-terms',
+    term: 'Zero Trust (PDP/PEP/ZTNA) & AD Hardening',
+    category: 'Security',
+    summary: 'Arquitetura Zero Trust (NIST SP 800-207, ago/2020) com PDP/PEP e endurecimento de AD (NTLM, SPN, TGS, LAPS, WDAC, VBS, TPM, UEFI).',
+    details:
+      'Inclui níveis de identidade NIST SP 800-63 (IAL, AAL, FAL), defesa contra Kerberoasting (SPN/TGS/RC4) e AS-REP Roasting, além de LAPS, WDAC e VBS/TPM.',
+    lessonSlug: 'zero-trust-iam-ad-hardening',
+    aliases: ['ZTNA', 'PDP', 'PE', 'PA', 'PEP', 'IAL', 'AAL', 'AAL2', 'AAL3', 'FAL', 'NTLM', 'SPN', 'TGS', 'AS-REP', 'LSASS', 'LAPS', 'WDAC', 'VBS', 'TPM', 'UEFI', 'LDAP', 'RHEL']
+  },
+  {
+    id: 'crypto-modes-hash-mac',
+    term: 'Cifras Simétricas, Modos (ECB/CBC/CTR/GCM) & HMAC',
+    category: 'Security',
+    summary: 'AES, TDEA, IDEA, RC4, modos de operação (ECB, CBC, CTR, GCM/GMAC/GHASH/AAD/SIV), padding oracle (POODLE), HMAC e KDF.',
+    details:
+      'AES-GCM provê AEAD (autenticidade + confidencialidade) com nonce/IV único. ECB vaza padrões (não é IND-CPA). HMAC-SHA e X3DH garantem integridade e sigilo no Signal.',
+    lessonSlug: 'crypto-classic-pki-signal',
+    aliases: ['AEAD', 'AES', 'AES-128', 'AES-CBC', 'AES-CTR', 'AES-ECB', 'AES-GCM', 'AES-NI', 'ECB', 'CBC', 'CTR', 'CFB', 'OFB', 'GHASH', 'GMAC', 'AAD', 'SIV', 'TDEA', 'IDEA', 'RC4', 'DES', 'HMAC', 'HMAC-SHA', 'KDF', 'IV', 'XOR', 'IND-CPA', 'CPA', 'KPA', 'SPA', 'DPA', 'POODLE', 'X3DH', 'RBG']
+  },
+  {
+    id: 'pki-x509-icp-brasil',
+    term: 'PKI, X.509, CRL/OCSP & ICP-Brasil',
+    category: 'Security',
+    summary: 'Infraestrutura de Chaves Públicas (AC, AR, EE, CN, SAN), revogação (CRL/LCR, OCSP), RSA (OAEP/PSS), ECC (ECDHE/ECDSA/ES256) e ICP-Brasil.',
+    details:
+      'Regida no Brasil pela MP 2.200-2/2001 e pelo ITI (ICP-Brasil), seguindo perfis X.509 da RFC 5280 e OCSP da RFC 6960.',
+    lessonSlug: 'crypto-classic-pki-signal',
+    aliases: ['PKI', 'AC', 'AR', 'EE', 'CN', 'SAN', 'CRL', 'LCR', 'OCSP', 'ITI', 'MP', 'SFN', 'RSA', 'RSA-1024', 'RSA-2048', 'RSA-3072', 'RSA-4096', 'OAEP', 'PSS', 'PKCS', 'ECC', 'ECDH', 'ECDHE', 'ECDLP', 'ECDSA', 'ES256', 'DH', 'MITM', 'SHA-1', 'SHA-2', 'SHA-256', 'SHA-3', 'SHA-384', 'SHA-512']
+  },
+  {
+    id: 'pqc-fips-203-204-205',
+    term: 'Criptografia Pós-Quântica (ML-KEM, ML-DSA, SLH-DSA)',
+    category: 'Security',
+    summary: 'Padrões NIST FIPS 203, 204 e 205 (13 ago/2024) contra ameaça CRQC/Shor/HNDL: reticulados (MLWE/LWE) e hashes stateless (FORS/WOTS/XMSS/LMS).',
+    details:
+      'Inclui troca híbrida (X25519MLKEM768), inventário CBOM, mecanismos KEM (RSA-KEM, ML-KEM) e contexto quântico (QFT, BHT, OTS).',
+    lessonSlug: 'post-quantum-hsm-pam',
+    aliases: ['PQC', 'ML-KEM', 'ML-DSA', 'SLH-DSA', 'CRYSTALS', 'SPHINCS', 'X25519', 'X25519MLKEM768', 'CRQC', 'HNDL', 'SHOR', 'QFT', 'BHT', 'CBOM', 'KEM', 'RSA-KEM', 'LWE', 'MLWE', 'FORS', 'WOTS', 'OTS', 'XMSS', 'LMS', 'DSA', 'STATELESS']
+  },
+  {
+    id: 'hsm-fips-140-3-pam',
+    term: 'HSM (FIPS 140-3), KMIP & Cofres PAM',
+    category: 'Security',
+    summary: 'Módulos de segurança de hardware (FIPS 140-3, mar/2019; TRNG, NVRAM, JCE, PKCS#11, KMIP) e gestão de acesso privilegiado (PAM, RDP, SSH, DBA).',
+    details:
+      'HSMs protegem chaves raiz contra adulteração física; plataformas PAM aplicam cofre de senhas, rotação automática, acesso JIT e gravação de sessões.',
+    lessonSlug: 'post-quantum-hsm-pam',
+    aliases: ['HSM', 'TRNG', 'NVRAM', 'JCE', 'KMIP', 'PAM', 'DBA', 'RDP', 'SSH', 'SPB', 'SSE-S3', 'QUIC', 'MTU', 'HA']
   }
 ];
