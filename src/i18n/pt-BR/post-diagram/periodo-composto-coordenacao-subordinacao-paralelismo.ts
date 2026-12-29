@@ -1,0 +1,182 @@
+import type { PostDiagramTranslation } from '@/i18n/types';
+
+export const postDiagramPtBr: PostDiagramTranslation = {
+  "tradeoffs": [
+    {
+      "approach": "Oração Reduzida vs Oração Desenvolvida",
+      "strengths": "Reduzidas dão concisão; desenvolvidas explicitam o conector lógico sem ambiguidade.",
+      "weaknesses": "Reduzida de gerúndio mal posicionada pode gerar ambiguidade entre causa, tempo e condição.",
+      "bestFor": "Usar desenvolvida quando for crucial deixar claro se a relação é causal, temporal ou condicional."
+    }
+  ],
+  "failureModes": [
+    {
+      "name": "Quebra de Paralelismo em Enumerações de Relatório",
+      "symptom": "Misturar substantivos, orações com 'que' e verbos no infinitivo após o mesmo verbo regente.",
+      "mitigation": "Uniformizar todos os elementos coordenados na mesma classe/estrutura."
+    }
+  ],
+  "codeExample": {
+    "title": "Guia de Teste Rápido — Subordinação & Paralelismo",
+    "summary": "Heurísticas para resolver questões FGV em segundos."
+  },
+  "quiz": {
+    "per-fgv-1": {
+      "question": "Texto: 'Os sistemas de pagamento, que passaram por auditoria independente, receberam certificação.' Ao retirar as duas vírgulas da frase original, ocorre a seguinte alteração de sentido:",
+      "options": [
+        "Passa-se a afirmar que todos os sistemas de pagamento receberam certificação sem auditoria",
+        "Restringe-se a certificação apenas aos sistemas de pagamento que passaram por auditoria independente",
+        "Transforma-se o pronome relativo 'que' em conjunção integrante explicativa",
+        "Anula-se a concordância verbal entre 'sistemas' e 'receberam'",
+        "Inverte-se a ordem lógica transformando a frase em oração sem sujeito"
+      ],
+      "explanation": "(A) Errada: a auditoria continua sendo critério. (B) Correta: sem vírgulas, a oração adjetiva deixa de ser explicativa (todos passaram por auditoria) e torna-se restritiva (apenas os que passaram) (Celso Cunha, Cap. 18, pp. 615–617). (C) Errada: continua pronome relativo. (D) e (E) Erradas: a sintaxe do sujeito permanece intacta."
+    },
+    "per-fgv-2": {
+      "question": "Assinale a alternativa em que o período respeita integralmente o paralelismo sintático e semântico.",
+      "options": [
+        "A norma exige o registro dos acessos, que as senhas sejam trocadas e auditoria semestral.",
+        "O comitê decidiu ampliar a fiscalização e pela redução imediata das tarifas.",
+        "O plano busca não só garantir a transparência, mas também fortalecer a confiança.",
+        "Comparou-se o relatório deste trimestre com o departamento financeiro do ano passado.",
+        "O sistema precisa de atualização contínua e que os usuários façam backup."
+      ],
+      "explanation": "(A) Errada: mistura sintagma nominal com oração desenvolvida. (B) Errada: mistura infinitivo ('ampliar') com sintagma preposicionado ('pela redução'). (C) Correta: mantém infinitivos simétricos ('garantir... e fortalecer...'). (D) Errada: quebra paralelismo semântico ao comparar relatório com departamento. (E) Errada: mistura substantivo com oração."
+    },
+    "per-fgv-3": {
+      "question": "Texto: 'Cumpridas as exigências legais, o órgão autorizou a operação.' A oração reduzida destacada ('Cumpridas as exigências legais') pode ser corretamente desdobrada, mantendo o sentido temporal/condicional mais próximo do original, em:",
+      "options": [
+        "Embora se cumprissem as exigências legais",
+        "Para que se cumprissem as exigências legais",
+        "À medida que se cumpriam as exigências legais",
+        "Depois que se cumpriram as exigências legais",
+        "Conquanto fossem cumpridas as exigências legais"
+      ],
+      "explanation": "(A) e (E) Erradas: 'embora' e 'conquanto' expressam concessão. (B) Errada: 'para que' indica finalidade posterior. (C) Errada: indica simultaneidade progressiva, não conclusão prévia. (D) Correta: o particípio 'Cumpridas' indica ação anterior concluída no tempo (= 'Depois que / Assim que se cumpriram')."
+    },
+    "per-fgv-4": {
+      "question": "Texto: 'É fundamental que as instituições mantenham reservas adequadas.' A oração subordinada 'que as instituições mantenham reservas adequadas' classifica-se como:",
+      "options": [
+        "subordinada substantiva subjetiva",
+        "subordinada adjetiva restritiva",
+        "subordinada adverbial consecutiva",
+        "coordenada sindética explicativa",
+        "subordinada substantiva objetiva indireta"
+      ],
+      "explanation": "(A) Correta: substitui-se por 'ISSO' ('É fundamental ISSO' -> 'ISSO é fundamental'), exercendo papel de sujeito da oração principal (Celso Cunha, Cap. 18, p. 614). (B) Errada: não há antecedente nominal. (C), (D) e (E) Erradas: não há verbo transitivo indireto nem valor consecutivo/explicativo."
+    },
+    "per-fgv-5": {
+      "question": "Texto: 'Investindo em prevenção, a instituição evitará prejuízos futuros.' A oração reduzida de gerúndio ('Investindo em prevenção') expressa ideia de:",
+      "options": [
+        "concessão, equivalendo a 'embora invista'",
+        "comparação, equivalendo a 'como investe'",
+        "finalidade, equivalendo a 'a fim de investir'",
+        "proporção, equivalendo a 'à medida que investe'",
+        "condição, equivalendo a 'se investir em prevenção'"
+      ],
+      "explanation": "(A) Errada: não há oposição. (B) Errada: não compara dois elementos. (C) Errada: investir é o meio/condição prévia, não o fim. (D) Errada: o verbo principal está no futuro do presente indicando consequência condicional. (E) Correta: gerúndio associado a verbo principal no futuro expressa hipótese condicional ('Se investir...')."
+    },
+    "per-fgv-6": {
+      "question": "Assinale a frase em que a palavra 'que' NÃO atua como pronome relativo.",
+      "options": [
+        "O documento que protocolamos ontem já foi analisado.",
+        "A equipe percebeu que o servidor apresentava instabilidade.",
+        "A norma que entrou em vigor exige maior transparência.",
+        "O sistema que monitoramos registrou pico de acessos.",
+        "A cláusula que revisamos trata da proteção de dados."
+      ],
+      "explanation": "(A), (C), (D) e (E) Erradas: em todas, 'que' retoma um substantivo anterior e equivale a 'o qual / a qual'. (B) Correta: 'percebeu ISSO' — 'que' é conjunção integrante introduzindo oração subordinada substantiva objetiva direta."
+    },
+    "per-fgv-7": {
+      "question": "Texto: 'O regulador editou a norma, e as instituições ajustaram seus sistemas.' Do ponto de vista sintático-estilístico (Othon M. Garcia), ao transformar essa coordenação em subordinação para dar relevância ao ajuste dos sistemas, obtém-se:",
+      "options": [
+        "Quando o regulador editou a norma, as instituições ajustaram seus sistemas.",
+        "As instituições ajustaram seus sistemas, mas o regulador editou a norma.",
+        "O regulador editou a norma, logo as instituições não ajustaram seus sistemas.",
+        "Embora o regulador editasse a norma, as instituições não se ajustaram.",
+        "O regulador editou a norma ou as instituições ajustaram seus sistemas."
+      ],
+      "explanation": "(A) Correta: transforma o primeiro fato em oração subordinada adverbial temporal e mantém 'as instituições ajustaram seus sistemas' como oração principal em destaque (Othon M. Garcia, 1. Fr., Cap. I, 1.5.2). (B), (C), (D) e (E) Erradas: mantêm coordenação ou alteram o sentido para oposição/alternância."
+    },
+    "per-fgv-8": {
+      "question": "Texto: 'Quanto mais complexo o algoritmo, maior a necessidade de auditoria.' A relação lógica estabelecida entre as orações é de:",
+      "options": [
+        "conformidade",
+        "finalidade",
+        "proporcionalidade",
+        "alternância",
+        "explicação"
+      ],
+      "explanation": "(A), (B), (D) e (E) Erradas: não indicam regra, objetivo, escolha nem justificativa. (C) Correta: a correlação 'Quanto mais... maior' expressa variação simultânea e proporcional (Celso Cunha, Cap. 16, p. 603)."
+    },
+    "per-fgv-9": {
+      "question": "Assinale a alternativa que apresenta uma oração subordinada substantiva completiva nominal.",
+      "options": [
+        "Convém que todos os logs sejam preservados.",
+        "O comitê decidiu que todos os logs serão preservados.",
+        "Temos certeza de que todos os logs serão preservados.",
+        "Os logs que foram preservados estão íntegros.",
+        "Preservamos os logs para que a auditoria os analise."
+      ],
+      "explanation": "(A) Errada: subjetiva ('Convém ISSO'). (B) Errada: objetiva direta ('decidiu ISSO'). (C) Correta: completa o sentido do substantivo abstrato 'certeza' com preposição 'de' ('temos certeza DISSO'). (D) Errada: adjetiva restritiva. (E) Errada: adverbial final."
+    },
+    "per-fgv-10": {
+      "question": "Texto: 'O sistema falhou; os dados, porém, permaneceram íntegros.' A oração destacada classifica-se como:",
+      "options": [
+        "coordenada assindética",
+        "subordinada adverbial concessiva",
+        "subordinada substantiva apositiva",
+        "coordenada sindética adversativa",
+        "subordinada adverbial conformativa"
+      ],
+      "explanation": "(A) Errada: possui conjunção ('porém'), logo é sindética. (B) Errada: 'porém' é coordenativo adversativo com verbo no indicativo. (C) e (E) Erradas: não explica termo nominal nem indica conformidade. (D) Correta: oração coordenada ligada pela conjunção adversativa 'porém' deslocada entre vírgulas."
+    }
+  },
+  "interviewQuestions": [
+    {
+      "prompt": "Como identificar se 'que' introduz uma oração substantiva ou adjetiva em períodos longos?",
+      "strongAnswerHint": "Se a oração inteira puder ser substituída por 'ISSO', 'que' é conjunção integrante (substantiva); se 'que' retomar um nome anterior e puder ser trocado por 'o qual / a qual', é pronome relativo (adjetiva)."
+    }
+  ],
+  "furtherReadingNotes": [
+    "Capítulo 18 — O Período e sua Construção (pp. 607–632)."
+  ],
+  "theory": [
+    {
+      "title": "1. O Problema de Leitura e Escrita que o Tema Resolve",
+      "summary": "A FGV constrói grande parte de suas questões de sintaxe e reescrita sobre períodos longos: quem não distingue uma oração que restringe de uma que explica, ou não percebe uma quebra de paralelismo, escolhe alternativas gramaticalmente defeituosas ou com sentido alterado.",
+      "keyPoints": [
+        "Problema na leitura: uma única vírgula antes de uma oração adjetiva ('os bancos, que aderiram...') muda o sentido de 'apenas alguns bancos' para 'todos os bancos'.",
+        "Problema na escrita (Othon M. Garcia, 1. Fr., Cap. I, 1.4.1–1.4.5): usar apenas coordenação ('falsa coordenação') deixa no mesmo plano ideias principais e secundárias, enquanto quebrar o paralelismo ('gosto de ler e que escrevam') produz frases truncadas."
+      ]
+    },
+    {
+      "title": "2. Teoria Passo a Passo: Coordenação × Subordinação",
+      "summary": "Classificação das orações no período composto conforme a dependência sintática (Celso Cunha, Cap. 18, pp. 607–632; Othon M. Garcia, 1. Fr., Cap. I, 1.4.1).",
+      "keyPoints": [
+        "Período composto por coordenação: reúne orações sintaticamente independentes. Podem ser assindéticas (sem conjunção, ligadas por pausa/pontuação) ou sindéticas (com conjunção: aditiva, adversativa, alternativa, conclusiva ou explicativa).",
+        "Período composto por subordinação: uma oração (subordinada) exerce função sintática dentro de outra (oração principal), funcionando como substantivo, adjetivo ou advérbio.",
+        "Subordinadas Substantivas (Celso Cunha, Cap. 18, p. 614): iniciadas geralmente pelas conjunções integrantes 'que' ou 'se' (testáveis pela substituição por 'ISSO'). Exercem função de sujeito (subjetiva: 'Convém que revise'), objeto direto (objetiva direta: 'Espero que revise'), objeto indireto, complemento nominal, predicativo ou aposto.",
+        "Subordinadas Adjetivas (Celso Cunha, Cap. 18, pp. 615–617): iniciadas por pronome relativo ('que', 'o qual', 'cujo', 'onde'). Dividem-se em Restritivas (sem vírgulas — delimitam parte do conjunto) e Explicativas (entre vírgulas — atribuem qualidade a todo o conjunto).",
+        "Subordinadas Adverbiais (Celso Cunha, Cap. 18, pp. 618–622): funcionam como adjunto adverbial da principal, expressando causa, consequência, condição, concessão, comparação, conformidade, finalidade, proporção ou tempo."
+      ]
+    },
+    {
+      "title": "3. Teoria Passo a Passo: Orações Reduzidas e Paralelismo",
+      "summary": "Transformação de orações reduzidas em desenvolvidas e simetria formal/semântica na coordenação (Othon M. Garcia, 1. Fr., Cap. I, 1.4.5; 3. Par., Cap. IV, 4.4.5.2; Resumo 07).",
+      "keyPoints": [
+        "Orações Reduzidas (Celso Cunha, Cap. 18, pp. 623–632): não têm conector e trazem o verbo numa forma nominal (infinitivo, gerúndio ou particípio). Exemplo: 'Terminada a auditoria, publicou-se a ata' (= 'Quando/Depois que terminou a auditoria...'). Na FGV, desdobrá-las exige escolher o conector lógico exato e o modo verbal adequado.",
+        "Paralelismo Sintático: termos coordenados devem manter a mesma estrutura gramatical. Errado: 'O plano visa à eficiência e reduzir custos' (substantivo + verbo no infinitivo). Correto: 'O plano visa à eficiência e à redução de custos' (ou 'visa ser eficiente e reduzir custos').",
+        "Paralelismo Semântico: além da forma, as ideias coordenadas devem pertencer a categorias lógicas compatíveis, evitando comparações assimétricas ('Comparou a inflação de 2025 com o Banco Central' em vez de '...com a de 2024')."
+      ]
+    },
+    {
+      "title": "4. Como a FGV Cobra Período Composto e Paralelismo",
+      "summary": "A banca combina reconhecimento de valor semântico em orações reduzidas, distinção restritiva × explicativa e identificação de quebra de paralelismo em itens de correção gramatical [VERIFICAR frequência estatística].",
+      "keyPoints": [
+        "O teste do 'ISSO' separa conjunção integrante ('Espero que venha' -> 'Espero ISSO') de pronome relativo ('O relatório que veio' -> 'O relatório o qual veio').",
+        "Reduzidas de gerúndio frequentemente mascaram valor temporal, causal, condicional ou concessivo — a FGV pede para identificar esse valor."
+      ]
+    }
+  ]
+};

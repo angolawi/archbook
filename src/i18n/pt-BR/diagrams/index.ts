@@ -82,6 +82,9 @@ import { overlay as databasesSqliteLogsNosql } from './databases-sqlite-logs-nos
 import { overlay as aiMlDlNlpLlms } from './ai-ml-dl-nlp-llms';
 import { overlay as torAnonymityNetworkSecurity } from './tor-anonymity-network-security';
 import { overlay as coesaoConectoresRelacoesLogicas } from './coesao-conectores-relacoes-logicas';
+import { overlay as ortografiaClassesEstruturaFrase } from './ortografia-classes-estrutura-frase';
+import { overlay as periodoCompostoCoordenacaoSubordinacaoParalelismo } from './periodo-composto-coordenacao-subordinacao-paralelismo';
+import { overlay as pontuacaoTemposModosColocacao } from './pontuacao-tempos-modos-colocacao';
 
 export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'requirements-constraints': requirementsConstraints,
@@ -166,5 +169,8 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'databases-sqlite-logs-nosql': databasesSqliteLogsNosql,
   'ai-ml-dl-nlp-llms': aiMlDlNlpLlms,
   'tor-anonymity-network-security': torAnonymityNetworkSecurity,
-  'coesao-conectores-relacoes-logicas': coesaoConectoresRelacoesLogicas
+  'coesao-conectores-relacoes-logicas': coesaoConectoresRelacoesLogicas,
+  'ortografia-classes-estrutura-frase': ortografiaClassesEstruturaFrase,
+  'periodo-composto-coordenacao-subordinacao-paralelismo': periodoCompostoCoordenacaoSubordinacaoParalelismo,
+  'pontuacao-tempos-modos-colocacao': pontuacaoTemposModosColocacao
 };

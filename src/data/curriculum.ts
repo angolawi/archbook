@@ -1402,9 +1402,41 @@ export const LESSONS: LessonMeta[] = [
 
   // 17. Língua Portuguesa (BACEN 2026 — Banca FGV)
   {
-    slug: 'coesao-conectores-relacoes-logicas',
+    slug: 'ortografia-classes-estrutura-frase',
     moduleId: 'fgv-portuguese',
     order: 1,
+    title: 'Ortografia Oficial, Classes de Palavras e Estrutura da Frase',
+    subtitle: 'Acordo Ortográfico (acentuação, hífen, porquês, homônimos), classes variáveis e invariáveis e termos da oração (Celso Cunha & Othon M. Garcia).',
+    duration: '18 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Aplicar as regras do Acordo Ortográfico vigente (acentuação, hífen e grafia de homônimos/parônimos)',
+      'Identificar classes de palavras e funções sintáticas essenciais, integrantes e acessórias na frase'
+    ],
+    tags: ['portugues-fgv', 'ortografia', 'morfologia', 'sintaxe', 'bacen']
+  },
+  {
+    slug: 'periodo-composto-coordenacao-subordinacao-paralelismo',
+    moduleId: 'fgv-portuguese',
+    order: 2,
+    title: 'Período Composto: Coordenação, Subordinação e Paralelismo',
+    subtitle: 'Encadeamento e hierarquização, orações substantivas, adjetivas (restritivas × explicativas), adverbiais, reduzidas e paralelismo sintático-semântico.',
+    duration: '19 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Distinguir coordenação de subordinação e diferenciar orações adjetivas restritivas de explicativas',
+      'Corrigir quebras de paralelismo sintático e semântico e desdobrar orações reduzidas em reescritas FGV'
+    ],
+    tags: ['portugues-fgv', 'periodo-composto', 'subordinacao', 'paralelismo', 'bacen']
+  },
+  {
+    slug: 'coesao-conectores-relacoes-logicas',
+    moduleId: 'fgv-portuguese',
+    order: 3,
     title: 'Coesão, Conectores e Relações Lógicas',
     subtitle: 'Referenciação (anáfora, catáfora, dêixis), sequenciação, conectores coordenativos e subordinativos, contrastes (causa × explicação, concessão × adversidade) e reescrita FGV.',
     duration: '20 min',
@@ -1416,6 +1448,22 @@ export const LESSONS: LessonMeta[] = [
       'Diferenciar relações lógicas próximas (causa × explicação, concessão × adversidade, consequência × conclusão) na troca de conectores e pontuação'
     ],
     tags: ['portugues-fgv', 'coesao', 'conectores', 'relacoes-logicas', 'reescrita', 'bacen']
+  },
+  {
+    slug: 'pontuacao-tempos-modos-colocacao',
+    moduleId: 'fgv-portuguese',
+    order: 4,
+    title: 'Pontuação, Tempos/Modos Verbais e Colocação Pronominal',
+    subtitle: 'Vírgula sintática e melódica, ponto e vírgula, dois-pontos, valores do indicativo/subjuntivo/imperativo e próclise, mesóclise e ênclise.',
+    duration: '20 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Aplicar regras de pontuação sem separar sujeito-verbo-complemento e identificar alterações de sentido pela vírgula',
+      'Empregar tempos e modos verbais (correlação verbal) e colocação de pronomes átonos segundo a norma culta'
+    ],
+    tags: ['portugues-fgv', 'pontuacao', 'verbos', 'colocacao-pronominal', 'bacen']
   }
 ];
 

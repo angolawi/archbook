@@ -889,6 +889,24 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
   },
 
   // 17. Língua Portuguesa (BACEN 2026 — Banca FGV)
+  'ortografia-classes-estrutura-frase': {
+    title: 'Ortografia Oficial, Classes de Palavras e Estrutura da Frase',
+    subtitle:
+      'Acordo Ortográfico (acentuação, hífen, porquês, homônimos), classes variáveis e invariáveis e termos da oração (Celso Cunha & Othon M. Garcia).',
+    objectives: [
+      'Aplicar as regras do Acordo Ortográfico vigente (acentuação, hífen e grafia de homônimos/parônimos)',
+      'Identificar classes de palavras e funções sintáticas essenciais, integrantes e acessórias na frase'
+    ]
+  },
+  'periodo-composto-coordenacao-subordinacao-paralelismo': {
+    title: 'Período Composto: Coordenação, Subordinação e Paralelismo',
+    subtitle:
+      'Encadeamento e hierarquização, orações substantivas, adjetivas (restritivas × explicativas), adverbiais, reduzidas e paralelismo sintático-semântico.',
+    objectives: [
+      'Distinguir coordenação de subordinação e diferenciar orações adjetivas restritivas de explicativas',
+      'Corrigir quebras de paralelismo sintático e semântico e desdobrar orações reduzidas em reescritas FGV'
+    ]
+  },
   'coesao-conectores-relacoes-logicas': {
     title: 'Coesão, Conectores e Relações Lógicas',
     subtitle:
@@ -896,6 +914,15 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     objectives: [
       'Distinguir referenciação anafórica, catafórica, dêitica, elipse e substituição lexical sem gerar ambiguidade',
       'Diferenciar relações lógicas próximas (causa × explicação, concessão × adversidade, consequência × conclusão) na troca de conectores e pontuação'
+    ]
+  },
+  'pontuacao-tempos-modos-colocacao': {
+    title: 'Pontuação, Tempos/Modos Verbais e Colocação Pronominal',
+    subtitle:
+      'Vírgula sintática e melódica, ponto e vírgula, dois-pontos, valores do indicativo/subjuntivo/imperativo e próclise, mesóclise e ênclise.',
+    objectives: [
+      'Aplicar regras de pontuação sem separar sujeito-verbo-complemento e identificar alterações de sentido pela vírgula',
+      'Empregar tempos e modos verbais (correlação verbal) e colocação de pronomes átonos segundo a norma culta'
     ]
   }
 };

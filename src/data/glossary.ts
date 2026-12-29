@@ -1281,5 +1281,34 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'Distingue causa (motivo real) de explicação (justificativa da fala), consequência (efeito) de conclusão (dedução) e adversidade (indicativo) de concessão (subjuntivo).',
     lessonSlug: 'coesao-conectores-relacoes-logicas'
+  },
+  {
+    id: 'ortografia-termos-oracao',
+    term: 'Acordo Ortográfico & Termos da Oração (OD, OI, CN, AA)',
+    category: 'Foundations & Traffic',
+    summary: 'Regras de acentuação e hífen vigentes, classes de palavras e distinção entre Objeto Direto/Indireto, Complemento Nominal (CN) e Adjunto Adnominal (AA).',
+    details:
+      'CN completa nome abstrato com sentido paciente; AA determina ou age junto ao substantivo. O verbo haver (= existir) é impessoal no singular.',
+    lessonSlug: 'ortografia-classes-estrutura-frase',
+    aliases: ['OD', 'OI', 'CN', 'AA', 'COM', 'SEM']
+  },
+  {
+    id: 'periodo-composto-paralelismo',
+    term: 'Período Composto, Adjetivas & Paralelismo (ISSO / o qual)',
+    category: 'Foundations & Traffic',
+    summary: 'Coordenação vs subordinação (substantivas, adjetivas restritivas/explicativas, adverbiais), orações reduzidas e paralelismo sintático.',
+    details:
+      'Adjetiva sem vírgula restringe parte do conjunto; com vírgulas explica todo o conjunto. Paralelismo exige simetria formal nos termos coordenados.',
+    lessonSlug: 'periodo-composto-coordenacao-subordinacao-paralelismo',
+    aliases: ['ISSO', 'TODOS', 'APENAS', 'OS', 'QUE']
+  },
+  {
+    id: 'pontuacao-verbos-colocacao',
+    term: 'Pontuação, Correlação Verbal & Colocação Pronominal',
+    category: 'Foundations & Traffic',
+    summary: 'Vírgula sintática, correlação entre tempos do subjuntivo e indicativo e regras de próclise, mesóclise e ênclise.',
+    details:
+      'Nunca se separa sujeito de verbo por vírgula única. Palavras atrativas exigem próclise, mas vírgula após advérbio anteposto pede ênclise.',
+    lessonSlug: 'pontuacao-tempos-modos-colocacao'
   }
 ];

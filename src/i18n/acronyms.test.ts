@@ -34,7 +34,10 @@ const AUDITED_SLUGS = [
   'network-app-attacks',
   'network-email-security-protocols',
   'wireless-security',
-  'coesao-conectores-relacoes-logicas'
+  'coesao-conectores-relacoes-logicas',
+  'ortografia-classes-estrutura-frase',
+  'periodo-composto-coordenacao-subordinacao-paralelismo',
+  'pontuacao-tempos-modos-colocacao'
 ] as const;
 
 /**
@@ -255,6 +258,14 @@ const NON_TECH_ALLOWLIST = new Set([
   'ERRADA',
   'MAS',
   'EMBORA',
+  'DUAS',
+  'ATIVO',
+  'PASSIVO',
+  'NUNCA',
+  'PROIBIDO',
+  'DISSO',
+  'DEPOIS',
+  'MEIO',
   'Leste',
   'Oeste'
 ]);

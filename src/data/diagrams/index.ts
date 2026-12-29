@@ -82,6 +82,9 @@ import { DATABASES_SQLITE_LOGS_NOSQL_DIAGRAM } from '@/data/diagrams/databases-s
 import { AI_ML_DL_NLP_LLMS_DIAGRAM } from '@/data/diagrams/ai-ml-dl-nlp-llms';
 import { TOR_ANONYMITY_NETWORK_SECURITY_DIAGRAM } from '@/data/diagrams/tor-anonymity-network-security';
 import { COESAO_CONECTORES_RELACOES_LOGICAS_DIAGRAM } from '@/data/diagrams/coesao-conectores-relacoes-logicas';
+import { ORTOGRAFIA_CLASSES_ESTRUTURA_FRASE_DIAGRAM } from '@/data/diagrams/ortografia-classes-estrutura-frase';
+import { PERIODO_COMPOSTO_COORDENACAO_SUBORDINACAO_PARALELISMO_DIAGRAM } from '@/data/diagrams/periodo-composto-coordenacao-subordinacao-paralelismo';
+import { PONTUACAO_TEMPOS_MODOS_COLOCACAO_DIAGRAM } from '@/data/diagrams/pontuacao-tempos-modos-colocacao';
 
 export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'requirements-constraints': REQUIREMENTS_CONSTRAINTS_DIAGRAM,
@@ -166,7 +169,10 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'databases-sqlite-logs-nosql': DATABASES_SQLITE_LOGS_NOSQL_DIAGRAM,
   'ai-ml-dl-nlp-llms': AI_ML_DL_NLP_LLMS_DIAGRAM,
   'tor-anonymity-network-security': TOR_ANONYMITY_NETWORK_SECURITY_DIAGRAM,
-  'coesao-conectores-relacoes-logicas': COESAO_CONECTORES_RELACOES_LOGICAS_DIAGRAM
+  'coesao-conectores-relacoes-logicas': COESAO_CONECTORES_RELACOES_LOGICAS_DIAGRAM,
+  'ortografia-classes-estrutura-frase': ORTOGRAFIA_CLASSES_ESTRUTURA_FRASE_DIAGRAM,
+  'periodo-composto-coordenacao-subordinacao-paralelismo': PERIODO_COMPOSTO_COORDENACAO_SUBORDINACAO_PARALELISMO_DIAGRAM,
+  'pontuacao-tempos-modos-colocacao': PONTUACAO_TEMPOS_MODOS_COLOCACAO_DIAGRAM
 };
 
 export function getDiagramForLesson(slug: string): LessonDiagramSpec | undefined {

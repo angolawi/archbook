@@ -878,5 +878,23 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Relações lógicas entre orações coordenadas e subordinadas e regras de comutação com manutenção de sentido na FGV.',
     details:
       'Distingue causa (motivo real) de explicação (justificativa da fala), consequência (efeito) de conclusão (dedução) e adversidade (indicativo) de concessão (subjuntivo).'
+  },
+  'ortografia-termos-oracao': {
+    term: 'Acordo Ortográfico & Termos da Oração (OD, OI, CN, AA)',
+    summary: 'Regras de acentuação e hífen vigentes, classes de palavras e distinção entre Objeto Direto/Indireto, Complemento Nominal (CN) e Adjunto Adnominal (AA).',
+    details:
+      'CN completa nome abstrato com sentido paciente; AA determina ou age junto ao substantivo. O verbo haver (= existir) é impessoal no singular.'
+  },
+  'periodo-composto-paralelismo': {
+    term: 'Período Composto, Adjetivas & Paralelismo (ISSO / o qual)',
+    summary: 'Coordenação vs subordinação (substantivas, adjetivas restritivas/explicativas, adverbiais), orações reduzidas e paralelismo sintático.',
+    details:
+      'Adjetiva sem vírgula restringe parte do conjunto; com vírgulas explica todo o conjunto. Paralelismo exige simetria formal nos termos coordenados.'
+  },
+  'pontuacao-verbos-colocacao': {
+    term: 'Pontuação, Correlação Verbal & Colocação Pronominal',
+    summary: 'Vírgula sintática, correlação entre tempos do subjuntivo e indicativo e regras de próclise, mesóclise e ênclise.',
+    details:
+      'Nunca se separa sujeito de verbo por vírgula única. Palavras atrativas exigem próclise, mas vírgula após advérbio anteposto pede ênclise.'
   }
 };
