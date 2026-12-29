@@ -20,7 +20,9 @@ const AUDITED_SLUGS = [
   'cloud-containers-openshift',
   'zero-trust-iam-ad-hardening',
   'crypto-classic-pki-signal',
-  'post-quantum-hsm-pam'
+  'post-quantum-hsm-pam',
+  'malware-reverse-engineering',
+  'digital-forensics-custody-os'
 ] as const;
 
 /**
@@ -158,6 +160,24 @@ const NON_TECH_ALLOWLIST = new Set([
   'RFC',
   'CI-CD',
   'S3',
+  'ATT',
+  'CK',
+  'T1027',
+  'T1059',
+  'T1486',
+  'TA0002',
+  'TA0005',
+  'TA0040',
+  'HTML',
+  'UDP',
+  'FTP',
+  'NAT',
+  'OSPF',
+  'MIB-II',
+  'SD',
+  'D8',
+  'FF',
+  'INSUFICIENTE',
   'Leste',
   'Oeste'
 ]);

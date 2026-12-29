@@ -800,5 +800,17 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Módulos de segurança de hardware (FIPS 140-3, mar/2019; TRNG, NVRAM, JCE, PKCS#11, KMIP) e gestão de acesso privilegiado (PAM, RDP, SSH, DBA).',
     details:
       'HSMs protegem chaves raiz contra adulteração física; plataformas PAM aplicam cofre de senhas, rotação automática, acesso JIT e gravação de sessões.'
+  },
+  'malware-re-terms': {
+    term: 'Análise de Malware, Packers (UPX), YARA & Assembly',
+    summary: 'Análise estática/dinâmica (PE, ELF, IAT, OEP, UPX, YARA, SSDEEP, CAPE, AMSI) e engenharia reversa (x86/x64: EAX/RAX, EIP/RIP, ESP/RSP, GDB, IDA).',
+    details:
+      'Inclui detecção de evasão anti-VM (CPUID), assinatura YARA, fuzzy hashing SSDEEP e instruções Assembly (MOV, CALL, JMP) para localizar o OEP.'
+  },
+  'forensics-custody-fs': {
+    term: 'Forense Digital, Cadeia de Custódia & Sistemas de Arquivos',
+    summary: 'NIST SP 800-86 (ago/2006), CPP Arts. 158-A–158-F (Lei 13.964/2019), MFT/ADS/MACB (NTFS/FAT32/EXT4/XFS), Registro (HKCU/HKLM), FBE/TEE e OSINT/LSB.',
+    details:
+      'Cobre aquisição com write-blocker, preservação de memória volátil e nuvem (EBS/EFS/S3/GCS), esteganografia LSB, sanitização (800-88) e dispositivos móveis (800-101).'
   }
 };
