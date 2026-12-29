@@ -812,5 +812,11 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'NIST SP 800-86 (ago/2006), CPP Arts. 158-A–158-F (Lei 13.964/2019), MFT/ADS/MACB (NTFS/FAT32/EXT4/XFS), Registro (HKCU/HKLM), FBE/TEE e OSINT/LSB.',
     details:
       'Cobre aquisição com write-blocker, preservação de memória volátil e nuvem (EBS/EFS/S3/GCS), esteganografia LSB, sanitização (800-88) e dispositivos móveis (800-101).'
+  },
+  'ppsi-itil-cis': {
+    term: 'PPSI, PNSI, ITIL 4 (SVS/SVC) & CIS Controls',
+    summary: 'Programa de Privacidade e SI (PPSI — SGD/MGI/SISP), PNSI (Dec. 9.637/2018), ITIL 4 (SVS, SVC) e CIS Controls v8 (IG1, IG2, IG3).',
+    details:
+      'Estrutura governança federal (PPSI/PNSI/PNCiber, TCU, BCB), cadeia de valor de serviços (ITIL 4) e grupos de implementação progressiva (IG1 a IG3).'
   }
 };

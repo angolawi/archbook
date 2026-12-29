@@ -831,7 +831,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'O CSF 2.0 (2024) adicionou a função GOVERN (GV) às funções Identify (ID), Protect (PR), Detect (DE), Respond (RS) e Recover (RC). O PPSI estrutura diagnóstico e maturidade em órgãos do SISP.',
     lessonSlug: 'governance-ppsi-csf-itil',
-    aliases: ['CSF 2.0', 'GV', 'ID', 'PR', 'DE', 'RS', 'RC']
+    aliases: ['CSF 2.0', 'GV', 'ID', 'PR', 'DE', 'RS', 'RC', 'CSF', 'CSWP', 'GOVERN']
   },
   {
     id: 'rto-rpo-bia',
@@ -840,7 +840,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     summary: 'Métricas de continuidade de negócios (NIST SP 800-34 r1) para perda aceitável de dados (RPO) e tempo de retomada (RTO).',
     details:
       'A BIA identifica processos críticos. O RPO define a janela máxima de perda de dados; o RTO define o tempo máximo de restauração (sempre ≤ MTD).',
-    lessonSlug: 'security-architecture-bcm-dr'
+    lessonSlug: 'security-architecture-bcm-dr',
+    aliases: ['BIA', 'RTO', 'RPO', 'MTD', 'BCM', 'BCP', 'DR', 'DRP', 'SCRM', 'CUI', 'ROI', 'AU', 'CM', 'CP', 'IR', 'RA', 'SC', 'SR']
   },
   {
     id: 'lgpd-res-15-anpd',
@@ -849,7 +850,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     summary: 'Lei Geral de Proteção de Dados (13.709/2018) e regulamento de comunicação de incidentes à ANPD em 3 dias úteis.',
     details:
       'Estabelece bases legais (Art. 7º e 11), direitos dos titulares, papel do Encarregado (Res. 18/2024) e comunicação de incidentes com risco relevante em até 3 dias úteis.',
-    lessonSlug: 'lgpd-anpd-marco-civil-eca'
+    lessonSlug: 'lgpd-anpd-marco-civil-eca',
+    aliases: ['LGPD', 'ANPD', 'DPO', 'ECA', 'ISP', 'STF', 'CF', 'EC', 'LXXIX']
   },
   {
     id: 'red-blue-purple-team',
@@ -1170,5 +1172,15 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Cobre aquisição com write-blocker, preservação de memória volátil e nuvem (EBS/EFS/S3/GCS), esteganografia LSB, sanitização (800-88) e dispositivos móveis (800-101).',
     lessonSlug: 'digital-forensics-custody-os',
     aliases: ['CPP', 'MFT', 'ADS', 'NTFS', 'FAT', 'FAT12', 'FAT32', 'EXT3', 'EXT4', 'XFS', 'MACB', 'HKCU', 'HKLM', 'FBE', 'TEE', 'LSB', 'OSINT', 'POSIX', 'MDM', 'EBS', 'EFS', 'GCS', 'GCP', 'HDD', 'SSD', 'USB', 'ATA', 'JPEG', 'ZIP', 'NT']
+  },
+  {
+    id: 'ppsi-itil-cis',
+    term: 'PPSI, PNSI, ITIL 4 (SVS/SVC) & CIS Controls',
+    category: 'Security',
+    summary: 'Programa de Privacidade e SI (PPSI — SGD/MGI/SISP), PNSI (Dec. 9.637/2018), ITIL 4 (SVS, SVC) e CIS Controls v8 (IG1, IG2, IG3).',
+    details:
+      'Estrutura governança federal (PPSI/PNSI/PNCiber, TCU, BCB), cadeia de valor de serviços (ITIL 4) e grupos de implementação progressiva (IG1 a IG3).',
+    lessonSlug: 'governance-ppsi-csf-itil',
+    aliases: ['PPSI', 'PNSI', 'MGI', 'SGD', 'SISP', 'TCU', 'BCB', 'ITIL', 'SVS', 'SVC', 'IG1', 'IG2', 'IG3', 'IG1-IG2']
   }
 ];

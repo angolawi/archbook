@@ -22,7 +22,10 @@ const AUDITED_SLUGS = [
   'crypto-classic-pki-signal',
   'post-quantum-hsm-pam',
   'malware-reverse-engineering',
-  'digital-forensics-custody-os'
+  'digital-forensics-custody-os',
+  'security-architecture-bcm-dr',
+  'governance-ppsi-csf-itil',
+  'lgpd-anpd-marco-civil-eca'
 ] as const;
 
 /**
@@ -178,6 +181,21 @@ const NON_TECH_ALLOWLIST = new Set([
   'D8',
   'FF',
   'INSUFICIENTE',
+  'MENOR',
+  'B2B',
+  'PT',
+  'N1',
+  'N3',
+  'SN',
+  'ANO',
+  'MESES',
+  'SEM',
+  'TODOS',
+  'VEDA',
+  'IX',
+  'SI',
+  'APLICA',
+  'CONEX',
   'Leste',
   'Oeste'
 ]);
