@@ -712,7 +712,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     summary: 'Ataques de falsificação que redirecionam tráfego na LAN (ARP) ou na resolução de nomes (DNS) para interceptação MitM.',
     details:
       'No ARP spoofing, respostas gratuitas associam o IP do gateway ao MAC do atacante na rede local. No DNS poisoning, registros forjados contaminam o cache do resolvedor; mitigações incluem DAI, portas confiáveis e DNSSEC.',
-    lessonSlug: 'network-app-attacks'
+    lessonSlug: 'network-app-attacks',
+    aliases: ['DNSKEY', 'RRSIG']
   },
   {
     id: 'osi-vs-tcpip',
@@ -1182,5 +1183,45 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Estrutura governança federal (PPSI/PNSI/PNCiber, TCU, BCB), cadeia de valor de serviços (ITIL 4) e grupos de implementação progressiva (IG1 a IG3).',
     lessonSlug: 'governance-ppsi-csf-itil',
     aliases: ['PPSI', 'PNSI', 'MGI', 'SGD', 'SISP', 'TCU', 'BCB', 'ITIL', 'SVS', 'SVC', 'IG1', 'IG2', 'IG3', 'IG1-IG2']
+  },
+  {
+    id: 'web-apis-compilers',
+    term: 'Web APIs (REST/GraphQL/SOAP), XML/XXE & Tradutores',
+    category: 'Foundations & Traffic',
+    summary: 'HTTP/REST (RFC 9110, GET/POST/PUT/DELETE/HEAD), GraphQL, SOAP/XML/XSD/DTD (XXE), POO/DOM e tradutores (GCC, NASM, GAS, JVM, PVM, V8).',
+    details:
+      'Cobre semântica HTTP, riscos OWASP API (API1/API4/API8), execução em VMs (JVM/PVM/V8 JIT), linguagens (JS/POO/CRUD) e etapas de compilação/ligação.',
+    lessonSlug: 'web-apis-languages-translators',
+    aliases: ['CRUD', 'GET', 'POST', 'PUT', 'HEAD', 'URI', 'UTF-8', 'DOM', 'POO', 'SOAP', 'XML', 'XSD', 'DTD', 'XXE', 'GCC', 'NASM', 'GAS', 'JVM', 'PVM', 'V8', 'JS', 'API1', 'API4', 'API8', 'A01']
+  },
+  {
+    id: 'db-sqlite-wal-olap',
+    term: 'SGBD, SQLite (WAL/PRAGMA), ARIES & OLAP',
+    category: 'Databases & Analytics',
+    summary: 'Arquitetura ANSI/SPARC, SQL (DDL/DML/DCL/TCL), ACID/MVCC/BASE, SQLite embarcado (WAL, PRAGMA, VACUUM), ARIES (REDO/UNDO) e OLAP (ROLAP/MOLAP/HOLAP).',
+    details:
+      'Logs de transação (REDO/UNDO) e modo WAL do SQLite garantem commit atômico e trilha forense; bancos NoSQL usam BASE/BSON e DWs usam OLAP.',
+    lessonSlug: 'databases-sqlite-logs-nosql',
+    aliases: ['SGBD', 'ANSI', 'SPARC', 'DDL', 'DML', 'DCL', 'TCL', 'ACID', 'MVCC', 'BASE', 'WAL', 'PRAGMA', 'VACUUM', 'ARIES', 'REDO', 'UNDO', 'BSON', 'OLAP', 'OLTP', 'ROLAP', 'MOLAP', 'HOLAP', 'SCRAM', 'ERP', 'SAVEPOINT', 'ROLLBACK', 'COMMIT']
+  },
+  {
+    id: 'ai-ml-dl-pln',
+    term: 'ML, Deep Learning (CNN/RNN/LSTM), PLN/LLMs & XAI',
+    category: 'DevOps, DevSecOps & MLOps',
+    summary: 'Aprendizado Supervisionado/Reforço (RL/PPO/RLHF/SFT), CNN/RNN/LSTM/MLP/SVM/PCA/DBSCAN/TF-IDF, explicabilidade (SHAP/LIME) e GPU.',
+    details:
+      'Inclui métricas e algoritmos clássicos de ML/DL/PLN, ajuste fino (SFT/RLHF) de modelos GPT/LLM e explicabilidade para revisão de decisões (LGPD Art. 20).',
+    lessonSlug: 'ai-ml-dl-nlp-llms',
+    aliases: ['ML', 'DL', 'PLN', 'CNN', 'RNN', 'LSTM', 'MLP', 'SVM', 'PCA', 'DBSCAN', 'TF-IDF', 'RL', 'RLHF', 'PPO', 'SFT', 'GPT', 'GPU', 'SHAP', 'LIME', 'SGD']
+  },
+  {
+    id: 'tor-onion-routing',
+    term: 'Rede TOR, Onion Routing (.onion v3) & SOCKS5',
+    category: 'Networking & Protocols',
+    summary: 'Roteamento em cebola em 3 saltos (Guard, Middle, Exit), Hidden Services v3, proxy SOCKS5, E2E, HSTS, PCAP e correlação de tráfego.',
+    details:
+      'No TOR, cada salto conhece apenas o anterior e o próximo; o Exit Node enxerga tráfego não cifrado (exigindo HTTPS/HSTS E2E), e fluxos WAN/PCAP podem sofrer correlação temporal.',
+    lessonSlug: 'tor-anonymity-network-security',
+    aliases: ['TOR', 'SOCKS', 'SOCKS5', 'E2E', 'HSTS', 'PCAP', 'WAN', 'DSCP']
   }
 ];

@@ -1,246 +1,312 @@
 ---
-slug: "tor-anonymity-network-security"
-title: "Redes de Anonimato (TOR), Sniffers, Traffic Shaping & Protocolos Seguros"
-subtitle: "Roteamento Cebola (Redes TOR, Guard/Middle/Exit, .onion), sniffers, traffic shaping, IPsec/DNSSEC/SPF/DKIM/DMARC e Wi-Fi 802.1X/WPA3."
-moduleId: "anpd-core-foundations"
+slug: tor-anonymity-network-security
+title: Redes de Anonimato (TOR), Sniffers, Traffic Shaping & Protocolos Seguros
+subtitle: Roteamento Cebola (Redes TOR, Guard/Middle/Exit, .onion), sniffers, traffic shaping, IPsec/DNSSEC/SPF/DKIM/DMARC e Wi-Fi 802.1X/WPA3.
+moduleId: anpd-core-foundations
 theory:
-  - title: "1. Definição Precisa & Problema que Resolve"
-    summary: "Enquanto a criptografia tradicional (como TLS) oculta o conteúdo da mensagem mas expõe os endereços IP de origem e destino nos cabeçalhos de rede, as Redes de Anonimato (TOR) resolvem o problema de ocultar quem está se comunicando com quem (anonimato de metadados e localização), e os mecanismos de monitoramento/QoS (Sniffers e Traffic Shaping) resolvem a visibilidade forense e o controle de tráfego."
-    keyPoints:
-      - "TLS vs TOR: TLS protege confidencialidade/integridade do payload entre A e B, mas o ISP e roteadores veem que A falou com B. A rede TOR desacopla origem e destino por múltiplos saltos voluntários criptografados em camadas."
-      - "Sniffers & Traffic Shaping: Sniffers capturam tráfego bruto (PCAP) para diagnóstico e investigação pericial; Traffic Shaping modela e suaviza rajadas de banda para garantir QoS."
-  - title: "2. Funcionamento Interno Passo a Passo: Redes TOR, Serviços .onion, Sniffers & Traffic Shaping"
-    summary: "Construção de circuitos em 3 saltos com cifragem telescópica, funcionamento de Hidden Services e operação de captura/controle de tráfego."
-    keyPoints:
-      - "Redes TOR (The Onion Router — Roteamento Cebola): opera sobre TCP (cliente local expõe proxy SOCKS5 na porta 9050/9150; NÃO transporta UDP arbitrário diretamente). O cliente consulta Directory Authorities para obter a lista de relays e constrói um circuito de 3 saltos negociando chaves efêmeras (telescoping) via TLS."
-      - "Papel dos 3 Saltos no Circuito Padrão: (1) Entry / Guard Relay: conhece o IP real do cliente, mas não o destino final (mantido por meses para reduzir risco de ataque); (2) Middle Relay: conhece apenas o Guard anterior e o Exit seguinte (cego às duas pontas); (3) Exit Relay: descasca a última camada de cifragem TOR e envia o tráfego ao servidor destino na Internet aberta (conhece o destino, mas não o IP do cliente). Cada salto usa uma chave simétrica distinta: `K3(K2(K1(dados)))`."
-      - "Serviços Ocultos / Onion Services (`.onion` v3): permitem hospedar servidores sem revelar o IP real do servidor nem do cliente, usando chaves Ed25519 (endereços `.onion` de 56 caracteres). O serviço escolhe Introduction Points e encontra o cliente em um Rendezvous Point escolhido pelo cliente — formando circuito de 6 saltos ponta a ponta dentro da rede TOR, SEM passar por nenhum Exit Relay."
-      - "Sniffers (Wireshark, tcpdump): colocam a placa de rede em modo promíscuo (ou monitor em Wi-Fi) para capturar quadros completos (cabeçalhos L2–L7 + payload). Em redes cabeadas com switches L2 (que isolam unicast por tabela MAC), o sniffer na porta comum enxerga apenas broadcasts e seu próprio tráfego — exigindo espelhamento de porta (SPAN/Mirror) ou TAP físico para capturar tráfego de terceiros."
-      - "Traffic Shaping vs Traffic Policing (QoS): Traffic Shaping armazena pacotes excedentes em buffer/fila (Token Bucket / Leaky Bucket) atrasando-os para suavizar a taxa de transmissão (evita descarte imediato, aumenta latência/jitter); Traffic Policing descarta imediatamente (ou remarca DSCP) pacotes acima da taxa contratada."
-      - "Síntese de Segurança em Redes (Edital ANPD): IPsec (AH autentica; ESP cifra+autentica; modos Transporte vs Túnel; IKE UDP 500/4500); DNSSEC (assina registros DNS com RRSIG/DNSKEY contra Cache Poisoning — garante integridade/autenticidade, NÃO confidencialidade); E-mail (SPF autoriza IPs no DNS; DKIM assina cabeçalhos/corpo; DMARC define política `none/quarantine/reject` e alinhamento); Wi-Fi (WEP RC4 quebrado -> WPA TKIP obsoleto -> WPA2 AES-CCMP -> WPA3 SAE resistente a dicionário offline; corporativo usa 802.1X/EAP + RADIUS)."
-    cebraspeTraps:
-      - "INVERTIDA DE BANCA: 'Na rede TOR, a criptografia em camadas protege integralmente o tráfego até o servidor de destino mesmo quando o usuário acessa um site HTTP comum sem TLS, impedindo que o Exit Node leia o conteúdo.' -> ERRADO! O Exit Relay remove a última camada de cifragem TOR; se o destino for HTTP em claro, o Exit Node consegue ler e até modificar o conteúdo. Por isso HTTPS é essencial também no TOR."
-      - "INVERTIDA DE BANCA: 'Serviços ocultos `.onion` dependem obrigatoriamente de um Exit Relay público para encaminhar pacotes do cliente até o servidor oculto.' -> ERRADO! O tráfego para `.onion` permanece 100% dentro da rede TOR via Introduction e Rendezvous Points, sem usar Exit Relay."
-      - "INVERTIDA DE BANCA: 'Um sniffer conectado a uma porta comum de um switch L2 moderno captura automaticamente todo o tráfego unicast entre todos os demais hosts da VLAN apenas ativando o modo promíscuo.' -> ERRADO! Switches encaminham quadros unicast apenas para a porta do MAC destino; captura global exige porta SPAN/Mirror, TAP físico ou ataque ativo (ARP Spoofing)."
-  - title: "3. Limitações, Ataques à Rede TOR & Contramedidas"
-    summary: "O que o TOR NÃO protege e como ocorre a desanonimização em investigações."
-    keyPoints:
-      - "Ataque de Correlação Temporal (End-to-End Timing/Traffic Correlation): se um adversário global (ou órgão com escuta) observar simultaneamente o tráfego entrando no Guard Node e saindo do Exit Node, pode correlacionar padrões de tempo e volume para vincular cliente e destino."
-      - "Malicious Exit Nodes: nós de saída maliciosos fazem downgrade SSLstrip se o usuário acessar HTTP sem HSTS/HTTPS-Only."
-      - "Erros de OpSec do usuário (Browser Fingerprinting, logins pessoais, plugins, vazamento de DNS fora do SOCKS5) comprometem o anonimato sem quebrar a matemática do TOR."
+- title: 1. Definição Precisa & Problema que Resolve
+  summary: Enquanto a criptografia tradicional (como TLS) oculta o conteúdo da mensagem mas expõe os endereços IP de origem e destino nos cabeçalhos de rede, as Redes de Anonimato (TOR) resolvem o problema de ocultar quem está se comunicando com quem (anonimato de metadados e localização), e os mecanismos de monitoramento/QoS (Sniffers e Traffic Shaping) resolvem a visibilidade forense e o controle de tráfego.
+  keyPoints:
+  - 'TLS vs TOR: TLS protege confidencialidade/integridade do payload entre A e B, mas o ISP e roteadores veem que A falou com B. A rede TOR desacopla origem e destino por múltiplos saltos voluntários criptografados em camadas.'
+  - 'Sniffers & Traffic Shaping: Sniffers capturam tráfego bruto (PCAP) para diagnóstico e investigação pericial; Traffic Shaping modela e suaviza rajadas de banda para garantir QoS.'
+- title: '2. Funcionamento Interno Passo a Passo: Redes TOR, Serviços .onion, Sniffers & Traffic Shaping'
+  summary: Construção de circuitos em 3 saltos com cifragem telescópica, funcionamento de Hidden Services e operação de captura/controle de tráfego.
+  keyPoints:
+  - 'Redes TOR (The Onion Router — Roteamento Cebola): opera sobre TCP (cliente local expõe proxy SOCKS5 na porta 9050/9150; NÃO transporta UDP arbitrário diretamente). O cliente consulta Directory Authorities para obter a lista de relays e constrói um circuito de 3 saltos negociando chaves efêmeras (telescoping) via TLS.'
+  - 'Papel dos 3 Saltos no Circuito Padrão: (1) Entry / Guard Relay: conhece o IP real do cliente, mas não o destino final (mantido por meses para reduzir risco de ataque); (2) Middle Relay: conhece apenas o Guard anterior e o Exit seguinte (cego às duas pontas); (3) Exit Relay: descasca a última camada de cifragem TOR e envia o tráfego ao servidor destino na Internet aberta (conhece o destino, mas não o IP do cliente). Cada salto usa uma chave simétrica distinta: `K3(K2(K1(dados)))`.'
+  - 'Serviços Ocultos / Onion Services (`.onion` v3): permitem hospedar servidores sem revelar o IP real do servidor nem do cliente, usando chaves Ed25519 (endereços `.onion` de 56 caracteres). O serviço escolhe Introduction Points e encontra o cliente em um Rendezvous Point escolhido pelo cliente — formando circuito de 6 saltos ponta a ponta dentro da rede TOR, SEM passar por nenhum Exit Relay.'
+  - 'Sniffers (Wireshark, tcpdump): colocam a placa de rede em modo promíscuo (ou monitor em Wi-Fi) para capturar quadros completos (cabeçalhos L2–L7 + payload). Em redes cabeadas com switches L2 (que isolam unicast por tabela MAC), o sniffer na porta comum enxerga apenas broadcasts e seu próprio tráfego — exigindo espelhamento de porta (SPAN/Mirror) ou TAP físico para capturar tráfego de terceiros.'
+  - 'Traffic Shaping vs Traffic Policing (QoS): Traffic Shaping armazena pacotes excedentes em buffer/fila (Token Bucket / Leaky Bucket) atrasando-os para suavizar a taxa de transmissão (evita descarte imediato, aumenta latência/jitter); Traffic Policing descarta imediatamente (ou remarca DSCP) pacotes acima da taxa contratada.'
+  - 'Síntese de Segurança em Redes (Edital ANPD): IPsec (AH autentica; ESP cifra+autentica; modos Transporte vs Túnel; IKE UDP 500/4500); DNSSEC (assina registros DNS com RRSIG/DNSKEY contra Cache Poisoning — garante integridade/autenticidade, NÃO confidencialidade); E-mail (SPF autoriza IPs no DNS; DKIM assina cabeçalhos/corpo; DMARC define política `none/quarantine/reject` e alinhamento); Wi-Fi (WEP RC4 quebrado -> WPA TKIP obsoleto -> WPA2 AES-CCMP -> WPA3 SAE resistente a dicionário offline; corporativo usa 802.1X/EAP + RADIUS).'
+  cebraspeTraps:
+  - 'INVERTIDA DE BANCA: ''Na rede TOR, a criptografia em camadas protege integralmente o tráfego até o servidor de destino mesmo quando o usuário acessa um site HTTP comum sem TLS, impedindo que o Exit Node leia o conteúdo.'' -> ERRADO! O Exit Relay remove a última camada de cifragem TOR; se o destino for HTTP em claro, o Exit Node consegue ler e até modificar o conteúdo. Por isso HTTPS é essencial também no TOR.'
+  - 'INVERTIDA DE BANCA: ''Serviços ocultos `.onion` dependem obrigatoriamente de um Exit Relay público para encaminhar pacotes do cliente até o servidor oculto.'' -> ERRADO! O tráfego para `.onion` permanece 100% dentro da rede TOR via Introduction e Rendezvous Points, sem usar Exit Relay.'
+  - 'INVERTIDA DE BANCA: ''Um sniffer conectado a uma porta comum de um switch L2 moderno captura automaticamente todo o tráfego unicast entre todos os demais hosts da VLAN apenas ativando o modo promíscuo.'' -> ERRADO! Switches encaminham quadros unicast apenas para a porta do MAC destino; captura global exige porta SPAN/Mirror, TAP físico ou ataque ativo (ARP Spoofing).'
+- title: 3. Limitações, Ataques à Rede TOR & Contramedidas
+  summary: O que o TOR NÃO protege e como ocorre a desanonimização em investigações.
+  keyPoints:
+  - 'Ataque de Correlação Temporal (End-to-End Timing/Traffic Correlation): se um adversário global (ou órgão com escuta) observar simultaneamente o tráfego entrando no Guard Node e saindo do Exit Node, pode correlacionar padrões de tempo e volume para vincular cliente e destino.'
+  - 'Malicious Exit Nodes: nós de saída maliciosos fazem downgrade SSLstrip se o usuário acessar HTTP sem HSTS/HTTPS-Only.'
+  - Erros de OpSec do usuário (Browser Fingerprinting, logins pessoais, plugins, vazamento de DNS fora do SOCKS5) comprometem o anonimato sem quebrar a matemática do TOR.
 comparativeTables:
-  - title: "Tabela Comparativa 1 — Visibilidade nos Saltos da Rede TOR"
-    headers: ["Nó do Circuito", "Conhece IP do Cliente?", "Conhece IP do Destino?", "Vê Payload se Destino for HTTP?"]
-    rows:
-      - ["Guard / Entry Relay", "Sim", "Não", "Não (cifrado com K2 e K1)"]
-      - ["Middle Relay", "Não", "Não", "Não (cifrado com K1)"]
-      - ["Exit Relay", "Não", "Sim", "SIM (se não houver HTTPS/TLS end-to-end!)"]
-      - ["Rendezvous (.onion)", "Não", "Não (serviço oculto)", "Não (cifrado E2E entre cliente e .onion)"]
-  - title: "Tabela Comparativa 2 — Traffic Shaping vs Traffic Policing"
-    headers: ["Mecanismo QoS", "Ação no Excesso de Banda", "Efeito na Rede", "Uso Típico"]
-    rows:
-      - ["Traffic Shaping", "Enfileira (buffer) e atrasa pacotes", "Suaviza rajadas; aumenta atraso; evita perda", "Saída de borda / links WAN"]
-      - ["Traffic Policing", "Descarta ou remarca imediatamente", "Mantém latência baixa; gera retransmissões TCP", "Entrada de operadoras (ISP ingress)"]
+- title: Tabela Comparativa 1 — Visibilidade nos Saltos da Rede TOR
+  headers:
+  - Nó do Circuito
+  - Conhece IP do Cliente?
+  - Conhece IP do Destino?
+  - Vê Payload se Destino for HTTP?
+  rows:
+  - - Guard / Entry Relay
+    - Sim
+    - Não
+    - Não (cifrado com K2 e K1)
+  - - Middle Relay
+    - Não
+    - Não
+    - Não (cifrado com K1)
+  - - Exit Relay
+    - Não
+    - Sim
+    - SIM (se não houver HTTPS/TLS end-to-end!)
+  - - Rendezvous (.onion)
+    - Não
+    - Não (serviço oculto)
+    - Não (cifrado E2E entre cliente e .onion)
+- title: Tabela Comparativa 2 — Traffic Shaping vs Traffic Policing
+  headers:
+  - Mecanismo QoS
+  - Ação no Excesso de Banda
+  - Efeito na Rede
+  - Uso Típico
+  rows:
+  - - Traffic Shaping
+    - Enfileira (buffer) e atrasa pacotes
+    - Suaviza rajadas; aumenta atraso; evita perda
+    - Saída de borda / links WAN
+  - - Traffic Policing
+    - Descarta ou remarca imediatamente
+    - Mantém latência baixa; gera retransmissões TCP
+    - Entrada de operadoras (ISP ingress)
 normativeRefs:
-  - norm: "Tor Project Design Specifications"
-    item: "Tor Design & Onion Service v3 Protocol (Ed25519)"
-    summary: "Especifica circuitos de 3 saltos, cifragem em camadas e serviços ocultos `.onion`."
-    url: "https://spec.torproject.org/"
-  - norm: "RFC 4301 / 4303 (IPsec) & RFC 4033 (DNSSEC) & RFC 7489 (DMARC)"
-    item: "Segurança em Redes e Correio Eletrônico"
-    summary: "Padrões abertos de tunelamento IPsec, integridade DNSSEC e autenticação anti-spoofing SPF/DKIM/DMARC."
-    url: "https://datatracker.ietf.org/doc/html/rfc7489"
+- norm: Tor Project Design Specifications
+  item: Tor Design & Onion Service v3 Protocol (Ed25519)
+  summary: Especifica circuitos de 3 saltos, cifragem em camadas e serviços ocultos `.onion`.
+  url: https://spec.torproject.org/
+- norm: RFC 4301 / 4303 (IPsec) & RFC 4033 (DNSSEC) & RFC 7489 (DMARC)
+  item: Segurança em Redes e Correio Eletrônico
+  summary: Padrões abertos de tunelamento IPsec, integridade DNSSEC e autenticação anti-spoofing SPF/DKIM/DMARC.
+  url: https://datatracker.ietf.org/doc/html/rfc7489
 appliedScenario:
-  title: "7. Cenário Aplicado: Investigação de Acesso Anônimo via TOR & Perícia de Rede (ANPD)"
-  context: "Um vazamento de dados pessoais é publicado em um fórum acessível na Web aberta e via endereço `.onion`, suspeitando-se de exfiltração interna a partir da rede corporativa."
+  title: '7. Cenário Aplicado: Investigação de Acesso Anônimo via TOR & Perícia de Rede (ANPD)'
+  context: Um vazamento de dados pessoais é publicado em um fórum acessível na Web aberta e via endereço `.onion`, suspeitando-se de exfiltração interna a partir da rede corporativa.
   architectureFlow:
-    - "Detecção Interna (Sniffer/NDR + SPAN): A equipe captura pacotes via porta SPAN (pois o sniffer em switch L2 precisa de espelhamento) e identifica conexões TLS atípicas para IPs públicos de Guard Nodes da rede TOR a partir de uma estação específica."
-    - "Controle de Borda: Firewalls/proxies bloqueiam diretórios/relays TOR não autorizados e aplicam Traffic Shaping/DLP na saída."
-    - "Correlação Forense: Embora a rede TOR oculte o destino nos pacotes internos, o cruzamento de logs de endpoint (EDR), horários UTC da conexão ao Guard Node e volume de upload permite investigar o vazamento interno."
-  examTakeaway: "Em provas Cebraspe (ANPD), domine: (1) Guard sabe origem, Exit sabe destino, Middle não sabe nenhum; (2) Exit vê tráfego HTTP não-TLS; (3) `.onion` não usa Exit; (4) Sniffer em switch precisa de SPAN/TAP."
+  - 'Detecção Interna (Sniffer/NDR + SPAN): A equipe captura pacotes via porta SPAN (pois o sniffer em switch L2 precisa de espelhamento) e identifica conexões TLS atípicas para IPs públicos de Guard Nodes da rede TOR a partir de uma estação específica.'
+  - 'Controle de Borda: Firewalls/proxies bloqueiam diretórios/relays TOR não autorizados e aplicam Traffic Shaping/DLP na saída.'
+  - 'Correlação Forense: Embora a rede TOR oculte o destino nos pacotes internos, o cruzamento de logs de endpoint (EDR), horários UTC da conexão ao Guard Node e volume de upload permite investigar o vazamento interno.'
+  examTakeaway: 'Em provas Cebraspe (ANPD), domine: (1) Guard sabe origem, Exit sabe destino, Middle não sabe nenhum; (2) Exit vê tráfego HTTP não-TLS; (3) `.onion` não usa Exit; (4) Sniffer em switch precisa de SPAN/TAP.'
 codeExample:
-  title: "Captura Forense Seletiva (tcpdump) & Traffic Shaping (tc) em Linux"
-  language: "bash"
-  summary: "Captura de tráfego PCAP em interface espelhada e limitação por Token Bucket Filter (TBF)."
-  code: |
-    # 1) Sniffer tcpdump em interface SPAN gravando PCAP sem resolver DNS (-n)
-    tcpdump -i eth1 -n -s 0 -w captura_forense.pcap 'tcp port 443 or tcp port 9001'
+  title: Captura Forense Seletiva (tcpdump) & Traffic Shaping (tc) em Linux
+  language: bash
+  summary: Captura de tráfego PCAP em interface espelhada e limitação por Token Bucket Filter (TBF).
+  code: '# 1) Sniffer tcpdump em interface SPAN gravando PCAP sem resolver DNS (-n)
+
+    tcpdump -i eth1 -n -s 0 -w captura_forense.pcap ''tcp port 443 or tcp port 9001''
+
 
     # 2) Traffic Shaping com Token Bucket Filter (suaviza rajadas para 50 Mbps)
+
     tc qdisc add dev eth0 root tbf rate 50mbit burst 32kbit latency 400ms
+
+    '
 tradeoffs:
-  - approach: "TOR (Anonimato Multi-Salto) vs VPN (Túnel Único)"
-    strengths: "TOR distribui confiança por 3 nós independentes; VPN oferece alta velocidade e suporte UDP completo."
-    weaknesses: "TOR tem alta latência e sofre correlação se Guard e Exit forem observados; VPN centraliza confiança no provedor da VPN."
-    bestFor: "TOR para anonimato forte; VPN IPsec/WireGuard para acesso corporativo cifrado."
-  - approach: "Traffic Shaping vs Traffic Policing"
-    strengths: "Shaping evita descartes bruscos preservando fluxos TCP; Policing é simples sem uso de memória de fila."
-    weaknesses: "Shaping adiciona latência/jitter em filas; Policing derruba pacotes em rajadas."
-    bestFor: "Shaping na saída de links corporativos; Policing na borda de entrada de operadoras."
+- approach: TOR (Anonimato Multi-Salto) vs VPN (Túnel Único)
+  strengths: TOR distribui confiança por 3 nós independentes; VPN oferece alta velocidade e suporte UDP completo.
+  weaknesses: TOR tem alta latência e sofre correlação se Guard e Exit forem observados; VPN centraliza confiança no provedor da VPN.
+  bestFor: TOR para anonimato forte; VPN IPsec/WireGuard para acesso corporativo cifrado.
+- approach: Traffic Shaping vs Traffic Policing
+  strengths: Shaping evita descartes bruscos preservando fluxos TCP; Policing é simples sem uso de memória de fila.
+  weaknesses: Shaping adiciona latência/jitter em filas; Policing derruba pacotes em rajadas.
+  bestFor: Shaping na saída de links corporativos; Policing na borda de entrada de operadoras.
 failureModes:
-  - name: "Acesso HTTP Sem TLS pelo Exit Node TOR"
-    symptom: "Exit Node malicioso lê credenciais e injeta scripts no tráfego."
-    mitigation: "Forçar HTTPS-Only Mode e verificar certificados ponta a ponta."
-  - name: "Vazamento de DNS Fora do Proxy TOR"
-    symptom: "Aplicação resolve nomes via DNS local do ISP revelando os domínios acessados."
-    mitigation: "Usar `socks5h://` (resolução remota pelo proxy TOR)."
+- name: Acesso HTTP Sem TLS pelo Exit Node TOR
+  symptom: Exit Node malicioso lê credenciais e injeta scripts no tráfego.
+  mitigation: Forçar HTTPS-Only Mode e verificar certificados ponta a ponta.
+- name: Vazamento de DNS Fora do Proxy TOR
+  symptom: Aplicação resolve nomes via DNS local do ISP revelando os domínios acessados.
+  mitigation: Usar `socks5h://` (resolução remota pelo proxy TOR).
 quiz:
-  - id: "tor-fgv-1"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Um usuário acessa um site bancário que erroneamente aceita HTTP em texto claro utilizando o navegador TOR sobre um circuito padrão de 3 saltos (Guard, Middle e Exit). Qual nó do circuito consegue ler em texto claro o conteúdo da página e eventuais credenciais digitadas?"
-    options:
-      - "Apenas o Guard Node"
-      - "Apenas o Middle Relay"
-      - "O Exit Relay (nó de saída), pois ele remove a última camada de criptografia TOR antes de enviar o pacote HTTP ao destino"
-      - "Nenhum nó consegue ler, pois o TOR criptografa o tráfego ponta a ponta mesmo em HTTP puro"
-      - "Apenas o servidor DNS raiz"
-    correctIndex: 2
-    explanation: "O Exit Relay descriptografa a última camada do túnel TOR; sem TLS ponta a ponta (HTTPS), o tráfego entre o Exit Node e o servidor destino trafega em claro."
-  - id: "tor-fgv-2"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Um administrador conecta um notebook com Wireshark em modo promíscuo a uma porta comum de acesso de um switch Ethernet L2 corporativo, esperando capturar todo o tráfego unicast trocado entre dois servidores ligados a outras portas do mesmo switch. Na prática, ele não enxerga os pacotes entre os servidores porque:"
-    options:
-      - "O switch L2 encaminha quadros unicast seletivamente apenas para a porta associada ao endereço MAC de destino, exigindo configuração de porta SPAN/Mirror ou TAP físico"
-      - "O Wireshark só funciona sobre redes sem fio Wi-Fi"
-      - "O protocolo TCP bloqueia placas em modo promíscuo"
-      - "Switches L2 operam exclusivamente por broadcast para todos os quadros unicast"
-      - "O endereço IPv6 impede a leitura de quadros Ethernet"
-    correctIndex: 0
-    explanation: "Diferente de um hub (que replica tudo para todas as portas), um switch L2 isola domínios de colisão e envia unicast apenas à porta destino, exigindo SPAN/TAP para monitoramento."
-  - id: "tor-fgv-3"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Na gestão de qualidade de serviço (QoS) de um link WAN, o engenheiro precisa suavizar rajadas de tráfego sem descartar imediatamente os pacotes excedentes, aceitando pequeno atraso em fila antes de transmiti-los. O mecanismo adequado é:"
-    options:
-      - "Traffic Policing"
-      - "Traffic Shaping (ex.: Token Bucket com buffer)"
-      - "ARP Spoofing"
-      - "DNSSEC"
-      - "Split Horizon"
-    correctIndex: 1
-    explanation: "Traffic Shaping enfileira (bufferiza) e atrasa pacotes excedentes para moldar o tráfego; Traffic Policing descarta imediatamente."
-  - id: "tor-fgv-4"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Ao acessar um serviço oculto `.onion` na rede TOR, a conexão entre o cliente e o servidor oculto ocorre por meio de Pontos de Introdução e um Ponto de Encontro (Rendezvous Point). Sobre esse fluxo, é correto afirmar que:"
-    options:
-      - "Todo o tráfego permanece dentro da rede TOR com criptografia ponta a ponta, sem utilizar Exit Relay"
-      - "O tráfego sai obrigatoriamente por um Exit Relay público na Internet aberta"
-      - "O IP real do servidor `.onion` é divulgado em registros DNS A públicos"
-      - "O protocolo utiliza exclusivamente UDP na porta 53"
-      - "O Guard Node lê as chaves privadas Ed25519 do servidor"
-    correctIndex: 0
-    explanation: "Serviços Onion operam integralmente dentro da rede TOR sem sair para a Internet aberta por Exit Nodes."
-  - id: "tor-fgv-5"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Qual combinação de protocolos protege respectivamente a integridade/autenticidade de zonas DNS contra Cache Poisoning e a autenticidade de remetentes de e-mail contra phishing de domínio?"
-    options:
-      - "WEP e POP3"
-      - "DNSSEC e a tríade SPF, DKIM e DMARC"
-      - "ARP e Telnet"
-      - "HTTP e FTP"
-      - "NAT e RIP"
-    correctIndex: 1
-    explanation: "DNSSEC assina registros DNS contra envenenamento de cache; SPF, DKIM e DMARC protegem domínios de e-mail contra spoofing."
-  - id: "tor-ceb-1"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Em um circuito padrão de três saltos da rede TOR, o Guard Node (nó de entrada) conhece o endereço IP de origem do cliente, mas não conhece o servidor de destino final."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. O Guard Node vê a origem, o Middle não vê nenhuma ponta e o Exit vê apenas o destino final."
-  - id: "tor-ceb-2"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O Middle Relay de um circuito TOR tem visibilidade simultânea do endereço IP real do cliente e do endereço IP do servidor de destino."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. O Middle Relay conhece apenas os IPs do Guard anterior e do Exit seguinte."
-  - id: "tor-ceb-3"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Mesmo utilizando a rede TOR, o anonimato do usuário pode ser comprometido por ataques de correlação temporal de tráfego caso um adversário observe simultaneamente o nó de entrada (Guard) e o nó de saída (Exit)."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. A correlação de tempo e volume entre entrada e saída é a limitação clássica de redes de baixa latência como o TOR."
-  - id: "tor-ceb-4"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O uso de proxy SOCKS5 local sem resolução remota de nomes (`socks5://` em vez de `socks5h://`) pode causar vazamento de DNS para o provedor de Internet do usuário."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Se o cliente resolver DNS localmente antes de enviar ao proxy TOR, o ISP enxergará os domínios consultados."
-  - id: "tor-ceb-5"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O protocolo DNSSEC garante a confidencialidade dos nomes consultados cifrando todas as requisições DNS contra interceptação passiva."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. DNSSEC garante autenticidade e integridade via assinaturas digitais, NÃO confidencialidade (quem cifra consultas é DoT/DoH)."
-  - id: "tor-ceb-6"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Em redes sem fio corporativas, o padrão IEEE 802.1X utiliza EAP (Extensible Authentication Protocol) integrado a um servidor de autenticação (como RADIUS) para autenticar dispositivos/usuários por credenciais individuais."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. WPA2/WPA3-Enterprise combinam 802.1X/EAP/RADIUS para eliminar senhas pré-compartilhadas únicas."
-  - id: "tor-ceb-7"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O protocolo Traffic Shaping descarta imediatamente todos os pacotes que excedem a taxa configurada, sem utilizar filas ou buffers."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. Descarte imediato sem fila é Traffic Policing; Traffic Shaping usa buffer/fila para atrasar e suavizar o tráfego."
-  - id: "tor-ceb-8"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Um TAP de rede físico ou uma porta SPAN em um switch permite que um sniffer ou IDS monitore cópias do tráfego em trânsito sem interferir no caminho principal."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Ambos entregam cópia passiva (out-of-band) para análise por sniffers/IDS/NDR."
-  - id: "tor-ceb-9"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] No protocolo IPsec, o cabeçalho AH (Authentication Header) provê confidencialidade por criptografia simétrica do payload, enquanto o ESP oferece apenas autenticação."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. É o oposto: AH provê apenas autenticidade/integridade (sem cifragem); ESP provê confidencialidade (cifragem) e pode prover autenticidade/integridade."
-  - id: "tor-ceb-10"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] A rede TOR transporta nativamente qualquer datagrama UDP bruto sem encapsulamento, não necessitando de fluxos TCP."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. A rede TOR tradicional transporta exclusivamente fluxos TCP (via SOCKS); tráfego UDP não passa nativamente."
+- id: tor-fgv-1
+  bank: FGV
+  format: multiple-choice
+  question: Um usuário acessa um site bancário que erroneamente aceita HTTP em texto claro utilizando o navegador TOR sobre um circuito padrão de 3 saltos (Guard, Middle e Exit). Qual nó do circuito consegue ler em texto claro o conteúdo da página e eventuais credenciais digitadas?
+  options:
+  - Apenas o Guard Node
+  - Apenas o Middle Relay
+  - O Exit Relay (nó de saída), pois ele remove a última camada de criptografia TOR antes de enviar o pacote HTTP ao destino
+  - Nenhum nó consegue ler, pois o TOR criptografa o tráfego ponta a ponta mesmo em HTTP puro
+  - Apenas o servidor DNS raiz
+  correctIndex: 2
+  explanation: O Exit Relay descriptografa a última camada do túnel TOR; sem TLS ponta a ponta (HTTPS), o tráfego entre o Exit Node e o servidor destino trafega em claro.
+- id: tor-fgv-2
+  bank: FGV
+  format: multiple-choice
+  question: 'Um administrador conecta um notebook com Wireshark em modo promíscuo a uma porta comum de acesso de um switch Ethernet L2 corporativo, esperando capturar todo o tráfego unicast trocado entre dois servidores ligados a outras portas do mesmo switch. Na prática, ele não enxerga os pacotes entre os servidores porque:'
+  options:
+  - O switch L2 encaminha quadros unicast seletivamente apenas para a porta associada ao endereço MAC de destino, exigindo configuração de porta SPAN/Mirror ou TAP físico
+  - O Wireshark só funciona sobre redes sem fio Wi-Fi
+  - O protocolo TCP bloqueia placas em modo promíscuo
+  - Switches L2 operam exclusivamente por broadcast para todos os quadros unicast
+  - O endereço IPv6 impede a leitura de quadros Ethernet
+  correctIndex: 0
+  explanation: Diferente de um hub (que replica tudo para todas as portas), um switch L2 isola domínios de colisão e envia unicast apenas à porta destino, exigindo SPAN/TAP para monitoramento.
+- id: tor-fgv-3
+  bank: FGV
+  format: multiple-choice
+  question: 'Na gestão de qualidade de serviço (QoS) de um link WAN, o engenheiro precisa suavizar rajadas de tráfego sem descartar imediatamente os pacotes excedentes, aceitando pequeno atraso em fila antes de transmiti-los. O mecanismo adequado é:'
+  options:
+  - Traffic Policing
+  - Split Horizon
+  - ARP Spoofing
+  - DNSSEC
+  - 'Traffic Shaping (ex.: Token Bucket com buffer)'
+  correctIndex: 4
+  explanation: Traffic Shaping enfileira (bufferiza) e atrasa pacotes excedentes para moldar o tráfego; Traffic Policing descarta imediatamente.
+- id: tor-fgv-4
+  bank: FGV
+  format: multiple-choice
+  question: 'Ao acessar um serviço oculto `.onion` na rede TOR, a conexão entre o cliente e o servidor oculto ocorre por meio de Pontos de Introdução e um Ponto de Encontro (Rendezvous Point). Sobre esse fluxo, é correto afirmar que:'
+  options:
+  - O tráfego sai obrigatoriamente por um Exit Relay público na Internet aberta
+  - Todo o tráfego permanece dentro da rede TOR com criptografia ponta a ponta, sem utilizar Exit Relay
+  - O IP real do servidor `.onion` é divulgado em registros DNS A públicos
+  - O protocolo utiliza exclusivamente UDP na porta 53
+  - O Guard Node lê as chaves privadas Ed25519 do servidor
+  correctIndex: 1
+  explanation: Serviços Onion operam integralmente dentro da rede TOR sem sair para a Internet aberta por Exit Nodes.
+- id: tor-fgv-5
+  bank: FGV
+  format: multiple-choice
+  question: Qual combinação de protocolos protege respectivamente a integridade/autenticidade de zonas DNS contra Cache Poisoning e a autenticidade de remetentes de e-mail contra phishing de domínio?
+  options:
+  - WEP e POP3
+  - HTTP e FTP
+  - ARP e Telnet
+  - DNSSEC e a tríade SPF, DKIM e DMARC
+  - NAT e RIP
+  correctIndex: 3
+  explanation: DNSSEC assina registros DNS contra envenenamento de cache; SPF, DKIM e DMARC protegem domínios de e-mail contra spoofing.
+- id: tor-ceb-1
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Em um circuito padrão de três saltos da rede TOR, o Guard Node (nó de entrada) conhece o endereço IP de origem do cliente, mas não conhece o servidor de destino final.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. O Guard Node vê a origem, o Middle não vê nenhuma ponta e o Exit vê apenas o destino final.
+- id: tor-ceb-2
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O Middle Relay de um circuito TOR tem visibilidade simultânea do endereço IP real do cliente e do endereço IP do servidor de destino.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. O Middle Relay conhece apenas os IPs do Guard anterior e do Exit seguinte.
+- id: tor-ceb-3
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Mesmo utilizando a rede TOR, o anonimato do usuário pode ser comprometido por ataques de correlação temporal de tráfego caso um adversário observe simultaneamente o nó de entrada (Guard) e o nó de saída (Exit).'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. A correlação de tempo e volume entre entrada e saída é a limitação clássica de redes de baixa latência como o TOR.
+- id: tor-ceb-4
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O uso de proxy SOCKS5 local sem resolução remota de nomes (`socks5://` em vez de `socks5h://`) pode causar vazamento de DNS para o provedor de Internet do usuário.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Se o cliente resolver DNS localmente antes de enviar ao proxy TOR, o ISP enxergará os domínios consultados.
+- id: tor-ceb-5
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O protocolo DNSSEC garante a confidencialidade dos nomes consultados cifrando todas as requisições DNS contra interceptação passiva.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. DNSSEC garante autenticidade e integridade via assinaturas digitais, NÃO confidencialidade (quem cifra consultas é DoT/DoH).
+- id: tor-ceb-6
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Em redes sem fio corporativas, o padrão IEEE 802.1X utiliza EAP (Extensible Authentication Protocol) integrado a um servidor de autenticação (como RADIUS) para autenticar dispositivos/usuários por credenciais individuais.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. WPA2/WPA3-Enterprise combinam 802.1X/EAP/RADIUS para eliminar senhas pré-compartilhadas únicas.
+- id: tor-ceb-7
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O protocolo Traffic Shaping descarta imediatamente todos os pacotes que excedem a taxa configurada, sem utilizar filas ou buffers.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. Descarte imediato sem fila é Traffic Policing; Traffic Shaping usa buffer/fila para atrasar e suavizar o tráfego.
+- id: tor-ceb-8
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Um TAP de rede físico ou uma porta SPAN em um switch permite que um sniffer ou IDS monitore cópias do tráfego em trânsito sem interferir no caminho principal.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Ambos entregam cópia passiva (out-of-band) para análise por sniffers/IDS/NDR.
+- id: tor-ceb-9
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] No protocolo IPsec, o cabeçalho AH (Authentication Header) provê confidencialidade por criptografia simétrica do payload, enquanto o ESP oferece apenas autenticação.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: 'ERRADO. É o oposto: AH provê apenas autenticidade/integridade (sem cifragem); ESP provê confidencialidade (cifragem) e pode prover autenticidade/integridade.'
+- id: tor-ceb-10
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] A rede TOR transporta nativamente qualquer datagrama UDP bruto sem encapsulamento, não necessitando de fluxos TCP.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. A rede TOR tradicional transporta exclusivamente fluxos TCP (via SOCKS); tráfego UDP não passa nativamente.
 discursivas:
-  - bank: "CEBRASPE"
-    exam: "ANPD 2026 — Especialista em Regulação de Proteção de Dados (TI)"
-    maxLines: 20
-    prompt: "Durante uma apuração de vazamento de dados pessoais, a equipe de segurança identificou tentativas de conexão a partir de uma estação interna para endereços de Guard Nodes da rede TOR, enquanto um serviço oculto `.onion` exibia amostras da base vazada. Redija uma nota técnica (até 20 linhas) explicando: (1) como funciona o roteamento em 3 saltos da rede TOR e a diferença para os serviços `.onion`; (2) por que um sniffer comum ligado a uma porta do switch não capturou inicialmente o tráfego e como resolver (SPAN/TAP); e (3) quais limitações do TOR permitem investigação forense por correlação."
-    rubric:
-      - criterion: "1. Arquitetura TOR (3 Saltos) vs Serviços .onion"
-        points: "4,0 pts"
-        expected: "Explicar Guard (sabe origem), Middle (cego) e Exit (sabe destino, vê HTTP se sem TLS) com cifragem em camadas; contrastar com `.onion` (Rendezvous Point, 100% interno, sem Exit)."
-      - criterion: "2. Captura por Sniffer em Switch (SPAN/TAP)"
-        points: "3,0 pts"
-        expected: "Explicar que switch L2 isola unicast por tabela MAC, exigindo porta SPAN/Mirror ou TAP físico para o sniffer capturar tráfego de terceiros."
-      - criterion: "3. Limitações & Correlação Forense"
-        points: "3,0 pts"
-        expected: "Explicar correlação temporal/volume (entrada/saída), vazamento de DNS se sem `socks5h`, e cruzamento de logs locais (EDR, proxy, timestamps UTC do Guard Node)."
-    modelAnswer: |
-      A rede TOR (The Onion Router) provê anonimato sobre conexões TCP por meio de circuitos de três saltos com criptografia em camadas: o Guard Node conhece apenas o IP de origem do cliente; o Middle Relay é cego às duas pontas; e o Exit Relay descasca a última camada e acessa o destino na Internet aberta (podendo ler o conteúdo caso o destino use HTTP sem TLS). Já os serviços ocultos `.onion` operam integralmente dentro da rede TOR por meio de Introduction Points e um Rendezvous Point, com criptografia ponta a ponta e sem uso de Exit Relay.
+- bank: CEBRASPE
+  exam: ANPD 2026 — Especialista em Regulação de Proteção de Dados (TI)
+  maxLines: 20
+  prompt: 'Durante uma apuração de vazamento de dados pessoais, a equipe de segurança identificou tentativas de conexão a partir de uma estação interna para endereços de Guard Nodes da rede TOR, enquanto um serviço oculto `.onion` exibia amostras da base vazada. Redija uma nota técnica (até 20 linhas) explicando: (1) como funciona o roteamento em 3 saltos da rede TOR e a diferença para os serviços `.onion`; (2) por que um sniffer comum ligado a uma porta do switch não capturou inicialmente o tráfego e como resolver (SPAN/TAP); e (3) quais limitações do TOR permitem investigação forense por correlação.'
+  rubric:
+  - criterion: 1. Arquitetura TOR (3 Saltos) vs Serviços .onion
+    points: 4,0 pts
+    expected: Explicar Guard (sabe origem), Middle (cego) e Exit (sabe destino, vê HTTP se sem TLS) com cifragem em camadas; contrastar com `.onion` (Rendezvous Point, 100% interno, sem Exit).
+  - criterion: 2. Captura por Sniffer em Switch (SPAN/TAP)
+    points: 3,0 pts
+    expected: Explicar que switch L2 isola unicast por tabela MAC, exigindo porta SPAN/Mirror ou TAP físico para o sniffer capturar tráfego de terceiros.
+  - criterion: 3. Limitações & Correlação Forense
+    points: 3,0 pts
+    expected: Explicar correlação temporal/volume (entrada/saída), vazamento de DNS se sem `socks5h`, e cruzamento de logs locais (EDR, proxy, timestamps UTC do Guard Node).
+  modelAnswer: 'A rede TOR (The Onion Router) provê anonimato sobre conexões TCP por meio de circuitos de três saltos com criptografia em camadas: o Guard Node conhece apenas o IP de origem do cliente; o Middle Relay é cego às duas pontas; e o Exit Relay descasca a última camada e acessa o destino na Internet aberta (podendo ler o conteúdo caso o destino use HTTP sem TLS). Já os serviços ocultos `.onion` operam integralmente dentro da rede TOR por meio de Introduction Points e um Rendezvous Point, com criptografia ponta a ponta e sem uso de Exit Relay.
 
-      Na coleta de evidências na rede local, um sniffer (como Wireshark/tcpdump) conectado a uma porta comum de switch L2 não enxerga o tráfego unicast de outras estações, pois o switch encaminha quadros seletivamente pela tabela MAC. Para capturar os pacotes da estação suspeita, é necessário configurar espelhamento de porta (SPAN/Mirror) ou instalar um TAP físico.
 
-      Embora o TOR oculte o destino final nos cabeçalhos internos, a investigação é viável explorando suas limitações: ataques de correlação temporal e de volume (comparando horários de conexão ao Guard Node com publicações externas), eventuais vazamentos de DNS fora do proxy (`socks5h`) e o cruzamento forense com telemetria de endpoint (EDR) e logs de rede sincronizados em UTC.
+    Na coleta de evidências na rede local, um sniffer (como Wireshark/tcpdump) conectado a uma porta comum de switch L2 não enxerga o tráfego unicast de outras estações, pois o switch encaminha quadros seletivamente pela tabela MAC. Para capturar os pacotes da estação suspeita, é necessário configurar espelhamento de porta (SPAN/Mirror) ou instalar um TAP físico.
+
+
+    Embora o TOR oculte o destino final nos cabeçalhos internos, a investigação é viável explorando suas limitações: ataques de correlação temporal e de volume (comparando horários de conexão ao Guard Node com publicações externas), eventuais vazamentos de DNS fora do proxy (`socks5h`) e o cruzamento forense com telemetria de endpoint (EDR) e logs de rede sincronizados em UTC.
+
+    '
 interviewQuestions:
-  - prompt: "Explique a diferença entre acesso à Web aberta via TOR e acesso a um serviço `.onion`, e por que HTTPS continua essencial no TOR."
-    strongAnswerHint: "Web aberta usa 3 saltos terminando em Exit Node (que vê tráfego HTTP se não houver TLS); `.onion` usa Rendezvous Point em 6 saltos 100% dentro da rede TOR com cifragem E2E."
+- prompt: Explique a diferença entre acesso à Web aberta via TOR e acesso a um serviço `.onion`, e por que HTTPS continua essencial no TOR.
+  strongAnswerHint: Web aberta usa 3 saltos terminando em Exit Node (que vê tráfego HTTP se não houver TLS); `.onion` usa Rendezvous Point em 6 saltos 100% dentro da rede TOR com cifragem E2E.
 furtherReading:
-  - title: "Tor Project Specifications"
-    url: "https://spec.torproject.org/"
-    note: "Especificações oficiais de circuitos, células e Onion Services v3."
+- title: Tor Project Specifications
+  url: https://spec.torproject.org/
+  note: Especificações oficiais de circuitos, células e Onion Services v3.
+prerequisites:
+- term: IPsec (AH/ESP/IKE), DNSSEC & SPF/DKIM/DMARC
+  summary: Túneis de camada 3, integridade de zona DNS e autenticação de correio eletrônico.
+  lessonSlug: network-email-security-protocols
+- term: WEP, WPA/TKIP, WPA2 (AES-CCMP), WPA3 (SAE), EAP & RADIUS
+  summary: Evolução da segurança Wi-Fi e controle de acesso 802.1X.
+  lessonSlug: wireless-security
+- term: Firewall, IDS/IPS, EDR, NDR, DLP, NAT, SPAN & TAP
+  summary: Controles de monitoramento de tráfego, prevenção de vazamento de dados e espelhamento de portas.
+  lessonSlug: network-defense-soc
+- term: ARP Spoofing, DNS, TCP/UDP, TLS & VPN
+  summary: Protocolos de transporte, resolução de nomes, criptografia de canal e ataques de camada 2.
+  lessonSlug: network-app-attacks
 ---

@@ -33,7 +33,7 @@ export const postDiagramPtBr: PostDiagramTranslation = {
         "Aprendizado Não Supervisionado (como algoritmos de Clustering K-Means/DBSCAN ou detecção de anomalias)",
         "Compilação estática em linguagem C",
         "Normalização relacional até a 5FN",
-        "Protocolo OCSP"
+        "Regressão Linear simples sem camada oculta"
       ],
       "explanation": "Quando não há variável alvo/rótulos prévios, utiliza-se Aprendizado Não Supervisionado para descobrir agrupamentos ou anomalias."
     },
@@ -41,9 +41,9 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Ao avaliar um modelo de análise preditiva de risco, o cientista de dados observa que a acurácia no conjunto de treinamento atingiu 99,8%, mas no conjunto de teste inédito caiu para 54%. Esse fenômeno clássico e uma de suas contramedidas são, respectivamente:",
       "options": [
         "Underfitting; aumentar o número de épocas indefinidamente",
+        "Data Leakage; remover a camada de embeddings",
+        "Underfitting; aumentar o número de épocas sem regularização",
         "Overfitting (sobreajuste); aplicar regularização, validação cruzada, redução de complexidade ou mais dados de treino",
-        "Buffer Overflow; ativar DEP/NX",
-        "Prompt Injection; usar AES-ECB",
         "Drill-down; executar VACUUM"
       ],
       "explanation": "Desempenho altíssimo no treino e ruim no teste indica Overfitting (o modelo memorizou ruído do treino e não generaliza)."
@@ -62,11 +62,11 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     "ai-fgv-4": {
       "question": "No alinhamento de Modelos de Linguagem (LLMs) para torná-los mais úteis, seguros e alinhados a instruções humanas após o pré-treinamento não supervisionado em texto bruto, emprega-se frequentemente a técnica RLHF, que combina ajuste fino supervisionado com:",
       "options": [
-        "Aprendizado por Reforço (Reinforcement Learning) guiado por modelo de recompensa baseado em preferências humanas",
-        "Análise de logs WAL do SQLite",
+        "Fragmentação de pacotes IPv4",
+        "Treinamento de CNN do zero sem dados tabulares",
         "Roteamento Onion em 3 saltos",
         "Descompilação em Assembly",
-        "Fragmentação de pacotes IPv4"
+        "Aprendizado por Reforço (Reinforcement Learning) guiado por modelo de recompensa baseado em preferências humanas"
       ],
       "explanation": "RLHF (Reinforcement Learning from Human Feedback) usa Aprendizado por Reforço para otimizar as respostas do LLM segundo preferências humanas."
     },
@@ -74,8 +74,8 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Uma seguradora utiliza uma Rede Neural Profunda para negar automaticamente pedidos de cobertura sem intervenção humana. Um titular solicita explicação e revisão da negativa. Sob a LGPD (Art. 20), a organização deve:",
       "options": [
         "Recusar qualquer informação alegando que redes neurais não possuem explicação",
-        "Assegurar o direito de revisão da decisão automatizada e fornecer informações claras e adequadas sobre os critérios e procedimentos utilizados (resguardados segredos comercial e industrial)",
         "Publicar os pesos completos e o código-fonte em diário oficial",
+        "Assegurar o direito de revisão da decisão automatizada e fornecer informações claras e adequadas sobre os critérios e procedimentos utilizados (resguardados segredos comercial e industrial)",
         "Excluir o modelo de Machine Learning em 24 horas",
         "Converter o modelo para clustering não supervisionado sem revisar a decisão"
       ],
@@ -90,12 +90,12 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "CERTO. Classificação e Regressão utilizam pares rotulados `(X, y)`."
     },
     "ai-ceb-2": {
-      "question": "[CEBRASPE] O Aprendizado Semi-Supervisionado combina uma pequena quantidade de dados rotulados com um grande volume de dados não rotulados durante o treinamento.",
+      "question": "[CEBRASPE] O Aprendizado Semi-Supervisionado exige obrigatoriamente que 100% dos registros de treinamento sejam rotulados manualmente antes do início do modelo.",
       "options": [
         "Certo",
         "Errado"
       ],
-      "explanation": "CERTO. É útil quando a rotulagem humana é cara ou demorada."
+      "explanation": "ERRADO. O Aprendizado Semi-Supervisionado combina uma pequena parcela de dados rotulados com um grande volume de dados não rotulados."
     },
     "ai-ceb-3": {
       "question": "[CEBRASPE] No Aprendizado por Reforço, um agente aprende uma política de ação interagindo com um ambiente por tentativa e erro com base em sinais de recompensa.",
@@ -114,12 +114,12 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "CERTO. Backpropagation propaga o erro da saída para as camadas anteriores via regra da cadeia."
     },
     "ai-ceb-5": {
-      "question": "[CEBRASPE] Redes Neurais Convolucionais (CNNs) são arquiteturas de Deep Learning especialmente adequadas ao processamento de imagens e reconhecimento visual.",
+      "question": "[CEBRASPE] Redes Neurais Convolucionais (CNNs) foram projetadas exclusivamente para traduzir consultas SQL, sendo incapazes de processar imagens ou grades espaciais.",
       "options": [
         "Certo",
         "Errado"
       ],
-      "explanation": "CERTO. Camadas convolucionais extraem padrões espaciais hierárquicos (bordas, texturas, objetos)."
+      "explanation": "ERRADO. CNNs são especializadas justamente no processamento de dados em grade espacial, como imagens e visão computacional."
     },
     "ai-ceb-6": {
       "question": "[CEBRASPE] Em Processamento de Linguagem Natural (PLN), Word Embeddings representam palavras ou tokens como vetores numéricos densos em que termos semanticamente próximos ficam próximos no espaço vetorial.",
@@ -138,12 +138,12 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "ERRADO. Decorar o treino e falhar no teste é OVERFITTING; Underfitting falha já no próprio treino."
     },
     "ai-ceb-8": {
-      "question": "[CEBRASPE] A análise preditiva utiliza técnicas estatísticas e de aprendizado de máquina sobre dados históricos para estimar probabilidades de eventos ou valores futuros.",
+      "question": "[CEBRASPE] A análise preditiva em ciência de dados limita-se a listar eventos passados já ocorridos, não realizando estimativas sobre comportamentos futuros.",
       "options": [
         "Certo",
         "Errado"
       ],
-      "explanation": "CERTO. Análise preditiva apoia-se fortemente em regressão e classificação supervisionadas."
+      "explanation": "ERRADO. Quem descreve o passado é a análise descritiva; a análise preditiva utiliza modelos estatísticos/ML para estimar probabilidades e eventos futuros."
     },
     "ai-ceb-9": {
       "question": "[CEBRASPE] Modelos de IA Generativa e LLMs são imunes a alucinações factuais porque consultam sempre um banco relacional normalizado antes de gerar cada palavra.",

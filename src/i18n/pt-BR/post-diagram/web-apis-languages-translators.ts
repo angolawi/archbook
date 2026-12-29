@@ -47,9 +47,9 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Durante a etapa de construção de um binário executável em linguagem C no Linux (`gcc programa.c -lm -o programa`), qual componente da cadeia de tradução é responsável por unir o código objeto gerado pelo compilador às funções da biblioteca matemática (`libm`), resolvendo os endereços dos símbolos externos?",
       "options": [
         "Montador (Assembler)",
-        "Ligador (Linker)",
-        "Interpretador",
         "Analisador Léxico apenas",
+        "Interpretador",
+        "Ligador (Linker)",
         "Garbage Collector"
       ],
       "explanation": "O ligador (linker) combina arquivos objeto e bibliotecas resolvendo referências externas para gerar o executável final."
@@ -57,10 +57,10 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     "web-fgv-3": {
       "question": "Um sistema corporativo integra documentos fiscais em formato XML enviados por parceiros externos. Para impedir que um atacante explore a vulnerabilidade XXE (XML External Entity) visando ler `/etc/passwd` do servidor, o desenvolvedor deve:",
       "options": [
-        "Permitir o processamento de DOCTYPE e entidades externas apenas via HTTP",
         "Desabilitar a declaração DOCTYPE e o carregamento de entidades externas no parser XML (ou migrar para JSON quando possível)",
+        "Permitir o processamento de DOCTYPE e entidades externas apenas via HTTP",
         "Armazenar o XML em Base64 dentro de um cookie",
-        "Usar o modo AES-ECB sobre o cabeçalho HTTP",
+        "Usar autenticação básica HTTP sem validar o formato do parser XML",
         "Trocar o servidor web por um repetidor físico"
       ],
       "explanation": "XXE ocorre quando o parser XML resolve entidades externas definidas em DTD/DOCTYPE; desabilitar DTDs externos elimina o vetor."
@@ -69,19 +69,19 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Na configuração de um Quality Gate no SonarQube para uma aplicação Java/Python, qual categoria de achado indica especificamente um trecho de código sensível à segurança que exige revisão manual do desenvolvedor para confirmar se há vulnerabilidade real (por exemplo, uso de gerador pseudoaleatório ou regex complexa)?",
       "options": [
         "Code Smell",
-        "Security Hotspot",
+        "Overload Resolution",
         "Linkage Error",
         "Garbage Collection Pause",
-        "Overload Resolution"
+        "Security Hotspot"
       ],
       "explanation": "No SonarQube, Security Hotspots destacam trechos sensíveis que requerem triagem/revisão humana antes de serem classificados como seguros ou vulneráveis."
     },
     "web-fgv-5": {
       "question": "Em Programação Orientada a Objetos (Java), quando uma classe define dois métodos com o mesmo nome `calcularTaxa`, porém um recebe `(double valor)` e outro recebe `(double valor, int parcelas)`, aplica-se o conceito de:",
       "options": [
-        "Sobrecarga de métodos (Overloading)",
-        "Sobrescrita de métodos (Overriding)",
         "Herança múltipla de classes",
+        "Sobrescrita de métodos (Overriding)",
+        "Sobrecarga de métodos (Overloading)",
         "Ligação dinâmica (Dynamic Linker)",
         "Injeção de SQL"
       ],
@@ -152,12 +152,12 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "ERRADO. GraphQL utiliza tipicamente um único endpoint (ex.: `/graphql`) recebendo queries/mutations tipadas."
     },
     "web-ceb-9": {
-      "question": "[CEBRASPE] A linguagem Python possui tipagem dinâmica (o tipo é verificado em tempo de execução) e forte (não realiza coerções implícitas arbitrárias entre tipos incompatíveis, como somar inteiro e string).",
+      "question": "[CEBRASPE] A linguagem Python utiliza exclusivamente tipagem estática obrigatória em tempo de compilação prévia antes de gerar código de máquina nativo.",
       "options": [
         "Certo",
         "Errado"
       ],
-      "explanation": "CERTO. Python é dinamicamente e fortemente tipada (diferente de JS, que é dinâmica e fracamente tipada)."
+      "explanation": "ERRADO. Python possui tipagem dinâmica (e forte), verificada em tempo de execução pela Python Virtual Machine (PVM)."
     },
     "web-ceb-10": {
       "question": "[CEBRASPE] A análise estática realizada pelo SonarQube exige que a suíte de testes de carga em produção esteja rodando simultaneamente para inspecionar o código-fonte.",

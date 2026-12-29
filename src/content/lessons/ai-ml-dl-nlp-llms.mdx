@@ -1,249 +1,314 @@
 ---
-slug: "ai-ml-dl-nlp-llms"
-title: "Inteligência Artificial, Aprendizado de Máquina, Deep Learning & LLMs"
-subtitle: "ML supervisionado, não supervisionado, semi-supervisionado, aprendizado por reforço, análise preditiva, Redes Neurais, Deep Learning, PLN, LLMs e IA Generativa."
-moduleId: "anpd-core-foundations"
+slug: ai-ml-dl-nlp-llms
+title: Inteligência Artificial, Aprendizado de Máquina, Deep Learning & LLMs
+subtitle: ML supervisionado, não supervisionado, semi-supervisionado, aprendizado por reforço, análise preditiva, Redes Neurais, Deep Learning, PLN, LLMs e IA Generativa.
+moduleId: anpd-core-foundations
 theory:
-  - title: "1. Definição Precisa & Problema que Resolve"
-    summary: "A Inteligência Artificial e o Aprendizado de Máquina (Machine Learning) resolvem problemas em que regras programadas manualmente são inviáveis ou frágeis — como detecção de fraudes, análise preditiva, visão computacional e compreensão/geração de linguagem natural — aprendendo padrões diretamente a partir de dados."
-    keyPoints:
-      - "Hierarquia conceitual: Inteligência Artificial (campo amplo) -> Machine Learning (algoritmos que aprendem padrões de dados) -> Deep Learning (redes neurais profundas com múltiplas camadas) -> IA Generativa / LLMs (modelos profundos capazes de gerar conteúdo novo como texto, código e imagem)."
-      - "Relevância na ANPD: sistemas de IA/ML processam grandes volumes de dados pessoais para perfilamento e decisões automatizadas (Art. 20 da LGPD), exigindo explicabilidade, minimização e prevenção a vieses discriminatórios (Art. 6º, IX)."
-  - title: "2. Funcionamento Interno Passo a Passo: Paradigmas de ML, Redes Neurais, PLN & LLMs"
-    summary: "Como cada paradigma de aprendizado treina modelos, como redes neurais ajustam pesos e como Transformers sustentam LLMs modernos."
-    keyPoints:
-      - "Aprendizado Supervisionado: treina com pares `(X, y)` rotulados para aprender uma função `f(X) -> y`. Divide-se em Classificação (saída discreta/categórica, ex.: fraude vs legítimo — Regressão Logística, Árvores de Decisão, Random Forest, SVM) e Regressão (saída contínua, ex.: previsão de risco/valor — Regressão Linear, Gradient Boosting). Base da Análise Preditiva."
-      - "Aprendizado Não Supervisionado: recebe apenas entradas `X` sem rótulos (`y`) para descobrir estruturas ocultas: Clustering/Agrupamento (K-Means, DBSCAN), Redução de Dimensionalidade (PCA) e Detecção de Anomalias (Isolation Forest)."
-      - "Aprendizado Semi-Supervisionado: combina pequena quantidade de dados rotulados com grande volume de dados não rotulados (comum quando rotular é caro, como triagem médica ou moderação de conteúdo)."
-      - "Aprendizado por Reforço (Reinforcement Learning — RL): um Agente interage com um Ambiente escolhendo Ações segundo uma Política para maximizar uma Recompensa acumulada (ex.: Q-Learning, controle autônomo e ajuste fino de LLMs via RLHF)."
-      - "Avaliação & Generalização: Overfitting (modelo memoriza ruído do treino e falha em dados novos — mitigado com regularização, dropout, validação cruzada e mais dados) vs Underfitting (modelo simples demais que não captura o padrão). Separação obrigatória em Treino, Validação e Teste (evitar data leakage)."
-      - "Redes Neurais Artificiais & Deep Learning: inspiradas em neurônios biológicos (Perceptron calcula soma ponderada `w·x + b` seguida de função de ativação não linear como ReLU, Sigmoid ou Softmax). Redes profundas (MLP) aprendem via Forward Pass -> Cálculo da Perda (Loss) -> Backpropagation (regra da cadeia calculando gradientes) -> Otimização por Gradiente Descendente (SGD/Adam). Arquiteturas especializadas: CNNs (Redes Convolucionais para imagens), RNNs/LSTMs (dados sequenciais) e Transformers."
-      - "PLN (Processamento de Linguagem Natural), LLMs & IA Generativa: PLN clássico usava tokenização, stemming/lematização e Bag-of-Words/TF-IDF; a era moderna usa Word Embeddings (vetores densos semânticos) e a arquitetura Transformer (mecanismo de Self-Attention, que pondera a relação entre todos os tokens da janela de contexto em paralelo). LLMs (GPT, Gemini, Llama, Claude) são pré-treinados por auto-supervisão para prever o próximo token e alinhados por SFT + RLHF (Reinforcement Learning from Human Feedback), formando a base da IA Generativa."
-    cebraspeTraps:
-      - "INVERTIDA DE BANCA: 'O Aprendizado Não Supervisionado utiliza exclusivamente conjuntos de dados previamente rotulados por especialistas humanos para treinar classificadores binários.' -> ERRADO! Dados rotulados caracterizam o aprendizado SUPERVISIONADO; o não supervisionado trabalha sem rótulos."
-      - "INVERTIDA DE BANCA: 'Overfitting ocorre quando um modelo possui baixa complexidade e não consegue ajustar nem mesmo os dados de treinamento.' -> ERRADO! Incapacidade de ajustar o treino é UNDERFITTING (alto viés); OVERFITTING (alta variância) é ajustar demais o treino/ruído e perder generalização no teste."
-      - "INVERTIDA DE BANCA: 'No treinamento de Redes Neurais Profundas, o algoritmo de Backpropagation é utilizado apenas durante a inferência em produção para gerar novas palavras em LLMs.' -> ERRADO! Backpropagation é usado exclusivamente durante o TREINAMENTO para propagar o erro da saída de volta às camadas ocultas e atualizar os pesos."
-  - title: "3. Limitações, Riscos de Privacidade (LGPD) & Contramedidas"
-    summary: "Desafios técnicos e regulatórios ao aplicar ML e IA Generativa sobre dados pessoais."
-    keyPoints:
-      - "Alucinações em LLMs: geração de afirmações plausíveis porém falsas. Contramedida: RAG (Retrieval-Augmented Generation) com citações verificáveis e avaliação humana."
-      - "Memorização & Model Inversion / Membership Inference: modelos treinados com dados pessoais podem vazar trechos memorizados ou revelar se um titular esteve no dataset de treino. Contramedida: minimização, anonimização antes do treino e Privacidade Diferencial (Differential Privacy)."
-      - "Viés Algorítmico & Opacidade (Art. 6º IX e Art. 20 da LGPD): modelos caixa-preta podem discriminar grupos protegidos. Contramedida: auditoria de fairness, explicabilidade (SHAP/LIME) e revisão humana de decisões automatizadas."
+- title: 1. Definição Precisa & Problema que Resolve
+  summary: A Inteligência Artificial e o Aprendizado de Máquina (Machine Learning) resolvem problemas em que regras programadas manualmente são inviáveis ou frágeis — como detecção de fraudes, análise preditiva, visão computacional e compreensão/geração de linguagem natural — aprendendo padrões diretamente a partir de dados.
+  keyPoints:
+  - 'Hierarquia conceitual: Inteligência Artificial (campo amplo) -> Machine Learning (algoritmos que aprendem padrões de dados) -> Deep Learning (redes neurais profundas com múltiplas camadas) -> IA Generativa / LLMs (modelos profundos capazes de gerar conteúdo novo como texto, código e imagem).'
+  - 'Relevância na ANPD: sistemas de IA/ML processam grandes volumes de dados pessoais para perfilamento e decisões automatizadas (Art. 20 da LGPD), exigindo explicabilidade, minimização e prevenção a vieses discriminatórios (Art. 6º, IX).'
+- title: '2. Funcionamento Interno Passo a Passo: Paradigmas de ML, Redes Neurais, PLN & LLMs'
+  summary: Como cada paradigma de aprendizado treina modelos, como redes neurais ajustam pesos e como Transformers sustentam LLMs modernos.
+  keyPoints:
+  - 'Aprendizado Supervisionado: treina com pares `(X, y)` rotulados para aprender uma função `f(X) -> y`. Divide-se em Classificação (saída discreta/categórica, ex.: fraude vs legítimo — Regressão Logística, Árvores de Decisão, Random Forest, SVM) e Regressão (saída contínua, ex.: previsão de risco/valor — Regressão Linear, Gradient Boosting). Base da Análise Preditiva.'
+  - 'Aprendizado Não Supervisionado: recebe apenas entradas `X` sem rótulos (`y`) para descobrir estruturas ocultas: Clustering/Agrupamento (K-Means, DBSCAN), Redução de Dimensionalidade (PCA) e Detecção de Anomalias (Isolation Forest).'
+  - 'Aprendizado Semi-Supervisionado: combina pequena quantidade de dados rotulados com grande volume de dados não rotulados (comum quando rotular é caro, como triagem médica ou moderação de conteúdo).'
+  - 'Aprendizado por Reforço (Reinforcement Learning — RL): um Agente interage com um Ambiente escolhendo Ações segundo uma Política para maximizar uma Recompensa acumulada (ex.: Q-Learning, controle autônomo e ajuste fino de LLMs via RLHF).'
+  - 'Avaliação & Generalização: Overfitting (modelo memoriza ruído do treino e falha em dados novos — mitigado com regularização, dropout, validação cruzada e mais dados) vs Underfitting (modelo simples demais que não captura o padrão). Separação obrigatória em Treino, Validação e Teste (evitar data leakage).'
+  - 'Redes Neurais Artificiais & Deep Learning: inspiradas em neurônios biológicos (Perceptron calcula soma ponderada `w·x + b` seguida de função de ativação não linear como ReLU, Sigmoid ou Softmax). Redes profundas (MLP) aprendem via Forward Pass -> Cálculo da Perda (Loss) -> Backpropagation (regra da cadeia calculando gradientes) -> Otimização por Gradiente Descendente (SGD/Adam). Arquiteturas especializadas: CNNs (Redes Convolucionais para imagens), RNNs/LSTMs (dados sequenciais) e Transformers.'
+  - 'PLN (Processamento de Linguagem Natural), LLMs & IA Generativa: PLN clássico usava tokenização, stemming/lematização e Bag-of-Words/TF-IDF; a era moderna usa Word Embeddings (vetores densos semânticos) e a arquitetura Transformer (mecanismo de Self-Attention, que pondera a relação entre todos os tokens da janela de contexto em paralelo). LLMs (GPT, Gemini, Llama, Claude) são pré-treinados por auto-supervisão para prever o próximo token e alinhados por SFT + RLHF (Reinforcement Learning from Human Feedback), formando a base da IA Generativa.'
+  cebraspeTraps:
+  - 'INVERTIDA DE BANCA: ''O Aprendizado Não Supervisionado utiliza exclusivamente conjuntos de dados previamente rotulados por especialistas humanos para treinar classificadores binários.'' -> ERRADO! Dados rotulados caracterizam o aprendizado SUPERVISIONADO; o não supervisionado trabalha sem rótulos.'
+  - 'INVERTIDA DE BANCA: ''Overfitting ocorre quando um modelo possui baixa complexidade e não consegue ajustar nem mesmo os dados de treinamento.'' -> ERRADO! Incapacidade de ajustar o treino é UNDERFITTING (alto viés); OVERFITTING (alta variância) é ajustar demais o treino/ruído e perder generalização no teste.'
+  - 'INVERTIDA DE BANCA: ''No treinamento de Redes Neurais Profundas, o algoritmo de Backpropagation é utilizado apenas durante a inferência em produção para gerar novas palavras em LLMs.'' -> ERRADO! Backpropagation é usado exclusivamente durante o TREINAMENTO para propagar o erro da saída de volta às camadas ocultas e atualizar os pesos.'
+- title: 3. Limitações, Riscos de Privacidade (LGPD) & Contramedidas
+  summary: Desafios técnicos e regulatórios ao aplicar ML e IA Generativa sobre dados pessoais.
+  keyPoints:
+  - 'Alucinações em LLMs: geração de afirmações plausíveis porém falsas. Contramedida: RAG (Retrieval-Augmented Generation) com citações verificáveis e avaliação humana.'
+  - 'Memorização & Model Inversion / Membership Inference: modelos treinados com dados pessoais podem vazar trechos memorizados ou revelar se um titular esteve no dataset de treino. Contramedida: minimização, anonimização antes do treino e Privacidade Diferencial (Differential Privacy).'
+  - 'Viés Algorítmico & Opacidade (Art. 6º IX e Art. 20 da LGPD): modelos caixa-preta podem discriminar grupos protegidos. Contramedida: auditoria de fairness, explicabilidade (SHAP/LIME) e revisão humana de decisões automatizadas.'
 comparativeTables:
-  - title: "Tabela Comparativa 1 — Paradigmas de Aprendizado de Máquina"
-    headers: ["Paradigma", "Dados de Entrada", "Objetivo / Tarefa Típica", "Exemplos de Algoritmos"]
-    rows:
-      - ["Supervisionado", "Rotulados `(X, y)`", "Classificação e Regressão (Análise Preditiva)", "Regressão Logística, Random Forest, XGBoost, SVM"]
-      - ["Não Supervisionado", "Não rotulados `(X)`", "Clustering, Redução de Dimensão, Anomalias", "K-Means, DBSCAN, PCA, Isolation Forest"]
-      - ["Semi-Supervisionado", "Poucos rotulados + muitos não rotulados", "Aproveitar dados abundantes com baixo custo de rotulagem", "Pseudo-labeling, Label Propagation"]
-      - ["Por Reforço (RL)", "Interação Agente–Ambiente + Recompensa", "Aprender política ótima sequencial", "Q-Learning, PPO (usado em RLHF de LLMs)"]
-  - title: "Tabela Comparativa 2 — Arquiteturas de Deep Learning & PLN"
-    headers: ["Arquitetura", "Estrutura / Mecanismo", "Uso Principal"]
-    rows:
-      - ["MLP (Multilayer Perceptron)", "Camadas densas totalmente conectadas", "Dados tabulares e classificação clássica"]
-      - ["CNN (Convolucional)", "Filtros espaciais de convolução e pooling", "Visão computacional, imagens e biometria facial"]
-      - ["RNN / LSTM", "Conexões recorrentes sequenciais", "Séries temporais e sequências curtas"]
-      - ["Transformer (LLMs)", "Self-Attention multi-cabeça (paralelo)", "PLN moderno, LLMs e IA Generativa"]
+- title: Tabela Comparativa 1 — Paradigmas de Aprendizado de Máquina
+  headers:
+  - Paradigma
+  - Dados de Entrada
+  - Objetivo / Tarefa Típica
+  - Exemplos de Algoritmos
+  rows:
+  - - Supervisionado
+    - Rotulados `(X, y)`
+    - Classificação e Regressão (Análise Preditiva)
+    - Regressão Logística, Random Forest, XGBoost, SVM
+  - - Não Supervisionado
+    - Não rotulados `(X)`
+    - Clustering, Redução de Dimensão, Anomalias
+    - K-Means, DBSCAN, PCA, Isolation Forest
+  - - Semi-Supervisionado
+    - Poucos rotulados + muitos não rotulados
+    - Aproveitar dados abundantes com baixo custo de rotulagem
+    - Pseudo-labeling, Label Propagation
+  - - Por Reforço (RL)
+    - Interação Agente–Ambiente + Recompensa
+    - Aprender política ótima sequencial
+    - Q-Learning, PPO (usado em RLHF de LLMs)
+- title: Tabela Comparativa 2 — Arquiteturas de Deep Learning & PLN
+  headers:
+  - Arquitetura
+  - Estrutura / Mecanismo
+  - Uso Principal
+  rows:
+  - - MLP (Multilayer Perceptron)
+    - Camadas densas totalmente conectadas
+    - Dados tabulares e classificação clássica
+  - - CNN (Convolucional)
+    - Filtros espaciais de convolução e pooling
+    - Visão computacional, imagens e biometria facial
+  - - RNN / LSTM
+    - Conexões recorrentes sequenciais
+    - Séries temporais e sequências curtas
+  - - Transformer (LLMs)
+    - Self-Attention multi-cabeça (paralelo)
+    - PLN moderno, LLMs e IA Generativa
 normativeRefs:
-  - norm: "Lei nº 13.709/2018 (LGPD)"
-    item: "Art. 6º, IX (Não Discriminação) & Art. 20 (Revisão de Decisões Automatizadas)"
-    summary: "Garante ao titular o direito de solicitar revisão de decisões automatizadas e informações sobre critérios utilizados."
-    url: "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm"
-  - norm: "NIST AI 100-1 (AI RMF)"
-    item: "Trustworthy AI Characteristics & GOVERN/MAP/MEASURE/MANAGE"
-    summary: "Define propriedades de IA confiável: válida/segura, explicável, justa (mitigação de viés) e preservadora de privacidade."
-    url: "https://www.nist.gov/itl/ai-risk-management-framework"
+- norm: Lei nº 13.709/2018 (LGPD)
+  item: Art. 6º, IX (Não Discriminação) & Art. 20 (Revisão de Decisões Automatizadas)
+  summary: Garante ao titular o direito de solicitar revisão de decisões automatizadas e informações sobre critérios utilizados.
+  url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+- norm: NIST AI 100-1 (AI RMF 1.0, jan/2023)
+  item: Trustworthy AI Characteristics & GOVERN/MAP/MEASURE/MANAGE
+  summary: 'Define propriedades de IA confiável: válida/segura, explicável, justa (mitigação de viés) e preservadora de privacidade.'
+  url: https://www.nist.gov/itl/ai-risk-management-framework
 appliedScenario:
-  title: "7. Cenário Aplicado: Análise Preditiva de Fraude & Atendimento com LLM sob a LGPD"
-  context: "Uma instituição combina um modelo supervisionado (Random Forest) para score preditivo de fraude e um LLM baseado em Transformer para triagem de atendimentos em PLN."
+  title: '7. Cenário Aplicado: Análise Preditiva de Fraude & Atendimento com LLM sob a LGPD'
+  context: Uma instituição combina um modelo supervisionado (Random Forest) para score preditivo de fraude e um LLM baseado em Transformer para triagem de atendimentos em PLN.
   architectureFlow:
-    - "Score Preditivo (Supervisionado): Treinado com transações históricas rotuladas (fraude/legítima), validado fora da amostra contra overfitting e auditado quanto a viés discriminatório."
-    - "Direito do Titular (LGPD Art. 20): Quando uma operação é bloqueada automaticamente pelo modelo, explicações baseadas em SHAP/regras fundamentam a revisão humana solicitada pelo titular."
-    - "PLN / LLM Generativo: Usa embeddings e RAG sobre base institucional sanitizada, evitando incluir dados pessoais brutos no pré-treino ou fine-tuning do modelo."
-  examTakeaway: "Em provas Cebraspe (ANPD), domine a classificação dos 4 tipos de ML, o papel do Backpropagation vs Inferência, a diferença entre Overfitting e Underfitting, e a relação direta entre Transformers/PLN e o Art. 20 da LGPD."
+  - 'Score Preditivo (Supervisionado): Treinado com transações históricas rotuladas (fraude/legítima), validado fora da amostra contra overfitting e auditado quanto a viés discriminatório.'
+  - 'Direito do Titular (LGPD Art. 20): Quando uma operação é bloqueada automaticamente pelo modelo, explicações baseadas em SHAP/regras fundamentam a revisão humana solicitada pelo titular.'
+  - 'PLN / LLM Generativo: Usa embeddings e RAG sobre base institucional sanitizada, evitando incluir dados pessoais brutos no pré-treino ou fine-tuning do modelo.'
+  examTakeaway: Em provas Cebraspe (ANPD), domine a classificação dos 4 tipos de ML, o papel do Backpropagation vs Inferência, a diferença entre Overfitting e Underfitting, e a relação direta entre Transformers/PLN e o Art. 20 da LGPD.
 codeExample:
-  title: "Pipeline Supervisionado (Classificação Preditiva) & Avaliação Anti-Overfitting (Python)"
-  language: "python"
-  summary: "Fluxo conceitual em scikit-learn separando treino e teste para medir generalização sem data leakage."
-  code: |
-    from sklearn.model_selection import train_test_split
+  title: Pipeline Supervisionado (Classificação Preditiva) & Avaliação Anti-Overfitting (Python)
+  language: python
+  summary: Fluxo conceitual em scikit-learn separando treino e teste para medir generalização sem data leakage.
+  code: 'from sklearn.model_selection import train_test_split
+
     from sklearn.ensemble import RandomForestClassifier
+
     from sklearn.metrics import classification_report
 
+
     # X: atributos (features); y: rótulo binário (0=legítimo, 1=anomalia)
+
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y)
+
     clf = RandomForestClassifier(n_estimators=100, max_depth=8, random_state=42)
+
     clf.fit(X_train, y_train)
+
     print(classification_report(y_test, clf.predict(X_test)))
+
+    '
 tradeoffs:
-  - approach: "Árvores / Regressão (Interpretáveis) vs Deep Learning / LLMs (Caixa-Preta)"
-    strengths: "Árvores e modelos lineares facilitam explicabilidade (LGPD Art. 20); Deep Learning captura padrões não estruturados (texto, imagem)."
-    weaknesses: "Modelos simples perdem acurácia em texto/imagem; redes profundas exigem muitos dados, GPU e ferramentas de explicabilidade."
-    bestFor: "Modelos tabulares/árvores para crédito/decisões reguladas; Transformers/DL para PLN e visão."
+- approach: Árvores / Regressão (Interpretáveis) vs Deep Learning / LLMs (Caixa-Preta)
+  strengths: Árvores e modelos lineares facilitam explicabilidade (LGPD Art. 20); Deep Learning captura padrões não estruturados (texto, imagem).
+  weaknesses: Modelos simples perdem acurácia em texto/imagem; redes profundas exigem muitos dados, GPU e ferramentas de explicabilidade.
+  bestFor: Modelos tabulares/árvores para crédito/decisões reguladas; Transformers/DL para PLN e visão.
 failureModes:
-  - name: "Data Leakage entre Treino e Teste"
-    symptom: "Acurácia artificialmente alta em validação que desaba em produção."
-    mitigation: "Separar treino/teste antes de qualquer normalização, imputação ou balanceamento."
-  - name: "Memorização de Dados Pessoais em LLMs"
-    symptom: "Modelo reproduz CPF ou texto sigiloso presente no dataset de ajuste fino."
-    mitigation: "Sanitizar PII antes do treino, usar RAG com ACLs e aplicar privacidade diferencial."
+- name: Data Leakage entre Treino e Teste
+  symptom: Acurácia artificialmente alta em validação que desaba em produção.
+  mitigation: Separar treino/teste antes de qualquer normalização, imputação ou balanceamento.
+- name: Memorização de Dados Pessoais em LLMs
+  symptom: Modelo reproduz CPF ou texto sigiloso presente no dataset de ajuste fino.
+  mitigation: Sanitizar PII antes do treino, usar RAG com ACLs e aplicar privacidade diferencial.
 quiz:
-  - id: "ai-fgv-1"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Uma equipe de dados precisa agrupar milhões de acessos de usuários em perfis comportamentais semelhantes para detectar anomalias, porém o conjunto de dados não possui nenhum rótulo prévio indicando quais registros são normais ou anômalos. Qual paradigma de Aprendizado de Máquina é adequado a esse cenário?"
-    options:
-      - "Aprendizado Supervisionado por Regressão Linear"
-      - "Aprendizado Não Supervisionado (como algoritmos de Clustering K-Means/DBSCAN ou detecção de anomalias)"
-      - "Compilação estática em linguagem C"
-      - "Normalização relacional até a 5FN"
-      - "Protocolo OCSP"
-    correctIndex: 1
-    explanation: "Quando não há variável alvo/rótulos prévios, utiliza-se Aprendizado Não Supervisionado para descobrir agrupamentos ou anomalias."
-  - id: "ai-fgv-2"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Ao avaliar um modelo de análise preditiva de risco, o cientista de dados observa que a acurácia no conjunto de treinamento atingiu 99,8%, mas no conjunto de teste inédito caiu para 54%. Esse fenômeno clássico e uma de suas contramedidas são, respectivamente:"
-    options:
-      - "Underfitting; aumentar o número de épocas indefinidamente"
-      - "Overfitting (sobreajuste); aplicar regularização, validação cruzada, redução de complexidade ou mais dados de treino"
-      - "Buffer Overflow; ativar DEP/NX"
-      - "Prompt Injection; usar AES-ECB"
-      - "Drill-down; executar VACUUM"
-    correctIndex: 1
-    explanation: "Desempenho altíssimo no treino e ruim no teste indica Overfitting (o modelo memorizou ruído do treino e não generaliza)."
-  - id: "ai-fgv-3"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Qual inovação arquitetural introduzida pela arquitetura Transformer permitiu o salto de escala e paralelismo nos Grandes Modelos de Linguagem (LLMs) modernos em comparação às RNNs sequenciais tradicionais?"
-    options:
-      - "Mecanismo de Autoatenção (Self-Attention), que pondera relações entre todos os tokens da sequência em paralelo"
-      - "Substituição de GPUs por disquetes magnéticos"
-      - "Eliminação completa de pesos sinápticos e embeddings"
-      - "Uso exclusivo de árvores binárias sem funções de ativação"
-      - "Cifragem determinística em modo ECB"
-    correctIndex: 0
-    explanation: "O mecanismo de Self-Attention permite capturar dependências de longo alcance em paralelo sem o gargalo sequencial das RNNs."
-  - id: "ai-fgv-4"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "No alinhamento de Modelos de Linguagem (LLMs) para torná-los mais úteis, seguros e alinhados a instruções humanas após o pré-treinamento não supervisionado em texto bruto, emprega-se frequentemente a técnica RLHF, que combina ajuste fino supervisionado com:"
-    options:
-      - "Aprendizado por Reforço (Reinforcement Learning) guiado por modelo de recompensa baseado em preferências humanas"
-      - "Análise de logs WAL do SQLite"
-      - "Roteamento Onion em 3 saltos"
-      - "Descompilação em Assembly"
-      - "Fragmentação de pacotes IPv4"
-    correctIndex: 0
-    explanation: "RLHF (Reinforcement Learning from Human Feedback) usa Aprendizado por Reforço para otimizar as respostas do LLM segundo preferências humanas."
-  - id: "ai-fgv-5"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Uma seguradora utiliza uma Rede Neural Profunda para negar automaticamente pedidos de cobertura sem intervenção humana. Um titular solicita explicação e revisão da negativa. Sob a LGPD (Art. 20), a organização deve:"
-    options:
-      - "Recusar qualquer informação alegando que redes neurais não possuem explicação"
-      - "Assegurar o direito de revisão da decisão automatizada e fornecer informações claras e adequadas sobre os critérios e procedimentos utilizados (resguardados segredos comercial e industrial)"
-      - "Publicar os pesos completos e o código-fonte em diário oficial"
-      - "Excluir o modelo de Machine Learning em 24 horas"
-      - "Converter o modelo para clustering não supervisionado sem revisar a decisão"
-    correctIndex: 1
-    explanation: "O Art. 20 da LGPD garante ao titular o direito de solicitar revisão de decisões automatizadas e transparência sobre os critérios."
-  - id: "ai-ceb-1"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] No Aprendizado Supervisionado, o algoritmo é treinado com exemplos rotulados contendo tanto os atributos de entrada quanto a resposta esperada (classe ou valor contínuo)."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Classificação e Regressão utilizam pares rotulados `(X, y)`."
-  - id: "ai-ceb-2"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O Aprendizado Semi-Supervisionado combina uma pequena quantidade de dados rotulados com um grande volume de dados não rotulados durante o treinamento."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. É útil quando a rotulagem humana é cara ou demorada."
-  - id: "ai-ceb-3"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] No Aprendizado por Reforço, um agente aprende uma política de ação interagindo com um ambiente por tentativa e erro com base em sinais de recompensa."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Agente, Ambiente, Estado, Ação, Política e Recompensa compõem o RL."
-  - id: "ai-ceb-4"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O algoritmo de Backpropagation em Redes Neurais Artificiais calcula os gradientes da função de perda em relação aos pesos para ajustá-los durante a fase de treinamento."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Backpropagation propaga o erro da saída para as camadas anteriores via regra da cadeia."
-  - id: "ai-ceb-5"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Redes Neurais Convolucionais (CNNs) são arquiteturas de Deep Learning especialmente adequadas ao processamento de imagens e reconhecimento visual."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Camadas convolucionais extraem padrões espaciais hierárquicos (bordas, texturas, objetos)."
-  - id: "ai-ceb-6"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Em Processamento de Linguagem Natural (PLN), Word Embeddings representam palavras ou tokens como vetores numéricos densos em que termos semanticamente próximos ficam próximos no espaço vetorial."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Embeddings capturam relações semânticas e sintáticas em vetores contínuos."
-  - id: "ai-ceb-7"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O fenômeno de Underfitting ocorre quando o modelo decora perfeitamente os ruídos do conjunto de treinamento, alcançando erro próximo de zero no treino e erro elevado no teste."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. Decorar o treino e falhar no teste é OVERFITTING; Underfitting falha já no próprio treino."
-  - id: "ai-ceb-8"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] A análise preditiva utiliza técnicas estatísticas e de aprendizado de máquina sobre dados históricos para estimar probabilidades de eventos ou valores futuros."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Análise preditiva apoia-se fortemente em regressão e classificação supervisionadas."
-  - id: "ai-ceb-9"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Modelos de IA Generativa e LLMs são imunes a alucinações factuais porque consultam sempre um banco relacional normalizado antes de gerar cada palavra."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. LLMs geram tokens probabilisticamente e podem produzir alucinações; grounding exige RAG/ferramentas externas."
-  - id: "ai-ceb-10"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O princípio da não discriminação previsto na LGPD é relevante na governança de modelos de Machine Learning, pois conjuntos de dados enviesados podem reproduzir discriminação ilícita ou abusiva."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Art. 6º, inciso IX da LGPD veda o tratamento para fins discriminatórios ilícitos ou abusivos."
+- id: ai-fgv-1
+  bank: FGV
+  format: multiple-choice
+  question: Uma equipe de dados precisa agrupar milhões de acessos de usuários em perfis comportamentais semelhantes para detectar anomalias, porém o conjunto de dados não possui nenhum rótulo prévio indicando quais registros são normais ou anômalos. Qual paradigma de Aprendizado de Máquina é adequado a esse cenário?
+  options:
+  - Aprendizado Supervisionado por Regressão Linear
+  - Aprendizado Não Supervisionado (como algoritmos de Clustering K-Means/DBSCAN ou detecção de anomalias)
+  - Compilação estática em linguagem C
+  - Normalização relacional até a 5FN
+  - Regressão Linear simples sem camada oculta
+  correctIndex: 1
+  explanation: Quando não há variável alvo/rótulos prévios, utiliza-se Aprendizado Não Supervisionado para descobrir agrupamentos ou anomalias.
+- id: ai-fgv-2
+  bank: FGV
+  format: multiple-choice
+  question: 'Ao avaliar um modelo de análise preditiva de risco, o cientista de dados observa que a acurácia no conjunto de treinamento atingiu 99,8%, mas no conjunto de teste inédito caiu para 54%. Esse fenômeno clássico e uma de suas contramedidas são, respectivamente:'
+  options:
+  - Underfitting; aumentar o número de épocas indefinidamente
+  - Data Leakage; remover a camada de embeddings
+  - Underfitting; aumentar o número de épocas sem regularização
+  - Overfitting (sobreajuste); aplicar regularização, validação cruzada, redução de complexidade ou mais dados de treino
+  - Drill-down; executar VACUUM
+  correctIndex: 3
+  explanation: Desempenho altíssimo no treino e ruim no teste indica Overfitting (o modelo memorizou ruído do treino e não generaliza).
+- id: ai-fgv-3
+  bank: FGV
+  format: multiple-choice
+  question: Qual inovação arquitetural introduzida pela arquitetura Transformer permitiu o salto de escala e paralelismo nos Grandes Modelos de Linguagem (LLMs) modernos em comparação às RNNs sequenciais tradicionais?
+  options:
+  - Mecanismo de Autoatenção (Self-Attention), que pondera relações entre todos os tokens da sequência em paralelo
+  - Substituição de GPUs por disquetes magnéticos
+  - Eliminação completa de pesos sinápticos e embeddings
+  - Uso exclusivo de árvores binárias sem funções de ativação
+  - Cifragem determinística em modo ECB
+  correctIndex: 0
+  explanation: O mecanismo de Self-Attention permite capturar dependências de longo alcance em paralelo sem o gargalo sequencial das RNNs.
+- id: ai-fgv-4
+  bank: FGV
+  format: multiple-choice
+  question: 'No alinhamento de Modelos de Linguagem (LLMs) para torná-los mais úteis, seguros e alinhados a instruções humanas após o pré-treinamento não supervisionado em texto bruto, emprega-se frequentemente a técnica RLHF, que combina ajuste fino supervisionado com:'
+  options:
+  - Fragmentação de pacotes IPv4
+  - Treinamento de CNN do zero sem dados tabulares
+  - Roteamento Onion em 3 saltos
+  - Descompilação em Assembly
+  - Aprendizado por Reforço (Reinforcement Learning) guiado por modelo de recompensa baseado em preferências humanas
+  correctIndex: 4
+  explanation: RLHF (Reinforcement Learning from Human Feedback) usa Aprendizado por Reforço para otimizar as respostas do LLM segundo preferências humanas.
+- id: ai-fgv-5
+  bank: FGV
+  format: multiple-choice
+  question: 'Uma seguradora utiliza uma Rede Neural Profunda para negar automaticamente pedidos de cobertura sem intervenção humana. Um titular solicita explicação e revisão da negativa. Sob a LGPD (Art. 20), a organização deve:'
+  options:
+  - Recusar qualquer informação alegando que redes neurais não possuem explicação
+  - Publicar os pesos completos e o código-fonte em diário oficial
+  - Assegurar o direito de revisão da decisão automatizada e fornecer informações claras e adequadas sobre os critérios e procedimentos utilizados (resguardados segredos comercial e industrial)
+  - Excluir o modelo de Machine Learning em 24 horas
+  - Converter o modelo para clustering não supervisionado sem revisar a decisão
+  correctIndex: 2
+  explanation: O Art. 20 da LGPD garante ao titular o direito de solicitar revisão de decisões automatizadas e transparência sobre os critérios.
+- id: ai-ceb-1
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] No Aprendizado Supervisionado, o algoritmo é treinado com exemplos rotulados contendo tanto os atributos de entrada quanto a resposta esperada (classe ou valor contínuo).'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Classificação e Regressão utilizam pares rotulados `(X, y)`.
+- id: ai-ceb-2
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O Aprendizado Semi-Supervisionado exige obrigatoriamente que 100% dos registros de treinamento sejam rotulados manualmente antes do início do modelo.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. O Aprendizado Semi-Supervisionado combina uma pequena parcela de dados rotulados com um grande volume de dados não rotulados.
+- id: ai-ceb-3
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] No Aprendizado por Reforço, um agente aprende uma política de ação interagindo com um ambiente por tentativa e erro com base em sinais de recompensa.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Agente, Ambiente, Estado, Ação, Política e Recompensa compõem o RL.
+- id: ai-ceb-4
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O algoritmo de Backpropagation em Redes Neurais Artificiais calcula os gradientes da função de perda em relação aos pesos para ajustá-los durante a fase de treinamento.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Backpropagation propaga o erro da saída para as camadas anteriores via regra da cadeia.
+- id: ai-ceb-5
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Redes Neurais Convolucionais (CNNs) foram projetadas exclusivamente para traduzir consultas SQL, sendo incapazes de processar imagens ou grades espaciais.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. CNNs são especializadas justamente no processamento de dados em grade espacial, como imagens e visão computacional.
+- id: ai-ceb-6
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Em Processamento de Linguagem Natural (PLN), Word Embeddings representam palavras ou tokens como vetores numéricos densos em que termos semanticamente próximos ficam próximos no espaço vetorial.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Embeddings capturam relações semânticas e sintáticas em vetores contínuos.
+- id: ai-ceb-7
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O fenômeno de Underfitting ocorre quando o modelo decora perfeitamente os ruídos do conjunto de treinamento, alcançando erro próximo de zero no treino e erro elevado no teste.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. Decorar o treino e falhar no teste é OVERFITTING; Underfitting falha já no próprio treino.
+- id: ai-ceb-8
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] A análise preditiva em ciência de dados limita-se a listar eventos passados já ocorridos, não realizando estimativas sobre comportamentos futuros.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. Quem descreve o passado é a análise descritiva; a análise preditiva utiliza modelos estatísticos/ML para estimar probabilidades e eventos futuros.
+- id: ai-ceb-9
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Modelos de IA Generativa e LLMs são imunes a alucinações factuais porque consultam sempre um banco relacional normalizado antes de gerar cada palavra.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. LLMs geram tokens probabilisticamente e podem produzir alucinações; grounding exige RAG/ferramentas externas.
+- id: ai-ceb-10
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O princípio da não discriminação previsto na LGPD é relevante na governança de modelos de Machine Learning, pois conjuntos de dados enviesados podem reproduzir discriminação ilícita ou abusiva.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Art. 6º, inciso IX da LGPD veda o tratamento para fins discriminatórios ilícitos ou abusivos.
 discursivas:
-  - bank: "CEBRASPE"
-    exam: "ANPD 2026 — Especialista em Regulação de Proteção de Dados (TI)"
-    maxLines: 20
-    prompt: "Um órgão público planeja implantar dois sistemas baseados em Inteligência Artificial: (A) um modelo preditivo supervisionado de triagem de benefícios que toma decisões automatizadas sobre cidadãos; e (B) um LLM (IA Generativa) treinado com documentos históricos contendo dados pessoais para responder a dúvidas internas. Redija uma análise técnica (até 20 linhas) explicando: (1) como funcionam o treinamento supervisionado e a arquitetura Transformer dos LLMs; (2) os riscos de overfitting/viés no Sistema A e de memorização/alucinação no Sistema B; e (3) as salvaguardas técnicas e da LGPD aplicáveis."
-    rubric:
-      - criterion: "1. Funcionamento (ML Supervisionado & Transformer/LLM)"
-        points: "4,0 pts"
-        expected: "Explicar ML supervisionado (dados rotulados, generalização treino/teste) e LLMs baseados em Transformer (embeddings + Self-Attention + previsão de próximo token)."
-      - criterion: "2. Riscos (Overfitting, Viés, Memorização & Alucinação)"
-        points: "3,0 pts"
-        expected: "Sistema A: overfitting/viés nos dados históricos gerando discriminação; Sistema B: memorização e vazamento de PII do treino/fine-tuning e alucinações."
-      - criterion: "3. Salvaguardas Técnicas & LGPD"
-        points: "3,0 pts"
-        expected: "LGPD Art. 6º IX (não discriminação), Art. 20 (revisão de decisões automatizadas + explicabilidade SHAP/LIME), minimização/anonimização antes do treino e uso de RAG com ACLs em vez de treinar o LLM com PII."
-    modelAnswer: |
-      No Sistema A, o aprendizado supervisionado utiliza registros históricos rotulados (atributos e desfecho) para ajustar um modelo preditivo capaz de generalizar para novos cidadãos. Já no Sistema B, os Grandes Modelos de Linguagem (LLMs) apoiam-se na arquitetura Transformer, que converte textos em embeddings e emprega o mecanismo de Self-Attention para ponderar o contexto em paralelo, gerando respostas probabilísticas token a token (IA Generativa).
+- bank: CEBRASPE
+  exam: ANPD 2026 — Especialista em Regulação de Proteção de Dados (TI)
+  maxLines: 20
+  prompt: 'Um órgão público planeja implantar dois sistemas baseados em Inteligência Artificial: (A) um modelo preditivo supervisionado de triagem de benefícios que toma decisões automatizadas sobre cidadãos; e (B) um LLM (IA Generativa) treinado com documentos históricos contendo dados pessoais para responder a dúvidas internas. Redija uma análise técnica (até 20 linhas) explicando: (1) como funcionam o treinamento supervisionado e a arquitetura Transformer dos LLMs; (2) os riscos de overfitting/viés no Sistema A e de memorização/alucinação no Sistema B; e (3) as salvaguardas técnicas e da LGPD aplicáveis.'
+  rubric:
+  - criterion: 1. Funcionamento (ML Supervisionado & Transformer/LLM)
+    points: 4,0 pts
+    expected: Explicar ML supervisionado (dados rotulados, generalização treino/teste) e LLMs baseados em Transformer (embeddings + Self-Attention + previsão de próximo token).
+  - criterion: 2. Riscos (Overfitting, Viés, Memorização & Alucinação)
+    points: 3,0 pts
+    expected: 'Sistema A: overfitting/viés nos dados históricos gerando discriminação; Sistema B: memorização e vazamento de PII do treino/fine-tuning e alucinações.'
+  - criterion: 3. Salvaguardas Técnicas & LGPD
+    points: 3,0 pts
+    expected: LGPD Art. 6º IX (não discriminação), Art. 20 (revisão de decisões automatizadas + explicabilidade SHAP/LIME), minimização/anonimização antes do treino e uso de RAG com ACLs em vez de treinar o LLM com PII.
+  modelAnswer: 'No Sistema A, o aprendizado supervisionado utiliza registros históricos rotulados (atributos e desfecho) para ajustar um modelo preditivo capaz de generalizar para novos cidadãos. Já no Sistema B, os Grandes Modelos de Linguagem (LLMs) apoiam-se na arquitetura Transformer, que converte textos em embeddings e emprega o mecanismo de Self-Attention para ponderar o contexto em paralelo, gerando respostas probabilísticas token a token (IA Generativa).
 
-      Cada abordagem apresenta riscos distintos. No Sistema A, dados históricos enviesados podem induzir discriminação algorítmica, enquanto overfitting compromete a acurácia em casos reais. No Sistema B, treinar ou ajustar o LLM diretamente com dados pessoais gera risco de memorização e vazamento de informações sigilosas nas respostas, além de alucinações factuais.
 
-      Para conformidade com a LGPD, o Sistema A deve passar por auditoria de viés (Art. 6º, IX — não discriminação), validação rigorosa sem data leakage e contar com ferramentas de explicabilidade (como SHAP) para viabilizar a revisão humana das decisões automatizadas prevista no Art. 20. No Sistema B, em vez de inserir dados pessoais nos pesos do modelo, deve-se adotar RAG (Retrieval-Augmented Generation) sobre base sanitizada com controle de acesso (ACLs) e cláusula de zero retenção.
+    Cada abordagem apresenta riscos distintos. No Sistema A, dados históricos enviesados podem induzir discriminação algorítmica, enquanto overfitting compromete a acurácia em casos reais. No Sistema B, treinar ou ajustar o LLM diretamente com dados pessoais gera risco de memorização e vazamento de informações sigilosas nas respostas, além de alucinações factuais.
+
+
+    Para conformidade com a LGPD, o Sistema A deve passar por auditoria de viés (Art. 6º, IX — não discriminação), validação rigorosa sem data leakage e contar com ferramentas de explicabilidade (como SHAP) para viabilizar a revisão humana das decisões automatizadas prevista no Art. 20. No Sistema B, em vez de inserir dados pessoais nos pesos do modelo, deve-se adotar RAG (Retrieval-Augmented Generation) sobre base sanitizada com controle de acesso (ACLs) e cláusula de zero retenção.
+
+    '
 interviewQuestions:
-  - prompt: "Diferencie os 4 paradigmas de Machine Learning e explique por que Transformers revolucionaram PLN e LLMs."
-    strongAnswerHint: "Supervisionado (rótulos), Não-sup. (sem rótulos/clusters), Semi-sup. (misto), Reforço (agente/recompensa). Transformers usam Self-Attention paralelo em vez de processamento sequencial de RNNs."
+- prompt: Diferencie os 4 paradigmas de Machine Learning e explique por que Transformers revolucionaram PLN e LLMs.
+  strongAnswerHint: Supervisionado (rótulos), Não-sup. (sem rótulos/clusters), Semi-sup. (misto), Reforço (agente/recompensa). Transformers usam Self-Attention paralelo em vez de processamento sequencial de RNNs.
 furtherReading:
-  - title: "NIST AI 100-1 — Artificial Intelligence Risk Management Framework"
-    url: "https://www.nist.gov/itl/ai-risk-management-framework"
-    note: "Governança, transparência, explicabilidade e mitigação de viés em IA."
+- title: NIST AI 100-1 — Artificial Intelligence Risk Management Framework
+  url: https://www.nist.gov/itl/ai-risk-management-framework
+  note: Governança, transparência, explicabilidade e mitigação de viés em IA.
+prerequisites:
+- term: MLOps, Drift & Segurança de LLMs (RAG/PII)
+  summary: Ciclo de vida de modelos em produção, geração aumentada por recuperação (RAG) e proteção de PII.
+  lessonSlug: appsec-devsecops-ai-security
+- term: LGPD (Art. 6º IX & Art. 20)
+  summary: Princípio da não discriminação e direito à revisão de decisões automatizadas.
+  lessonSlug: lgpd-anpd-marco-civil-eca
 ---

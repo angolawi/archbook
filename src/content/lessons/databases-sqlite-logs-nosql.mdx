@@ -1,258 +1,305 @@
 ---
-slug: "databases-sqlite-logs-nosql"
-title: "Bancos de Dados: SQLite, Logs de Transação, NoSQL & Multidimensional"
-subtitle: "Arquitetura, modelos lógicos, representação física, SGBDs relacionais e embarcados (SQLite), SQL, transações/logs (WAL/Redo/Undo), NoSQL e OLAP."
-moduleId: "anpd-core-foundations"
+slug: databases-sqlite-logs-nosql
+title: 'Bancos de Dados: SQLite, Logs de Transação, NoSQL & Multidimensional'
+subtitle: Arquitetura, modelos lógicos, representação física, SGBDs relacionais e embarcados (SQLite), SQL, transações/logs (WAL/Redo/Undo), NoSQL e OLAP.
+moduleId: anpd-core-foundations
 theory:
-  - title: "1. Definição Precisa & Problema que Resolve"
-    summary: "Os SGBDs (Relacionais, Embarcados como SQLite, NoSQL e Multidimensionais) resolvem o armazenamento persistente, concorrente, íntegro e eficiente de dados — desde aplicações móveis locais até grandes data warehouses analíticos — mantendo propriedades ACID ou consistência eventual conforme o caso de uso."
-    keyPoints:
-      - "Arquitetura em 3 Níveis (ANSI/SPARC): Nível Externo (visões/views dos usuários), Nível Conceitual/Lógico (entidades, tabelas, relacionamentos, restrições) e Nível Interno/Físico (como os bytes são organizados em páginas, blocos, índices B+Tree e arquivos em disco)."
-      - "SGBDs Embarcados (SQLite): eliminam a necessidade de servidor separado, embutindo um motor SQL transacional completo dentro do próprio processo da aplicação."
-  - title: "2. Funcionamento Interno Passo a Passo: SQLite, Transações/Logs (WAL), NoSQL & OLAP"
-    summary: "Representação física em disco, recuperação de falhas via logs Redo/Undo, análise forense de logs SQLite e modelos NoSQL/Multidimensionais."
-    keyPoints:
-      - "SQLite (Fundamentos & Forense): SGBD relacional embarcado, serverless e ACID, armazenado em um único arquivo `.sqlite`/`.db` multiplataforma (páginas de tamanho fixo, tipicamente 4 KB, organizadas em B-Trees). Adota tipagem dinâmica por valor (manifest typing / type affinity) e é amplamente usado em Android, iOS, navegadores (histórico/cookies) e apps desktop. Modo Journal clássico (`-journal` rollback) vs modo WAL (`-wal` e `-shm`), onde páginas modificadas vão primeiro para o arquivo `-wal` antes do checkpoint — fundamental na perícia digital para recuperar registros recentes ou apagados antes do `VACUUM`."
-      - "Linguagem SQL (DML, DDL, DCL, TCL): DDL (`CREATE`, `ALTER`, `DROP`), DML (`SELECT`, `INSERT`, `UPDATE`, `DELETE`), DCL (`GRANT`, `REVOKE`) e TCL (`BEGIN`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`). Integridade referencial via `PRIMARY KEY`, `FOREIGN KEY`, `UNIQUE`, `CHECK`."
-      - "Transações (ACID) & Análise de Logs (WAL / ARIES): Atomicidade (tudo ou nada), Consistência (invariantes preservadas), Isolamento (controle de concorrência via locks/MVCC contra Dirty/Non-Repeatable/Phantom Reads) e Durabilidade (persiste após `COMMIT`). Regra WAL (Write-Ahead Logging): o registro de log vai para armazenamento estável ANTES da página suja ser gravada no arquivo de dados. Na recuperação após falha: REDO reaplica transações com `COMMIT` registrado; UNDO desfaz transações incompletas (sem `COMMIT`). Análise de logs de transação permite auditar alterações, reverter danos e reconstruir linhas do tempo."
-      - "Bancos de Dados NoSQL (4 Famílias): (1) Chave-Valor (Redis, DynamoDB — latência sub-milissegundo, cache/sessões); (2) Documentos (MongoDB — JSON/BSON flexível sem esquema rígido); (3) Colunar / Wide-Column (Cassandra, HBase — alta taxa de escrita distribuída); (4) Grafos (Neo4j — nós e arestas nativos, ideal para detecção de fraudes, redes sociais e linhagem de dados). Seguem frequentemente o modelo BASE (Basically Available, Soft state, Eventually consistent)."
-      - "Bancos Multidimensionais (OLAP / Data Warehouse): estruturados para análise gerencial (não transacional OLTP) em Cubos Multidimensionais compostos por Fatos (medidas numéricas quantitativas) e Dimensões (perspectivas de análise como tempo, região, produto, com hierarquias). Implementados fisicamente via ROLAP (Star Schema / Snowflake em SQL), MOLAP (arrays multidimensionais dedicados) ou HOLAP. Operações: Slice (fatiar 1 dimensão), Dice (subcubo), Roll-up (agregar/subir hierarquia), Drill-down (detalhar/descer hierarquia) e Pivot (rotacionar eixos)."
-    cebraspeTraps:
-      - "INVERTIDA DE BANCA: 'O SQLite exige a instalação e execução de um daemon servidor dedicado em rede TCP/IP para gerenciar conexões simultâneas e garantir propriedades ACID.' -> ERRADO! O SQLite é serverless (embarcado como biblioteca no processo da aplicação), opera sobre arquivo único em disco e ainda assim garante ACID completo."
-      - "INVERTIDA DE BANCA: 'Na recuperação de falhas via Write-Ahead Logging (WAL), a operação UNDO reaplica as transações confirmadas (committed) que não haviam chegado ao disco.' -> ERRADO! Quem reaplica transações confirmadas é o REDO; o UNDO desfaz transações não confirmadas/abortadas."
-      - "INVERTIDA DE BANCA: 'Em bancos multidimensionais (OLAP), a operação Roll-up detalha os dados descendo para um nível mais granular (ex.: de ano para dia).' -> ERRADO! Descer na hierarquia para maior detalhe é DRILL-DOWN; subir agregando os dados (de dia para mês/ano) é ROLL-UP."
-  - title: "3. Limitações, Falhas Comuns & Contramedidas"
-    summary: "Armadilhas de concorrência em SQLite, segurança em NoSQL e retenção de logs."
-    keyPoints:
-      - "SQLite sob alta concorrência de escrita: embora suporte múltiplos leitores simultâneos em modo WAL, apenas um escritor grava por vez (`SQLITE_BUSY`). Não é indicado para cargas OLTP web multi-escrita pesadas (onde PostgreSQL/MySQL são adequados)."
-      - "NoSQL Injection & Ausência de Autenticação: bancos NoSQL mal configurados expostos sem TLS/auth ou vulneráveis a operadores de query (`$ne`, `$gt` no MongoDB). Contramedida: bind privado, RBAC, validação estrita de tipos."
-      - "Exclusão em SQLite sem `VACUUM`: registros apagados permanecem em páginas livres (freelist) ou no arquivo `-wal`, recuperáveis em perícia; para eliminação segura (LGPD), executar `VACUUM` ou `PRAGMA secure_delete = ON`."
+- title: 1. Definição Precisa & Problema que Resolve
+  summary: Os SGBDs (Relacionais, Embarcados como SQLite, NoSQL e Multidimensionais) resolvem o armazenamento persistente, concorrente, íntegro e eficiente de dados — desde aplicações móveis locais até grandes data warehouses analíticos — mantendo propriedades ACID ou consistência eventual conforme o caso de uso.
+  keyPoints:
+  - 'Arquitetura em 3 Níveis (ANSI/SPARC): Nível Externo (visões/views dos usuários), Nível Conceitual/Lógico (entidades, tabelas, relacionamentos, restrições) e Nível Interno/Físico (como os bytes são organizados em páginas, blocos, índices B+Tree e arquivos em disco).'
+  - 'SGBDs Embarcados (SQLite): eliminam a necessidade de servidor separado, embutindo um motor SQL transacional completo dentro do próprio processo da aplicação.'
+- title: '2. Funcionamento Interno Passo a Passo: SQLite, Transações/Logs (WAL), NoSQL & OLAP'
+  summary: Representação física em disco, recuperação de falhas via logs Redo/Undo, análise forense de logs SQLite e modelos NoSQL/Multidimensionais.
+  keyPoints:
+  - 'SQLite (Fundamentos & Forense): SGBD relacional embarcado, serverless e ACID, armazenado em um único arquivo `.sqlite`/`.db` multiplataforma (páginas de tamanho fixo, tipicamente 4 KB, organizadas em B-Trees). Adota tipagem dinâmica por valor (manifest typing / type affinity) e é amplamente usado em Android, iOS, navegadores (histórico/cookies) e apps desktop. Modo Journal clássico (`-journal` rollback) vs modo WAL (`-wal` e `-shm`), onde páginas modificadas vão primeiro para o arquivo `-wal` antes do checkpoint — fundamental na perícia digital para recuperar registros recentes ou apagados antes do `VACUUM`.'
+  - 'Linguagem SQL (DML, DDL, DCL, TCL): DDL (`CREATE`, `ALTER`, `DROP`), DML (`SELECT`, `INSERT`, `UPDATE`, `DELETE`), DCL (`GRANT`, `REVOKE`) e TCL (`BEGIN`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`). Integridade referencial via `PRIMARY KEY`, `FOREIGN KEY`, `UNIQUE`, `CHECK`.'
+  - 'Transações (ACID) & Análise de Logs (WAL / ARIES): Atomicidade (tudo ou nada), Consistência (invariantes preservadas), Isolamento (controle de concorrência via locks/MVCC contra Dirty/Non-Repeatable/Phantom Reads) e Durabilidade (persiste após `COMMIT`). Regra WAL (Write-Ahead Logging): o registro de log vai para armazenamento estável ANTES da página suja ser gravada no arquivo de dados. Na recuperação após falha: REDO reaplica transações com `COMMIT` registrado; UNDO desfaz transações incompletas (sem `COMMIT`). Análise de logs de transação permite auditar alterações, reverter danos e reconstruir linhas do tempo.'
+  - 'Bancos de Dados NoSQL (4 Famílias): (1) Chave-Valor (Redis, DynamoDB — latência sub-milissegundo, cache/sessões); (2) Documentos (MongoDB — JSON/BSON flexível sem esquema rígido); (3) Colunar / Wide-Column (Cassandra, HBase — alta taxa de escrita distribuída); (4) Grafos (Neo4j — nós e arestas nativos, ideal para detecção de fraudes, redes sociais e linhagem de dados). Seguem frequentemente o modelo BASE (Basically Available, Soft state, Eventually consistent).'
+  - 'Bancos Multidimensionais (OLAP / Data Warehouse): estruturados para análise gerencial (não transacional OLTP) em Cubos Multidimensionais compostos por Fatos (medidas numéricas quantitativas) e Dimensões (perspectivas de análise como tempo, região, produto, com hierarquias). Implementados fisicamente via ROLAP (Star Schema / Snowflake em SQL), MOLAP (arrays multidimensionais dedicados) ou HOLAP. Operações: Slice (fatiar 1 dimensão), Dice (subcubo), Roll-up (agregar/subir hierarquia), Drill-down (detalhar/descer hierarquia) e Pivot (rotacionar eixos).'
+  cebraspeTraps:
+  - 'INVERTIDA DE BANCA: ''O SQLite exige a instalação e execução de um daemon servidor dedicado em rede TCP/IP para gerenciar conexões simultâneas e garantir propriedades ACID.'' -> ERRADO! O SQLite é serverless (embarcado como biblioteca no processo da aplicação), opera sobre arquivo único em disco e ainda assim garante ACID completo.'
+  - 'INVERTIDA DE BANCA: ''Na recuperação de falhas via Write-Ahead Logging (WAL), a operação UNDO reaplica as transações confirmadas (committed) que não haviam chegado ao disco.'' -> ERRADO! Quem reaplica transações confirmadas é o REDO; o UNDO desfaz transações não confirmadas/abortadas.'
+  - 'INVERTIDA DE BANCA: ''Em bancos multidimensionais (OLAP), a operação Roll-up detalha os dados descendo para um nível mais granular (ex.: de ano para dia).'' -> ERRADO! Descer na hierarquia para maior detalhe é DRILL-DOWN; subir agregando os dados (de dia para mês/ano) é ROLL-UP.'
+- title: 3. Limitações, Falhas Comuns & Contramedidas
+  summary: Armadilhas de concorrência em SQLite, segurança em NoSQL e retenção de logs.
+  keyPoints:
+  - 'SQLite sob alta concorrência de escrita: embora suporte múltiplos leitores simultâneos em modo WAL, apenas um escritor grava por vez (`SQLITE_BUSY`). Não é indicado para cargas OLTP web multi-escrita pesadas (onde PostgreSQL/MySQL são adequados).'
+  - 'NoSQL Injection & Ausência de Autenticação: bancos NoSQL mal configurados expostos sem TLS/auth ou vulneráveis a operadores de query (`$ne`, `$gt` no MongoDB). Contramedida: bind privado, RBAC, validação estrita de tipos.'
+  - 'Exclusão em SQLite sem `VACUUM`: registros apagados permanecem em páginas livres (freelist) ou no arquivo `-wal`, recuperáveis em perícia; para eliminação segura (LGPD), executar `VACUUM` ou `PRAGMA secure_delete = ON`.'
 comparativeTables:
-  - title: "Tabela Comparativa 1 — SGBD Relacional Cliente-Servidor vs SQLite Embarcado vs NoSQL"
-    headers: ["Característica", "Relacional (PostgreSQL)", "SQLite (Embarcado)", "NoSQL (ex.: MongoDB/Redis)"]
-    rows:
-      - ["Arquitetura", "Cliente-Servidor (TCP/IP)", "Serverless (biblioteca embutida)", "Distribuída / Cluster"]
-      - ["Esquema", "Rígido (DDL / SQL)", "Relacional flexível (Type Affinity)", "Schema-less / Dinâmico"]
-      - ["Transações", "ACID completo (MVCC/WAL)", "ACID completo (arquivo único + WAL)", "Variável (BASE ou ACID limitado)"]
-      - ["Uso Típico", "Core bancário, ERP, sistemas web", "Apps mobile (Android/iOS), IoT, browsers", "Cache, feeds, grafos de fraude, logs"]
-  - title: "Tabela Comparativa 2 — Operações OLAP em Bancos Multidimensionais"
-    headers: ["Operação OLAP", "Ação no Cubo", "Exemplo Prático"]
-    rows:
-      - ["Roll-up", "Agrega dados subindo na hierarquia", "Consolidar vendas de Cidades -> Estados -> País"]
-      - ["Drill-down", "Detalha dados descendo na hierarquia", "Abrir faturamento Anual -> Trimestral -> Mensal"]
-      - ["Slice", "Fixa um valor de uma dimensão (fatia)", "Filtrar apenas o ano de 2026"]
-      - ["Dice", "Seleciona faixa de valores em 2+ dimensões (subcubo)", "Ano 2025–2026 AND Região Sudeste/Sul"]
-      - ["Pivot", "Rotaciona eixos de linhas e colunas", "Trocar Tempo nas colunas por Produto"]
+- title: Tabela Comparativa 1 — SGBD Relacional Cliente-Servidor vs SQLite Embarcado vs NoSQL
+  headers:
+  - Característica
+  - Relacional (PostgreSQL)
+  - SQLite (Embarcado)
+  - 'NoSQL (ex.: MongoDB/Redis)'
+  rows:
+  - - Arquitetura
+    - Cliente-Servidor (TCP/IP)
+    - Serverless (biblioteca embutida)
+    - Distribuída / Cluster
+  - - Esquema
+    - Rígido (DDL / SQL)
+    - Relacional flexível (Type Affinity)
+    - Schema-less / Dinâmico
+  - - Transações
+    - ACID completo (MVCC/WAL)
+    - ACID completo (arquivo único + WAL)
+    - Variável (BASE ou ACID limitado)
+  - - Uso Típico
+    - Core bancário, ERP, sistemas web
+    - Apps mobile (Android/iOS), IoT, browsers
+    - Cache, feeds, grafos de fraude, logs
+- title: Tabela Comparativa 2 — Operações OLAP em Bancos Multidimensionais
+  headers:
+  - Operação OLAP
+  - Ação no Cubo
+  - Exemplo Prático
+  rows:
+  - - Roll-up
+    - Agrega dados subindo na hierarquia
+    - Consolidar vendas de Cidades -> Estados -> País
+  - - Drill-down
+    - Detalha dados descendo na hierarquia
+    - Abrir faturamento Anual -> Trimestral -> Mensal
+  - - Slice
+    - Fixa um valor de uma dimensão (fatia)
+    - Filtrar apenas o ano de 2026
+  - - Dice
+    - Seleciona faixa de valores em 2+ dimensões (subcubo)
+    - Ano 2025–2026 AND Região Sudeste/Sul
+  - - Pivot
+    - Rotaciona eixos de linhas e colunas
+    - Trocar Tempo nas colunas por Produto
 normativeRefs:
-  - norm: "SQLite Official Documentation"
-    item: "Write-Ahead Logging (WAL) & Atomic Commit"
-    summary: "Detalha arquitetura serverless, páginas B-Tree, arquivos `-wal`/`-shm` e `PRAGMA secure_delete`."
-    url: "https://www.sqlite.org/wal.html"
-  - norm: "Lei nº 13.709/2018 (LGPD)"
-    item: "Art. 16 e Art. 46 — Eliminação e Segurança de Dados"
-    summary: "Exige eliminação efetiva após término da finalidade e proteção contra acesso não autorizado em bancos."
-    url: "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm"
+- norm: SQLite Official Documentation
+  item: Write-Ahead Logging (WAL) & Atomic Commit
+  summary: Detalha arquitetura serverless, páginas B-Tree, arquivos `-wal`/`-shm` e `PRAGMA secure_delete`.
+  url: https://www.sqlite.org/wal.html
+- norm: Lei nº 13.709/2018 (LGPD)
+  item: Art. 16 e Art. 46 — Eliminação e Segurança de Dados
+  summary: Exige eliminação efetiva após término da finalidade e proteção contra acesso não autorizado em bancos.
+  url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
 appliedScenario:
-  title: "7. Cenário Aplicado: Perícia em SQLite Mobile & Auditoria por Logs de Transação (ANPD)"
-  context: "Em uma fiscalização da ANPD, analisa-se o banco SQLite de um aplicativo móvel suspeito de manter dados de localização após o usuário solicitar exclusão, além de logs de transação de um SGBD corporativo."
+  title: '7. Cenário Aplicado: Perícia em SQLite Mobile & Auditoria por Logs de Transação (ANPD)'
+  context: Em uma fiscalização da ANPD, analisa-se o banco SQLite de um aplicativo móvel suspeito de manter dados de localização após o usuário solicitar exclusão, além de logs de transação de um SGBD corporativo.
   architectureFlow:
-    - "Análise do SQLite: O perito coleta o arquivo principal `.db` juntamente com os arquivos auxiliares `-wal` e `-shm` (nunca copiar só o `.db` sem o `-wal`, pois transações recentes não commitadas no checkpoint estão lá!)."
-    - "Verificação de Eliminação (LGPD Art. 16): Verifica-se se `PRAGMA secure_delete` ou `VACUUM` foram executados; caso contrário, os registros permanecem nas freelists das páginas B-Tree."
-    - "Análise de Logs Transacionais: No SGBD corporativo, a análise do WAL/Redo confirma exatamente quais transações efetuaram `COMMIT` e `DELETE` com timestamp e usuário."
-  examTakeaway: "Em provas Cebraspe (ANPD), lembre-se: (1) SQLite é serverless, ACID e guarda transações recentes no `-wal`; (2) Redo = committed, Undo = uncommitted; (3) Roll-up sobe/agrega, Drill-down desce/detalha."
+  - 'Análise do SQLite: O perito coleta o arquivo principal `.db` juntamente com os arquivos auxiliares `-wal` e `-shm` (nunca copiar só o `.db` sem o `-wal`, pois transações recentes não commitadas no checkpoint estão lá!).'
+  - 'Verificação de Eliminação (LGPD Art. 16): Verifica-se se `PRAGMA secure_delete` ou `VACUUM` foram executados; caso contrário, os registros permanecem nas freelists das páginas B-Tree.'
+  - 'Análise de Logs Transacionais: No SGBD corporativo, a análise do WAL/Redo confirma exatamente quais transações efetuaram `COMMIT` e `DELETE` com timestamp e usuário.'
+  examTakeaway: 'Em provas Cebraspe (ANPD), lembre-se: (1) SQLite é serverless, ACID e guarda transações recentes no `-wal`; (2) Redo = committed, Undo = uncommitted; (3) Roll-up sobe/agrega, Drill-down desce/detalha.'
 codeExample:
-  title: "SQLite WAL, Secure Delete (LGPD) & Consulta OLAP (SQL)"
-  language: "sql"
-  summary: "Configuração segura de SQLite para conformidade LGPD e exemplo de consulta analítica multidimensional."
-  code: |
-    -- 1) SQLite: habilitar WAL e sobrescrita imediata de páginas livres (LGPD)
-    PRAGMA journal_mode = WAL;
-    PRAGMA secure_delete = ON; -- Zera conteúdo apagado em vez de deixar na freelist
-
-    -- 2) Transação ACID explícita
-    BEGIN TRANSACTION;
-      DELETE FROM historico_localizacao WHERE titular_id = 1042;
-    COMMIT;
-
-    -- 3) Consulta analítica (Roll-up por região e ano em Star Schema)
-    SELECT d_tempo.ano, d_geo.uf, SUM(f.valor) AS total
-    FROM fato_transacoes f
-    JOIN dim_tempo d_tempo ON f.tempo_id = d_tempo.id
-    JOIN dim_geografia d_geo ON f.geo_id = d_geo.id
-    GROUP BY ROLLUP (d_tempo.ano, d_geo.uf);
+  title: SQLite WAL, Secure Delete (LGPD) & Consulta OLAP (SQL)
+  language: sql
+  summary: Configuração segura de SQLite para conformidade LGPD e exemplo de consulta analítica multidimensional.
+  code: "-- 1) SQLite: habilitar WAL e sobrescrita imediata de páginas livres (LGPD)\nPRAGMA journal_mode = WAL;\nPRAGMA secure_delete = ON; -- Zera conteúdo apagado em vez de deixar na freelist\n\n-- 2) Transação ACID explícita\nBEGIN TRANSACTION;\n  DELETE FROM historico_localizacao WHERE titular_id = 1042;\nCOMMIT;\n\n-- 3) Consulta analítica (Roll-up por região e ano em Star Schema)\nSELECT d_tempo.ano, d_geo.uf, SUM(f.valor) AS total\nFROM fato_transacoes f\nJOIN dim_tempo d_tempo ON f.tempo_id = d_tempo.id\nJOIN dim_geografia d_geo ON f.geo_id = d_geo.id\nGROUP BY ROLLUP (d_tempo.ano, d_geo.uf);\n"
 tradeoffs:
-  - approach: "SQLite Embarcado vs SGBD Cliente-Servidor (PostgreSQL)"
-    strengths: "SQLite tem zero administração, latência local mínima e arquivo único portável."
-    weaknesses: "SQLite serializa escritas (um escritor por vez) e não escala horizontalmente em rede."
-    bestFor: "SQLite para apps móveis/desktop/edge; PostgreSQL para sistemas web multiusuário."
-  - approach: "Relacional (ACID) vs NoSQL (BASE)"
-    strengths: "Relacional garante integridade referencial forte; NoSQL oferece esquema flexível e escala horizontal."
-    weaknesses: "NoSQL tradicional abre mão de joins complexos e consistência imediata."
-    bestFor: "Relacional para dados financeiros/transacionais; NoSQL para grafos, sessões e documentos."
+- approach: SQLite Embarcado vs SGBD Cliente-Servidor (PostgreSQL)
+  strengths: SQLite tem zero administração, latência local mínima e arquivo único portável.
+  weaknesses: SQLite serializa escritas (um escritor por vez) e não escala horizontalmente em rede.
+  bestFor: SQLite para apps móveis/desktop/edge; PostgreSQL para sistemas web multiusuário.
+- approach: Relacional (ACID) vs NoSQL (BASE)
+  strengths: Relacional garante integridade referencial forte; NoSQL oferece esquema flexível e escala horizontal.
+  weaknesses: NoSQL tradicional abre mão de joins complexos e consistência imediata.
+  bestFor: Relacional para dados financeiros/transacionais; NoSQL para grafos, sessões e documentos.
 failureModes:
-  - name: "Copiar Arquivo `.db` SQLite Ignorando `-wal` e `-shm`"
-    symptom: "Dados recentes gravados no WAL são perdidos ou o banco fica inconsistente na análise."
-    mitigation: "Sempre coletar `.db`, `-wal` e `-shm` juntos antes de qualquer checkpoint."
-  - name: "NoSQL Exposto Sem Autenticação e Vulnerável a `$ne`"
-    symptom: "Bypass de autenticação ou dump completo da coleção."
-    mitigation: "Exigir autenticação SCRAM/TLS, bind em rede privada e sanitizar tipos JSON de entrada."
+- name: Copiar Arquivo `.db` SQLite Ignorando `-wal` e `-shm`
+  symptom: Dados recentes gravados no WAL são perdidos ou o banco fica inconsistente na análise.
+  mitigation: Sempre coletar `.db`, `-wal` e `-shm` juntos antes de qualquer checkpoint.
+- name: NoSQL Exposto Sem Autenticação e Vulnerável a `$ne`
+  symptom: Bypass de autenticação ou dump completo da coleção.
+  mitigation: Exigir autenticação SCRAM/TLS, bind em rede privada e sanitizar tipos JSON de entrada.
 quiz:
-  - id: "db-fgv-1"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Durante a coleta forense de um aplicativo Android que utiliza SQLite em modo Write-Ahead Logging (WAL), o analista copia apenas o arquivo principal `app.db`, deixando para trás os arquivos `app.db-wal` e `app.db-shm`. Qual é a consequência técnica dessa omissão?"
-    options:
-      - "Nenhuma, pois o SQLite nunca grava transações confirmadas fora do arquivo `.db`"
-      - "Transações recentes já confirmadas que ainda não passaram por checkpoint para o arquivo principal estarão ausentes na cópia analisada"
-      - "O arquivo `app.db` passa a exigir um servidor PostgreSQL para abrir"
-      - "As tabelas são convertidas automaticamente para o modelo de grafos NoSQL"
-      - "O sistema operacional executa um `VACUUM` automático na cópia"
-    correctIndex: 1
-    explanation: "No modo WAL do SQLite, novas gravações são apensadas em `-wal` até ocorrer o checkpoint; copiar apenas `.db` perde alterações recentes."
-  - id: "db-fgv-2"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Após uma queda abrupta de energia em um SGBD relacional que utiliza Write-Ahead Logging (WAL), o mecanismo de recuperação encontra no log duas transações: T1 possui registro de `COMMIT`, mas parte de suas páginas ainda não havia sido gravada no arquivo de dados; T2 modificou páginas no buffer que foram descarregadas em disco, mas não possui registro de `COMMIT`. Na recuperação ACID, o SGBD executa, respectivamente:"
-    options:
-      - "UNDO em T1 e REDO em T2"
-      - "REDO em T1 (durabilidade) e UNDO em T2 (atomicidade)"
-      - "DROP em T1 e VACUUM em T2"
-      - "REDO em ambas para preservar velocidade"
-      - "UNDO em ambas para zerar o banco"
-    correctIndex: 1
-    explanation: "Transações com COMMIT devem ser refeitas (REDO) para garantir durabilidade; transações sem COMMIT devem ser desfeitas (UNDO) para garantir atomicidade."
-  - id: "db-fgv-3"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Uma instituição financeira precisa detectar anéis de fraude analisando relacionamentos complexos e indiretos (até 6 saltos de distância) entre contas, dispositivos, endereços IP e beneficiários em tempo real. Qual modelo de banco de dados NoSQL é arquiteturalmente otimizado para esse padrão de consulta?"
-    options:
-      - "Chave-Valor puro"
-      - "Banco de Dados Orientado a Grafos (ex.: Neo4j)"
-      - "SGBD embarcado sem índices"
-      - "Armazenamento sequencial em fita"
-      - "Arquivo CSV plano"
-    correctIndex: 1
-    explanation: "Bancos de grafos armazenam nós e arestas com adjacência livre de índice, resolvendo travessias multi-salto com altíssima eficiência."
-  - id: "db-fgv-4"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Em um ambiente de Business Intelligence baseado em banco multidimensional (OLAP), um analista visualiza o total de incidentes agrupados por Região (Norte, Nordeste, Sul, Sudeste, Centro-Oeste) e decide expandir a Região Sudeste para enxergar os números detalhados por Estado e Município. Essa operação OLAP denomina-se:"
-    options:
-      - "Roll-up"
-      - "Drill-down"
-      - "Pivot"
-      - "Commit"
-      - "Undo"
-    correctIndex: 1
-    explanation: "Drill-down navega descendo na hierarquia da dimensão para aumentar o nível de detalhe (Região -> Estado -> Município)."
-  - id: "db-fgv-5"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Um aplicativo precisa garantir que, ao executar `DELETE` sobre dados pessoais de um titular em um banco SQLite local, os bytes originais não permaneçam recuperáveis nas páginas livres (freelist) até uma manutenção futura. Qual diretiva do SQLite resolve esse requisito de proteção de dados?"
-    options:
-      - "`PRAGMA secure_delete = ON` (complementado por `VACUUM` quando necessário)"
-      - "`PRAGMA journal_mode = OFF`"
-      - "Substituir `PRIMARY KEY` por texto livre"
-      - "Desabilitar transações ACID"
-      - "Usar AES-ECB no nome da tabela"
-    correctIndex: 0
-    explanation: "`PRAGMA secure_delete = ON` faz o SQLite sobrescrever imediatamente com zeros o espaço liberado por exclusões."
-  - id: "db-ceb-1"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Na arquitetura de três níveis ANSI/SPARC de um SGBD, o nível interno descreve a representação física dos dados, como organização de arquivos, blocos em disco e estruturas de índices."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. ANSI/SPARC divide-se em nível externo (visões), conceitual (esquema lógico global) e interno (armazenamento físico)."
-  - id: "db-ceb-2"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O SQLite é um SGBD relacional embarcado que opera sem processo servidor separado (serverless), armazenando o banco em arquivo único multiplataforma."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Essa é a característica definidora do SQLite."
-  - id: "db-ceb-3"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] No protocolo Write-Ahead Logging (WAL), as páginas de dados modificadas em memória devem ser gravadas no arquivo principal do banco antes que os respectivos registros sejam escritos no log de transações."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. É exatamente o oposto ('Write-Ahead'): o log deve ser gravado em disco ANTES das páginas de dados modificadas."
-  - id: "db-ceb-4"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Bancos de dados NoSQL da categoria Chave-Valor destacam-se pela simplicidade e baixíssima latência em operações de cache e gestão de sessões, mas não são projetados para consultas relacionais com múltiplos JOINs complexos."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Chave-Valor (como Redis) otimiza acesso direto por chave com latência mínima."
-  - id: "db-ceb-5"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Em bancos multidimensionais (OLAP), a operação Roll-up agrega os dados subindo na hierarquia de uma dimensão (por exemplo, de dias para meses ou anos)."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Roll-up consolida/agrega dados em níveis mais altos da hierarquia."
-  - id: "db-ceb-6"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] A propriedade de Atomicidade das transações garante que, se uma transação falhar na metade de sua execução, todas as alterações parciais realizadas até aquele ponto serão desfeitas (rollback)."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Atomicidade = 'tudo ou nada'."
-  - id: "db-ceb-7"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Em bancos de dados orientados a documentos (como o MongoDB), todos os documentos de uma mesma coleção são obrigados a possuir exatamente as mesmas colunas e tipos definidos previamente via DDL."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. Bancos de documentos suportam esquema flexível (schema-less/schema-on-read), permitindo campos distintos entre documentos."
-  - id: "db-ceb-8"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] A análise de logs de transações de um SGBD pode ser utilizada em auditorias e perícias para rastrear alterações indevidas e reconstruir o estado anterior dos registros."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Logs de transação registram imagens antes/depois (Undo/Redo), servindo tanto à recuperação quanto à auditoria."
-  - id: "db-ceb-9"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] A operação OLAP denominada `Slice` consiste em rotacionar os eixos de visualização de um cubo multidimensional sem filtrar nenhuma dimensão."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. Rotacionar eixos é PIVOT; SLICE fixa um valor em uma dimensão gerando uma fatia do cubo."
-  - id: "db-ceb-10"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O SQLite permite múltiplos leitores simultâneos em modo WAL, porém serializa as operações de escrita para um único escritor por vez."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Em modo WAL, leituras concorrem com uma escrita ativa, mas duas escritas simultâneas não ocorrem ao mesmo tempo."
+- id: db-fgv-1
+  bank: FGV
+  format: multiple-choice
+  question: Durante a coleta forense de um aplicativo Android que utiliza SQLite em modo Write-Ahead Logging (WAL), o analista copia apenas o arquivo principal `app.db`, deixando para trás os arquivos `app.db-wal` e `app.db-shm`. Qual é a consequência técnica dessa omissão?
+  options:
+  - Nenhuma, pois o SQLite nunca grava transações confirmadas fora do arquivo `.db`
+  - Transações recentes já confirmadas que ainda não passaram por checkpoint para o arquivo principal estarão ausentes na cópia analisada
+  - O arquivo `app.db` passa a exigir um servidor PostgreSQL para abrir
+  - As tabelas são convertidas automaticamente para o modelo de grafos NoSQL
+  - O sistema operacional executa um `VACUUM` automático na cópia
+  correctIndex: 1
+  explanation: No modo WAL do SQLite, novas gravações são apensadas em `-wal` até ocorrer o checkpoint; copiar apenas `.db` perde alterações recentes.
+- id: db-fgv-2
+  bank: FGV
+  format: multiple-choice
+  question: 'Após uma queda abrupta de energia em um SGBD relacional que utiliza Write-Ahead Logging (WAL), o mecanismo de recuperação encontra no log duas transações: T1 possui registro de `COMMIT`, mas parte de suas páginas ainda não havia sido gravada no arquivo de dados; T2 modificou páginas no buffer que foram descarregadas em disco, mas não possui registro de `COMMIT`. Na recuperação ACID, o SGBD executa, respectivamente:'
+  options:
+  - UNDO em T1 e REDO em T2
+  - REDO em ambas para preservar velocidade
+  - DROP em T1 e VACUUM em T2
+  - REDO em T1 (durabilidade) e UNDO em T2 (atomicidade)
+  - UNDO em ambas para zerar o banco
+  correctIndex: 3
+  explanation: Transações com COMMIT devem ser refeitas (REDO) para garantir durabilidade; transações sem COMMIT devem ser desfeitas (UNDO) para garantir atomicidade.
+- id: db-fgv-3
+  bank: FGV
+  format: multiple-choice
+  question: Uma instituição financeira precisa detectar anéis de fraude analisando relacionamentos complexos e indiretos (até 6 saltos de distância) entre contas, dispositivos, endereços IP e beneficiários em tempo real. Qual modelo de banco de dados NoSQL é arquiteturalmente otimizado para esse padrão de consulta?
+  options:
+  - Chave-Valor puro
+  - Arquivo CSV plano
+  - SGBD embarcado sem índices
+  - Armazenamento sequencial em fita
+  - 'Banco de Dados Orientado a Grafos (ex.: Neo4j)'
+  correctIndex: 4
+  explanation: Bancos de grafos armazenam nós e arestas com adjacência livre de índice, resolvendo travessias multi-salto com altíssima eficiência.
+- id: db-fgv-4
+  bank: FGV
+  format: multiple-choice
+  question: 'Em um ambiente de Business Intelligence baseado em banco multidimensional (OLAP), um analista visualiza o total de incidentes agrupados por Região (Norte, Nordeste, Sul, Sudeste, Centro-Oeste) e decide expandir a Região Sudeste para enxergar os números detalhados por Estado e Município. Essa operação OLAP denomina-se:'
+  options:
+  - Drill-down
+  - Roll-up
+  - Pivot
+  - Commit
+  - Undo
+  correctIndex: 0
+  explanation: Drill-down navega descendo na hierarquia da dimensão para aumentar o nível de detalhe (Região -> Estado -> Município).
+- id: db-fgv-5
+  bank: FGV
+  format: multiple-choice
+  question: Um aplicativo precisa garantir que, ao executar `DELETE` sobre dados pessoais de um titular em um banco SQLite local, os bytes originais não permaneçam recuperáveis nas páginas livres (freelist) até uma manutenção futura. Qual diretiva do SQLite resolve esse requisito de proteção de dados?
+  options:
+  - Substituir `PRIMARY KEY` por texto livre
+  - '`PRAGMA journal_mode = OFF`'
+  - '`PRAGMA secure_delete = ON` (complementado por `VACUUM` quando necessário)'
+  - Desabilitar transações ACID
+  - Remover índices B-Tree e desabilitar chaves estrangeiras
+  correctIndex: 2
+  explanation: '`PRAGMA secure_delete = ON` faz o SQLite sobrescrever imediatamente com zeros o espaço liberado por exclusões.'
+- id: db-ceb-1
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Na arquitetura de três níveis ANSI/SPARC de um SGBD, o nível interno descreve a representação física dos dados, como organização de arquivos, blocos em disco e estruturas de índices.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. ANSI/SPARC divide-se em nível externo (visões), conceitual (esquema lógico global) e interno (armazenamento físico).
+- id: db-ceb-2
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O SQLite é um SGBD relacional embarcado que opera sem processo servidor separado (serverless), armazenando o banco em arquivo único multiplataforma.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Essa é a característica definidora do SQLite.
+- id: db-ceb-3
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] No protocolo Write-Ahead Logging (WAL), as páginas de dados modificadas em memória devem ser gravadas no arquivo principal do banco antes que os respectivos registros sejam escritos no log de transações.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: 'ERRADO. É exatamente o oposto (''Write-Ahead''): o log deve ser gravado em disco ANTES das páginas de dados modificadas.'
+- id: db-ceb-4
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Bancos de dados NoSQL da categoria Chave-Valor destacam-se pela simplicidade e baixíssima latência em operações de cache e gestão de sessões, mas não são projetados para consultas relacionais com múltiplos JOINs complexos.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Chave-Valor (como Redis) otimiza acesso direto por chave com latência mínima.
+- id: db-ceb-5
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Em bancos multidimensionais (OLAP), a operação Roll-up agrega os dados subindo na hierarquia de uma dimensão (por exemplo, de dias para meses ou anos).'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Roll-up consolida/agrega dados em níveis mais altos da hierarquia.
+- id: db-ceb-6
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] A propriedade de Atomicidade garante que transações abortadas por falha persistam metade de suas alterações no disco para agilizar a recuperação.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: 'ERRADO. Atomicidade significa tudo-ou-nada: se houver falha antes do COMMIT, o SGBD executa ROLLBACK/UNDO desfazendo todas as alterações parciais.'
+- id: db-ceb-7
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Em bancos de dados orientados a documentos (como o MongoDB), todos os documentos de uma mesma coleção são obrigados a possuir exatamente as mesmas colunas e tipos definidos previamente via DDL.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. Bancos de documentos suportam esquema flexível (schema-less/schema-on-read), permitindo campos distintos entre documentos.
+- id: db-ceb-8
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Logs de transações de um SGBD servem exclusivamente para acelerar consultas SELECT, não possuindo utilidade em recuperação após falhas nem em auditoria forense.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. Logs de transações (REDO/UNDO, WAL) são essenciais tanto para recuperação atômica quanto para auditoria e perícia de alterações.
+- id: db-ceb-9
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] A operação OLAP denominada `Slice` consiste em rotacionar os eixos de visualização de um cubo multidimensional sem filtrar nenhuma dimensão.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. Rotacionar eixos é PIVOT; SLICE fixa um valor em uma dimensão gerando uma fatia do cubo.
+- id: db-ceb-10
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O SQLite permite múltiplos leitores simultâneos em modo WAL, porém serializa as operações de escrita para um único escritor por vez.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Em modo WAL, leituras concorrem com uma escrita ativa, mas duas escritas simultâneas não ocorrem ao mesmo tempo.
 discursivas:
-  - bank: "CEBRASPE"
-    exam: "ANPD 2026 — Especialista em Regulação de Proteção de Dados (TI)"
-    maxLines: 20
-    prompt: "Um aplicativo móvel de saúde armazena dados sensíveis localmente em um banco SQLite em modo WAL e sincroniza informações para um Data Warehouse multidimensional na nuvem. Ao solicitar a exclusão de sua conta (Art. 18 da LGPD), um titular descobriu que seus dados continuavam recuperáveis no aparelho. Redija uma explicação técnica (até 20 linhas) abordando: (1) o funcionamento do SQLite embarcado e do modo WAL (`-wal`/`-shm`); (2) por que um `DELETE` simples pode deixar resíduos recuperáveis e como garantir a eliminação efetiva no SQLite; e (3) como tratar a exclusão/anonimização nos cubos multidimensionais (fatos e dimensões) do Data Warehouse."
-    rubric:
-      - criterion: "1. Funcionamento do SQLite & Modo WAL"
-        points: "4,0 pts"
-        expected: "Explicar SGBD embarcado serverless em arquivo único + páginas B-Tree e o papel dos arquivos `-wal` e `-shm` no Write-Ahead Logging."
-      - criterion: "2. Resíduos de DELETE & Eliminação Efetiva"
-        points: "3,0 pts"
-        expected: "Explicar que DELETE apenas marca páginas/espaço na freelist sem zerar os bytes; recomendar `PRAGMA secure_delete = ON`, checkpoint do WAL e `VACUUM`."
-      - criterion: "3. Data Warehouse Multidimensional & LGPD"
-        points: "3,0 pts"
-        expected: "Distinguir Dimensões (atributos identificadores do titular -> pseudonimizar/expurgar) de Fatos (métricas numéricas agregadas que podem ser mantidas anonimizadas fora da LGPD se irreversíveis)."
-    modelAnswer: |
-      O SQLite é um SGBD relacional serverless embarcado diretamente no aplicativo, armazenando dados e índices B-Tree em um arquivo único. Quando configurado em modo Write-Ahead Logging (WAL), alterações recentes são gravadas sequencialmente no arquivo auxiliar `-wal` (coordenado pelo `-shm`) antes de serem aplicadas por checkpoint ao arquivo principal `.db`.
+- bank: CEBRASPE
+  exam: ANPD 2026 — Especialista em Regulação de Proteção de Dados (TI)
+  maxLines: 20
+  prompt: 'Um aplicativo móvel de saúde armazena dados sensíveis localmente em um banco SQLite em modo WAL e sincroniza informações para um Data Warehouse multidimensional na nuvem. Ao solicitar a exclusão de sua conta (Art. 18 da LGPD), um titular descobriu que seus dados continuavam recuperáveis no aparelho. Redija uma explicação técnica (até 20 linhas) abordando: (1) o funcionamento do SQLite embarcado e do modo WAL (`-wal`/`-shm`); (2) por que um `DELETE` simples pode deixar resíduos recuperáveis e como garantir a eliminação efetiva no SQLite; e (3) como tratar a exclusão/anonimização nos cubos multidimensionais (fatos e dimensões) do Data Warehouse.'
+  rubric:
+  - criterion: 1. Funcionamento do SQLite & Modo WAL
+    points: 4,0 pts
+    expected: Explicar SGBD embarcado serverless em arquivo único + páginas B-Tree e o papel dos arquivos `-wal` e `-shm` no Write-Ahead Logging.
+  - criterion: 2. Resíduos de DELETE & Eliminação Efetiva
+    points: 3,0 pts
+    expected: Explicar que DELETE apenas marca páginas/espaço na freelist sem zerar os bytes; recomendar `PRAGMA secure_delete = ON`, checkpoint do WAL e `VACUUM`.
+  - criterion: 3. Data Warehouse Multidimensional & LGPD
+    points: 3,0 pts
+    expected: Distinguir Dimensões (atributos identificadores do titular -> pseudonimizar/expurgar) de Fatos (métricas numéricas agregadas que podem ser mantidas anonimizadas fora da LGPD se irreversíveis).
+  modelAnswer: 'O SQLite é um SGBD relacional serverless embarcado diretamente no aplicativo, armazenando dados e índices B-Tree em um arquivo único. Quando configurado em modo Write-Ahead Logging (WAL), alterações recentes são gravadas sequencialmente no arquivo auxiliar `-wal` (coordenado pelo `-shm`) antes de serem aplicadas por checkpoint ao arquivo principal `.db`.
 
-      Por padrão, executar apenas `DELETE` no SQLite marca os registros como livres nas páginas internas (freelist) sem sobrescrever imediatamente os bytes originais, além de manter histórico temporário no `-wal` até o checkpoint. Assim, um perito ou atacante com acesso ao arquivo consegue recuperar dados apagados. Para assegurar a eliminação efetiva exigida pela LGPD (Art. 16 e Art. 18), o aplicativo deve habilitar `PRAGMA secure_delete = ON` (zerando blocos liberados imediatamente), forçar o checkpoint do WAL e executar `VACUUM` periodicamente para reconstruir o arquivo sem espaço residual.
 
-      No Data Warehouse multidimensional, os dados pessoais identificadores residem tipicamente nas tabelas de Dimensão (ex.: `dim_titular`), enquanto a tabela Fato guarda métricas quantitativas. Ao atender à solicitação de exclusão, deve-se expurgar ou anonimizar irreversivelmente os atributos identificadores na Dimensão (Art. 12 da LGPD), preservando apenas métricas estatísticas agregadas na tabela Fato sem qualquer possibilidade razoável de reidentificação.
+    Por padrão, executar apenas `DELETE` no SQLite marca os registros como livres nas páginas internas (freelist) sem sobrescrever imediatamente os bytes originais, além de manter histórico temporário no `-wal` até o checkpoint. Assim, um perito ou atacante com acesso ao arquivo consegue recuperar dados apagados. Para assegurar a eliminação efetiva exigida pela LGPD (Art. 16 e Art. 18), o aplicativo deve habilitar `PRAGMA secure_delete = ON` (zerando blocos liberados imediatamente), forçar o checkpoint do WAL e executar `VACUUM` periodicamente para reconstruir o arquivo sem espaço residual.
+
+
+    No Data Warehouse multidimensional, os dados pessoais identificadores residem tipicamente nas tabelas de Dimensão (ex.: `dim_titular`), enquanto a tabela Fato guarda métricas quantitativas. Ao atender à solicitação de exclusão, deve-se expurgar ou anonimizar irreversivelmente os atributos identificadores na Dimensão (Art. 12 da LGPD), preservando apenas métricas estatísticas agregadas na tabela Fato sem qualquer possibilidade razoável de reidentificação.
+
+    '
 interviewQuestions:
-  - prompt: "Explique como o Write-Ahead Logging (WAL) garante Atomicidade e Durabilidade usando Redo e Undo, e qual o impacto disso no SQLite."
-    strongAnswerHint: "WAL grava intenções/alterações no log antes das páginas de dados; Redo reaplica commits após crash e Undo desfaz não-commitados. No SQLite, `-wal` permite leitores concorrentes com 1 escritor e exige coleta conjunta com `.db` na perícia."
+- prompt: Explique como o Write-Ahead Logging (WAL) garante Atomicidade e Durabilidade usando Redo e Undo, e qual o impacto disso no SQLite.
+  strongAnswerHint: WAL grava intenções/alterações no log antes das páginas de dados; Redo reaplica commits após crash e Undo desfaz não-commitados. No SQLite, `-wal` permite leitores concorrentes com 1 escritor e exige coleta conjunta com `.db` na perícia.
 furtherReading:
-  - title: "SQLite — Write-Ahead Logging"
-    url: "https://www.sqlite.org/wal.html"
-    note: "Documentação oficial do mecanismo WAL no SQLite."
+- title: SQLite — Write-Ahead Logging
+  url: https://www.sqlite.org/wal.html
+  note: Documentação oficial do mecanismo WAL no SQLite.
+prerequisites:
+- term: Modelagem Relacional, SQL & Isolamento
+  summary: Chaves primárias/estrangeiras, junções SQL e níveis de isolamento em transações relacionais.
+  lessonSlug: transactions-isolation
+- term: Modelagem Dimensional (DW)
+  summary: Fatos, dimensões e cubos analíticos para consultas OLAP.
+  lessonSlug: dimensional-modeling-dw
+- term: TLS, RBAC, IP, TCP & LGPD
+  summary: Cifra de canal, controle de acesso baseado em papéis e requisitos legais de retenção/eliminação.
+  lessonSlug: lgpd-anpd-marco-civil-eca
 ---

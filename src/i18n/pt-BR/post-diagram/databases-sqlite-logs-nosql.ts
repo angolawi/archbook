@@ -47,9 +47,9 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Após uma queda abrupta de energia em um SGBD relacional que utiliza Write-Ahead Logging (WAL), o mecanismo de recuperação encontra no log duas transações: T1 possui registro de `COMMIT`, mas parte de suas páginas ainda não havia sido gravada no arquivo de dados; T2 modificou páginas no buffer que foram descarregadas em disco, mas não possui registro de `COMMIT`. Na recuperação ACID, o SGBD executa, respectivamente:",
       "options": [
         "UNDO em T1 e REDO em T2",
-        "REDO em T1 (durabilidade) e UNDO em T2 (atomicidade)",
-        "DROP em T1 e VACUUM em T2",
         "REDO em ambas para preservar velocidade",
+        "DROP em T1 e VACUUM em T2",
+        "REDO em T1 (durabilidade) e UNDO em T2 (atomicidade)",
         "UNDO em ambas para zerar o banco"
       ],
       "explanation": "Transações com COMMIT devem ser refeitas (REDO) para garantir durabilidade; transações sem COMMIT devem ser desfeitas (UNDO) para garantir atomicidade."
@@ -58,18 +58,18 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Uma instituição financeira precisa detectar anéis de fraude analisando relacionamentos complexos e indiretos (até 6 saltos de distância) entre contas, dispositivos, endereços IP e beneficiários em tempo real. Qual modelo de banco de dados NoSQL é arquiteturalmente otimizado para esse padrão de consulta?",
       "options": [
         "Chave-Valor puro",
-        "Banco de Dados Orientado a Grafos (ex.: Neo4j)",
+        "Arquivo CSV plano",
         "SGBD embarcado sem índices",
         "Armazenamento sequencial em fita",
-        "Arquivo CSV plano"
+        "Banco de Dados Orientado a Grafos (ex.: Neo4j)"
       ],
       "explanation": "Bancos de grafos armazenam nós e arestas com adjacência livre de índice, resolvendo travessias multi-salto com altíssima eficiência."
     },
     "db-fgv-4": {
       "question": "Em um ambiente de Business Intelligence baseado em banco multidimensional (OLAP), um analista visualiza o total de incidentes agrupados por Região (Norte, Nordeste, Sul, Sudeste, Centro-Oeste) e decide expandir a Região Sudeste para enxergar os números detalhados por Estado e Município. Essa operação OLAP denomina-se:",
       "options": [
-        "Roll-up",
         "Drill-down",
+        "Roll-up",
         "Pivot",
         "Commit",
         "Undo"
@@ -79,11 +79,11 @@ export const postDiagramPtBr: PostDiagramTranslation = {
     "db-fgv-5": {
       "question": "Um aplicativo precisa garantir que, ao executar `DELETE` sobre dados pessoais de um titular em um banco SQLite local, os bytes originais não permaneçam recuperáveis nas páginas livres (freelist) até uma manutenção futura. Qual diretiva do SQLite resolve esse requisito de proteção de dados?",
       "options": [
-        "`PRAGMA secure_delete = ON` (complementado por `VACUUM` quando necessário)",
-        "`PRAGMA journal_mode = OFF`",
         "Substituir `PRIMARY KEY` por texto livre",
+        "`PRAGMA journal_mode = OFF`",
+        "`PRAGMA secure_delete = ON` (complementado por `VACUUM` quando necessário)",
         "Desabilitar transações ACID",
-        "Usar AES-ECB no nome da tabela"
+        "Remover índices B-Tree e desabilitar chaves estrangeiras"
       ],
       "explanation": "`PRAGMA secure_delete = ON` faz o SQLite sobrescrever imediatamente com zeros o espaço liberado por exclusões."
     },
@@ -128,12 +128,12 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "CERTO. Roll-up consolida/agrega dados em níveis mais altos da hierarquia."
     },
     "db-ceb-6": {
-      "question": "[CEBRASPE] A propriedade de Atomicidade das transações garante que, se uma transação falhar na metade de sua execução, todas as alterações parciais realizadas até aquele ponto serão desfeitas (rollback).",
+      "question": "[CEBRASPE] A propriedade de Atomicidade garante que transações abortadas por falha persistam metade de suas alterações no disco para agilizar a recuperação.",
       "options": [
         "Certo",
         "Errado"
       ],
-      "explanation": "CERTO. Atomicidade = 'tudo ou nada'."
+      "explanation": "ERRADO. Atomicidade significa tudo-ou-nada: se houver falha antes do COMMIT, o SGBD executa ROLLBACK/UNDO desfazendo todas as alterações parciais."
     },
     "db-ceb-7": {
       "question": "[CEBRASPE] Em bancos de dados orientados a documentos (como o MongoDB), todos os documentos de uma mesma coleção são obrigados a possuir exatamente as mesmas colunas e tipos definidos previamente via DDL.",
@@ -144,12 +144,12 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "explanation": "ERRADO. Bancos de documentos suportam esquema flexível (schema-less/schema-on-read), permitindo campos distintos entre documentos."
     },
     "db-ceb-8": {
-      "question": "[CEBRASPE] A análise de logs de transações de um SGBD pode ser utilizada em auditorias e perícias para rastrear alterações indevidas e reconstruir o estado anterior dos registros.",
+      "question": "[CEBRASPE] Logs de transações de um SGBD servem exclusivamente para acelerar consultas SELECT, não possuindo utilidade em recuperação após falhas nem em auditoria forense.",
       "options": [
         "Certo",
         "Errado"
       ],
-      "explanation": "CERTO. Logs de transação registram imagens antes/depois (Undo/Redo), servindo tanto à recuperação quanto à auditoria."
+      "explanation": "ERRADO. Logs de transações (REDO/UNDO, WAL) são essenciais tanto para recuperação atômica quanto para auditoria e perícia de alterações."
     },
     "db-ceb-9": {
       "question": "[CEBRASPE] A operação OLAP denominada `Slice` consiste em rotacionar os eixos de visualização de um cubo multidimensional sem filtrar nenhuma dimensão.",

@@ -58,18 +58,18 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Na gestão de qualidade de serviço (QoS) de um link WAN, o engenheiro precisa suavizar rajadas de tráfego sem descartar imediatamente os pacotes excedentes, aceitando pequeno atraso em fila antes de transmiti-los. O mecanismo adequado é:",
       "options": [
         "Traffic Policing",
-        "Traffic Shaping (ex.: Token Bucket com buffer)",
+        "Split Horizon",
         "ARP Spoofing",
         "DNSSEC",
-        "Split Horizon"
+        "Traffic Shaping (ex.: Token Bucket com buffer)"
       ],
       "explanation": "Traffic Shaping enfileira (bufferiza) e atrasa pacotes excedentes para moldar o tráfego; Traffic Policing descarta imediatamente."
     },
     "tor-fgv-4": {
       "question": "Ao acessar um serviço oculto `.onion` na rede TOR, a conexão entre o cliente e o servidor oculto ocorre por meio de Pontos de Introdução e um Ponto de Encontro (Rendezvous Point). Sobre esse fluxo, é correto afirmar que:",
       "options": [
-        "Todo o tráfego permanece dentro da rede TOR com criptografia ponta a ponta, sem utilizar Exit Relay",
         "O tráfego sai obrigatoriamente por um Exit Relay público na Internet aberta",
+        "Todo o tráfego permanece dentro da rede TOR com criptografia ponta a ponta, sem utilizar Exit Relay",
         "O IP real do servidor `.onion` é divulgado em registros DNS A públicos",
         "O protocolo utiliza exclusivamente UDP na porta 53",
         "O Guard Node lê as chaves privadas Ed25519 do servidor"
@@ -80,9 +80,9 @@ export const postDiagramPtBr: PostDiagramTranslation = {
       "question": "Qual combinação de protocolos protege respectivamente a integridade/autenticidade de zonas DNS contra Cache Poisoning e a autenticidade de remetentes de e-mail contra phishing de domínio?",
       "options": [
         "WEP e POP3",
-        "DNSSEC e a tríade SPF, DKIM e DMARC",
-        "ARP e Telnet",
         "HTTP e FTP",
+        "ARP e Telnet",
+        "DNSSEC e a tríade SPF, DKIM e DMARC",
         "NAT e RIP"
       ],
       "explanation": "DNSSEC assina registros DNS contra envenenamento de cache; SPF, DKIM e DMARC protegem domínios de e-mail contra spoofing."

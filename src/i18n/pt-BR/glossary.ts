@@ -818,5 +818,29 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Programa de Privacidade e SI (PPSI — SGD/MGI/SISP), PNSI (Dec. 9.637/2018), ITIL 4 (SVS, SVC) e CIS Controls v8 (IG1, IG2, IG3).',
     details:
       'Estrutura governança federal (PPSI/PNSI/PNCiber, TCU, BCB), cadeia de valor de serviços (ITIL 4) e grupos de implementação progressiva (IG1 a IG3).'
+  },
+  'web-apis-compilers': {
+    term: 'Web APIs (REST/GraphQL/SOAP), XML/XXE & Tradutores',
+    summary: 'HTTP/REST (RFC 9110, GET/POST/PUT/DELETE/HEAD), GraphQL, SOAP/XML/XSD/DTD (XXE), POO/DOM e tradutores (GCC, NASM, GAS, JVM, PVM, V8).',
+    details:
+      'Cobre semântica HTTP, riscos OWASP API (API1/API4/API8), execução em VMs (JVM/PVM/V8 JIT), linguagens (JS/POO/CRUD) e etapas de compilação/ligação.'
+  },
+  'db-sqlite-wal-olap': {
+    term: 'SGBD, SQLite (WAL/PRAGMA), ARIES & OLAP',
+    summary: 'Arquitetura ANSI/SPARC, SQL (DDL/DML/DCL/TCL), ACID/MVCC/BASE, SQLite embarcado (WAL, PRAGMA, VACUUM), ARIES (REDO/UNDO) e OLAP (ROLAP/MOLAP/HOLAP).',
+    details:
+      'Logs de transação (REDO/UNDO) e modo WAL do SQLite garantem commit atômico e trilha forense; bancos NoSQL usam BASE/BSON e DWs usam OLAP.'
+  },
+  'ai-ml-dl-pln': {
+    term: 'ML, Deep Learning (CNN/RNN/LSTM), PLN/LLMs & XAI',
+    summary: 'Aprendizado Supervisionado/Reforço (RL/PPO/RLHF/SFT), CNN/RNN/LSTM/MLP/SVM/PCA/DBSCAN/TF-IDF, explicabilidade (SHAP/LIME) e GPU.',
+    details:
+      'Inclui métricas e algoritmos clássicos de ML/DL/PLN, ajuste fino (SFT/RLHF) de modelos GPT/LLM e explicabilidade para revisão de decisões (LGPD Art. 20).'
+  },
+  'tor-onion-routing': {
+    term: 'Rede TOR, Onion Routing (.onion v3) & SOCKS5',
+    summary: 'Roteamento em cebola em 3 saltos (Guard, Middle, Exit), Hidden Services v3, proxy SOCKS5, E2E, HSTS, PCAP e correlação de tráfego.',
+    details:
+      'No TOR, cada salto conhece apenas o anterior e o próximo; o Exit Node enxerga tráfego não cifrado (exigindo HTTPS/HSTS E2E), e fluxos WAN/PCAP podem sofrer correlação temporal.'
   }
 };
