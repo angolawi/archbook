@@ -1,0 +1,173 @@
+// @ts-expect-error js-yaml has no bundled type declarations in this project
+import yaml from 'js-yaml';
+import { describe, expect, it } from 'vitest';
+import { GLOSSARY_TERMS } from '@/data/glossary';
+
+const RAW_MDX_FILES = import.meta.glob('/src/content/lessons/*.mdx', {
+  query: '?raw',
+  import: 'default',
+  eager: true
+}) as Record<string, string>;
+
+/**
+ * Aulas já auditadas pela trava automática de siglas.
+ * Novos módulos devem ser adicionados aqui à medida que forem revisados.
+ */
+const AUDITED_SLUGS = ['cti-purple-incident-response'] as const;
+
+/**
+ * Siglas organizacionais, marcadores de banca, numerais romanos e palavras
+ * enfatizadas em caixa alta que não representam siglas técnicas ausentes.
+ */
+const NON_TECH_ALLOWLIST = new Set([
+  'FGV',
+  'CEBRASPE',
+  'BACEN',
+  'ANPD',
+  'NIST',
+  'OASIS',
+  'MITRE',
+  'SP',
+  'CSF',
+  'ERRADO',
+  'CERTO',
+  'PEGADINHA',
+  'ANTES',
+  'NA',
+  'NO',
+  'EM',
+  'DE',
+  'DO',
+  'DA',
+  'DOS',
+  'DAS',
+  'II',
+  'III',
+  'IV',
+  'VI',
+  'T1021',
+  'T1047',
+  'T1071',
+  'L3',
+  'L7',
+  'RED',
+  'AMBER',
+  'STRICT',
+  'GREEN',
+  'CLEAR',
+  'JSON',
+  'HTTP',
+  'HTTPS',
+  'REST',
+  'TLS',
+  'DNS',
+  'AD',
+  'RAM',
+  'MD5',
+  'SHA',
+  '256',
+  'IP',
+  'IPS',
+  'SO',
+  'Leste',
+  'Oeste'
+]);
+
+function collectStrings(value: unknown, out: string[] = []): string[] {
+  if (typeof value === 'string') {
+    out.push(value);
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectStrings(item, out);
+  } else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      if (k === 'url' || k === 'id' || k === 'slug' || k === 'moduleId' || k === 'language' || k === 'code') {
+        continue;
+      }
+      collectStrings(v, out);
+    }
+  }
+  return out;
+}
+
+function extractAcronyms(text: string): string[] {
+  const matches = text.match(/\b[A-Z][A-Z0-9]{1,}(?:-[A-Z0-9]+)?\b/g);
+  return matches ?? [];
+}
+
+function buildGlossaryAcronymSet(): Set<string> {
+  const set = new Set<string>();
+  for (const entry of GLOSSARY_TERMS) {
+    for (const tok of extractAcronyms(entry.term)) {
+      set.add(tok);
+    }
+    if (entry.aliases) {
+      for (const alias of entry.aliases) {
+        for (const tok of extractAcronyms(alias)) {
+          set.add(tok);
+        }
+        if (/^[A-Z0-9&-]+$/i.test(alias)) {
+          set.add(alias);
+        }
+      }
+    }
+  }
+  return set;
+}
+
+describe('Trava automática de siglas (Glossário & Pré-requisitos)', () => {
+  const glossaryAcronyms = buildGlossaryAcronymSet();
+
+  for (const slug of AUDITED_SLUGS) {
+    it(`todas as siglas técnicas em "${slug}" existem no glossário ou nos pré-requisitos`, () => {
+      const raw = RAW_MDX_FILES[`/src/content/lessons/${slug}.mdx`] ?? '';
+      expect(raw.length, `MDX não encontrado para ${slug}`).toBeGreaterThan(0);
+      const fmRaw = raw.split('---')[1] ?? '';
+      const fm = yaml.load(fmRaw) as Record<string, unknown>;
+
+      const prereqAcronyms = new Set<string>();
+      const prereqs = Array.isArray(fm.prerequisites) ? fm.prerequisites : [];
+      for (const pre of prereqs) {
+        for (const s of collectStrings(pre)) {
+          for (const tok of extractAcronyms(s)) {
+            prereqAcronyms.add(tok);
+          }
+        }
+      }
+
+      const contentFields = {
+        title: fm.title,
+        subtitle: fm.subtitle,
+        theory: fm.theory,
+        comparativeTables: fm.comparativeTables,
+        normativeRefs: fm.normativeRefs,
+        appliedScenario: fm.appliedScenario,
+        tradeoffs: fm.tradeoffs,
+        failureModes: fm.failureModes,
+        quiz: fm.quiz,
+        discursivas: fm.discursivas,
+        interviewQuestions: fm.interviewQuestions
+      };
+
+      const usedAcronyms = new Set<string>();
+      for (const text of collectStrings(contentFields)) {
+        for (const tok of extractAcronyms(text)) {
+          usedAcronyms.add(tok);
+        }
+      }
+
+      const missing = Array.from(usedAcronyms)
+        .filter(
+          (acr) =>
+            !NON_TECH_ALLOWLIST.has(acr) &&
+            !glossaryAcronyms.has(acr) &&
+            !prereqAcronyms.has(acr)
+        )
+        .sort();
+
+      expect(
+        missing,
+        `Siglas sem entrada no glossário nem nos pré-requisitos em ${slug}: ${missing.join(', ')}`
+      ).toEqual([]);
+    });
+  }
+});

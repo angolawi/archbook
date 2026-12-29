@@ -63,6 +63,15 @@ const lessons = defineCollection({
         })
       )
       .optional(),
+    prerequisites: z
+      .array(
+        z.object({
+          term: z.string(),
+          summary: z.string(),
+          lessonSlug: z.string().optional()
+        })
+      )
+      .optional(),
     comparativeTables: z
       .array(
         z.object({

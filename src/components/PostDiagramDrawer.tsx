@@ -15,6 +15,7 @@ import {
   XCircle
 } from 'lucide-react';
 import { getUiStrings } from '@/i18n/ui';
+import { GlossaryText } from '@/components/GlossaryText';
 import { recordQuizResult, saveLessonNote, type Locale } from '@/lib/storage';
 import { useArchbookState } from '@/lib/useArchbookState';
 
@@ -60,6 +61,11 @@ export interface PostDiagramData {
     summary: string;
     keyPoints: string[];
     cebraspeTraps?: string[];
+  }>;
+  prerequisites?: Array<{
+    term: string;
+    summary: string;
+    lessonSlug?: string;
   }>;
   comparativeTables?: Array<{
     title: string;
@@ -218,6 +224,30 @@ export default function PostDiagramDrawer({
             </span>
           </div>
 
+          {data.prerequisites && data.prerequisites.length > 0 && (
+            <div className="rounded-xl border border-[var(--line-strong)] bg-[var(--card-elevated)] p-3.5 text-[12px]">
+              <div className="mb-2 flex items-center gap-2 font-bold text-[var(--ink)]">
+                <span>Antes de começar — Pré-requisitos</span>
+              </div>
+              <ul className="space-y-1.5 text-[var(--ink-2)]">
+                {data.prerequisites.map((pre, pIdx) => (
+                  <li key={pIdx} className="flex flex-wrap items-baseline gap-1.5">
+                    <span className="font-bold text-[var(--ink)]">{pre.term}:</span>
+                    <span>{pre.summary}</span>
+                    {pre.lessonSlug && (
+                      <a
+                        href={`/lessons/${pre.lessonSlug}`}
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--tone-good-ink)] underline hover:opacity-80"
+                      >
+                        Revisar aula →
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <nav aria-label="Índice da teoria" className="flex flex-wrap gap-1.5">
             {data.theory.map((block, idx) => (
               <a
@@ -272,10 +302,14 @@ export default function PostDiagramDrawer({
             {data.theory.map((block, idx) => (
               <div key={idx} id={`teoria-${idx}`} className="notebook-card scroll-mt-4 p-3.5 text-[12.5px]">
                 <h3 className="font-bold text-[var(--ink)]">{block.title}</h3>
-                <p className="mt-1 leading-relaxed text-[var(--ink-2)]">{block.summary}</p>
+                <p className="mt-1 leading-relaxed text-[var(--ink-2)]">
+                  <GlossaryText text={block.summary} locale={locale} />
+                </p>
                 <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[12px] leading-relaxed text-[var(--ink-2)]">
                   {block.keyPoints.map((kp, kIdx) => (
-                    <li key={kIdx}>{kp}</li>
+                    <li key={kIdx}>
+                      <GlossaryText text={kp} locale={locale} />
+                    </li>
                   ))}
                 </ul>
                 {block.cebraspeTraps && block.cebraspeTraps.length > 0 && (
@@ -285,7 +319,9 @@ export default function PostDiagramDrawer({
                     </div>
                     <ul className="mt-1 list-disc space-y-1 pl-4 text-[var(--ink-2)]">
                       {block.cebraspeTraps.map((trap, tIdx) => (
-                        <li key={tIdx}>{trap}</li>
+                        <li key={tIdx}>
+                          <GlossaryText text={trap} locale={locale} />
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -318,7 +354,7 @@ export default function PostDiagramDrawer({
                                 key={cIdx}
                                 className={`py-2 pr-3 align-top ${cIdx === 0 ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-2)]'}`}
                               >
-                                {cell}
+                                <GlossaryText text={cell} locale={locale} />
                               </td>
                             ))}
                           </tr>
@@ -368,14 +404,18 @@ export default function PostDiagramDrawer({
           {data.appliedScenario && (
             <div id="cenario-aplicado" className="notebook-card scroll-mt-4 p-3.5 text-[12px]">
               <h3 className="text-[12.5px] font-bold text-[var(--ink)]">{data.appliedScenario.title}</h3>
-              <p className="mt-1 leading-relaxed text-[var(--ink-2)]">{data.appliedScenario.context}</p>
+              <p className="mt-1 leading-relaxed text-[var(--ink-2)]">
+                <GlossaryText text={data.appliedScenario.context} locale={locale} />
+              </p>
               <ol className="mt-2 list-decimal space-y-1 pl-5 text-[var(--ink-2)]">
                 {data.appliedScenario.architectureFlow.map((step, sIdx) => (
-                  <li key={sIdx}>{step}</li>
+                  <li key={sIdx}>
+                    <GlossaryText text={step} locale={locale} />
+                  </li>
                 ))}
               </ol>
               <div className="mt-2.5 rounded-lg border border-[var(--line-strong)] bg-[var(--card-elevated)] p-2.5 text-[11.5px] text-[var(--ink)]">
-                <strong>Ponto-chave de prova:</strong> {data.appliedScenario.examTakeaway}
+                <strong>Ponto-chave de prova:</strong> <GlossaryText text={data.appliedScenario.examTakeaway} locale={locale} />
               </div>
             </div>
           )}

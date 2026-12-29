@@ -15,6 +15,7 @@ export interface GlossaryTerm {
   summary: string;
   details: string;
   lessonSlug?: string;
+  aliases?: string[];
 }
 
 export const GLOSSARY_TERMS: GlossaryTerm[] = [
@@ -646,7 +647,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     summary: 'Telemetria e resposta comportamental em endpoints (EDR) versus correlação estendida entre endpoint, rede, nuvem e e-mail (XDR).',
     details:
       'Enquanto o antivírus tradicional depende de assinaturas de arquivos, o EDR monitora processos, árvore de execução e memória para isolar hosts comprometidos. O XDR unifica sinais de EDR, firewall, identidade e SaaS em uma única linha do tempo de ataque.',
-    lessonSlug: 'network-defense-soc'
+    lessonSlug: 'network-defense-soc',
+    aliases: ['EDR', 'XDR']
   },
   {
     id: 'siem-vs-soar',
@@ -655,7 +657,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     summary: 'Centralização e correlação de logs/alertas (SIEM) combinada com orquestração automatizada de playbooks de resposta (SOAR).',
     details:
       'O SIEM ingere eventos de toda a infraestrutura e aplica regras de detecção para gerar incidentes priorizados. O SOAR executa playbooks automáticos (enriquecer IP, revogar sessão, bloquear regra no firewall) reduzindo o MTTR do SOC.',
-    lessonSlug: 'network-defense-soc'
+    lessonSlug: 'network-defense-soc',
+    aliases: ['SIEM', 'SOAR']
   },
   {
     id: 'ipsec-ah-esp',
@@ -814,19 +817,21 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     id: 'mitre-attack-cti',
     term: 'MITRE ATT&CK & CTI (STIX/TAXII)',
     category: 'Security',
-    summary: 'Matriz de táticas e técnicas adversárias (TTPs) e padrões de troca de inteligência de ameaças (NIST SP 800-150).',
+    summary: 'Matriz pública de táticas e técnicas adversárias (TTPs) e troca estruturada de inteligência de ameaças (OASIS STIX 2.1 / TAXII 2.1).',
     details:
-      'Enquanto IoCs (hashes/IPs) mudam rapidamente, mapear TTPs no MITRE ATT&CK e compartilhar via STIX/TAXII eleva a detecção resiliente no SOC/NDR.',
-    lessonSlug: 'cti-purple-incident-response'
+      'Enquanto IoCs (hashes/IPs) mudam rapidamente, mapear TTPs no MITRE ATT&CK e compartilhar via STIX 2.1 / TAXII 2.1 (2021) seguindo as diretrizes de troca do NIST SP 800-150 (2016) eleva a detecção resiliente no SOC/NDR.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['MITRE ATT&CK', 'ATT&CK', 'CTI', 'STIX', 'TAXII']
   },
   {
     id: 'nist-csf-2-ppsi',
     term: 'NIST CSF 2.0 & PPSI (MGI)',
     category: 'Security',
-    summary: 'Framework de cibersegurança em 6 funções (Govern no centro) e Programa de Privacidade e SI da SGD/MGI.',
+    summary: 'Framework de cibersegurança em 6 funções (Govern no centro, fev/2024) e Programa de Privacidade e SI da SGD/MGI.',
     details:
-      'O CSF 2.0 adicionou a função GOVERN às funções Identify, Protect, Detect, Respond e Recover. O PPSI estrutura diagnóstico e maturidade em órgãos do SISP.',
-    lessonSlug: 'governance-ppsi-csf-itil'
+      'O CSF 2.0 (2024) adicionou a função GOVERN (GV) às funções Identify (ID), Protect (PR), Detect (DE), Respond (RS) e Recover (RC). O PPSI estrutura diagnóstico e maturidade em órgãos do SISP.',
+    lessonSlug: 'governance-ppsi-csf-itil',
+    aliases: ['CSF 2.0', 'GV', 'ID', 'PR', 'DE', 'RS', 'RC']
   },
   {
     id: 'rto-rpo-bia',
@@ -845,5 +850,195 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     details:
       'Estabelece bases legais (Art. 7º e 11), direitos dos titulares, papel do Encarregado (Res. 18/2024) e comunicação de incidentes com risco relevante em até 3 dias úteis.',
     lessonSlug: 'lgpd-anpd-marco-civil-eca'
+  },
+  {
+    id: 'red-blue-purple-team',
+    term: 'Red Team, Blue Team & Purple Team',
+    category: 'Security',
+    summary: 'Simulação ofensiva (Red), defesa operacional 24x7 (Blue) e colaboração ataque-defesa em ciclo fechado (Purple).',
+    details:
+      'O Red Team emula adversários reais para testar pessoas, processos e tecnologia; o Blue Team monitora, detecta e contém no SOC/CSIRT; o Purple Team une ambos em tempo real para validar e calibrar regras de detecção.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['Red Team', 'Blue Team', 'Purple Team']
+  },
+  {
+    id: 'bas-breach-simulation',
+    term: 'BAS (Breach and Attack Simulation)',
+    category: 'Security',
+    summary: 'Simulação automatizada e contínua de ataques e TTPs para testar se alertas de SIEM, EDR e NDR continuam funcionando.',
+    details:
+      'Plataformas de BAS executam cenários seguros inspirados no MITRE ATT&CK em produção/homologação para detectar regressões de telemetria após mudanças de rede ou regras.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['BAS']
+  },
+  {
+    id: 'ioc-vs-ttp',
+    term: 'IoC vs TTP (Pirâmide da Dor)',
+    category: 'Security',
+    summary: 'IoCs são artefatos estáticos (hashes, IPs, domínios) na base da Pirâmide da Dor; TTPs são comportamentos adversários no topo.',
+    details:
+      'Na Pirâmide da Dor (David Bianco), alterar hashes MD5 ou IPs custa quase nada ao atacante, enquanto mudar TTPs (Tactics, Techniques, and Procedures) impõe alto custo operacional.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['IoC', 'IoCs', 'TTP', 'TTPs']
+  },
+  {
+    id: 'ndr-network-detection',
+    term: 'NDR (Network Detection and Response)',
+    category: 'Security',
+    summary: 'Análise comportamental de tráfego de rede (Leste-Oeste e Norte-Sul) para detectar C2, beaconing e movimento lateral sem agente.',
+    details:
+      'Recebe cópias de tráfego via SPAN/TAP ou fluxos e identifica anomalias mesmo em ativos legados ou IoT onde não é possível instalar EDR.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['NDR', 'SPAN', 'TAP']
+  },
+  {
+    id: 'csirt-soc',
+    term: 'CSIRT & SOC',
+    category: 'Security',
+    summary: 'SOC realiza monitoramento contínuo 24x7; CSIRT (Computer Security Incident Response Team) conduz investigação, contenção e recuperação.',
+    details:
+      'O SOC tria alertas e correlaciona eventos no SIEM; quando um alerta escala para incidente confirmado, o CSIRT assume contenção, coleta forense, erradicação e lições aprendidas.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['CSIRT', 'SOC']
+  },
+  {
+    id: 'mttd-mttr',
+    term: 'MTTD & MTTR',
+    category: 'Security',
+    summary: 'MTTD mede o tempo médio para detectar um comprometimento; MTTR mede o tempo médio para conter e responder ao incidente.',
+    details:
+      'Exercícios Purple Team e NDR reduzem o MTTD (Mean Time to Detect); playbooks SOAR bem calibrados e CSIRT treinado reduzem o MTTR (Mean Time to Respond).',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['MTTD', 'MTTR']
+  },
+  {
+    id: 'c2-beaconing',
+    term: 'C2 (Command and Control) & Beaconing',
+    category: 'Security',
+    summary: 'Canal pelo qual o atacante controla máquinas comprometidas (C2) e sinais periódicos enviados pelo malware ao servidor remoto (beaconing).',
+    details:
+      'O beaconing ocorre em intervalos regulares (com ou sem jitter) via HTTP/HTTPS ou DNS e é detectado por sensores NDR e logs de proxy/DNS.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['C2', 'Beaconing', 'beaconing']
+  },
+  {
+    id: 'apt-threat',
+    term: 'APT (Advanced Persistent Threat)',
+    category: 'Security',
+    summary: 'Adversário sofisticado e persistente com recursos elevados que mantém acesso furtivo prolongado a alvos estratégicos.',
+    details:
+      'Campanhas APT combinam engenharia social direcionada, técnicas fileless, movimentação lateral e exfiltração lenta para evadir controles baseados apenas em assinaturas.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['APT', 'APTs']
+  },
+  {
+    id: 'isac-tlp',
+    term: 'ISAC & TLP (Traffic Light Protocol)',
+    category: 'Security',
+    summary: 'ISACs são centros setoriais de troca de CTI (ex.: FS-ISAC); TLP classifica com quem a inteligência pode ser compartilhada.',
+    details:
+      'O TLP (RED, AMBER+STRICT, AMBER, GREEN, CLEAR) define os limites de distribuição ao compartilhar informações de ameaças conforme o NIST SP 800-150 (2016), após sanitização de PII.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['ISAC', 'ISACs', 'FS-ISAC', 'TLP', 'PII']
+  },
+  {
+    id: 'worm-ntp-utc',
+    term: 'WORM, NTP & UTC (NIST SP 800-92)',
+    category: 'Security',
+    summary: 'Armazenamento imutável (WORM) e sincronização de relógios via NTP em UTC para preservar integridade e cronologia de logs.',
+    details:
+      'O NIST SP 800-92 (set/2006) recomenda centralizar logs com proteção em trânsito (TLS), sincronização via NTP em UTC e guarda íntegra (assinatura ou mídia WORM — Write Once Read Many).',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['WORM', 'NTP', 'UTC']
+  },
+  {
+    id: 'ja3-ja4',
+    term: 'JA3 / JA4 (TLS Fingerprinting)',
+    category: 'Security',
+    summary: 'Impressões digitais extraídas dos parâmetros do ClientHello/ServerHello TLS para identificar clientes e malwares mesmo em tráfego cifrado.',
+    details:
+      'Sem descriptografar o payload, sensores NDR calculam hashes JA3/JA4 a partir de versão TLS, cipher suites e extensões, revelando ferramentas de C2 conhecidas.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['JA3', 'JA4']
+  },
+  {
+    id: 'nist-sp-800-61-r3',
+    term: 'NIST SP 800-61 Rev. 3 (2025)',
+    category: 'Security',
+    summary: 'Revisão 3 do guia de resposta a incidentes do NIST (abr/2025), estruturada como Perfil Comunitário das 6 funções do CSF 2.0.',
+    details:
+      'Substitui a visão isolada de 4 fases da Rev. 2 (2012) integrando Govern, Identify, Protect, Detect, Respond e Recover ao ciclo contínuo de gestão de riscos.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['NIST SP 800-61', '800-61 r3', '800-61']
+  },
+  {
+    id: 'nist-sp-800-150',
+    term: 'NIST SP 800-150 (2016)',
+    category: 'Security',
+    summary: 'Guia do NIST (out/2016) para compartilhamento de Cyber Threat Intelligence, governança, confiança entre pares e sanitização.',
+    details:
+      'Define objetivos, papéis, sanitização de dados sensíveis e modelos de troca em redes como ISACs; na prática atual, é combinado com padrões OASIS STIX 2.1 e TAXII 2.1 (jun/2021).',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['NIST SP 800-150', '800-150']
+  },
+  {
+    id: 'nist-sp-800-92',
+    term: 'NIST SP 800-92 (2006)',
+    category: 'Security',
+    summary: 'Guia do NIST (set/2006) para gestão segura de logs: geração, transmissão cifrada, sincronização temporal e retenção.',
+    details:
+      'Estabelece controles para evitar perda ou adulteração de trilhas de auditoria usadas por SIEM, NDR e equipes forenses.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['NIST SP 800-92', '800-92']
+  },
+  {
+    id: 'misp-platform',
+    term: 'MISP (Malware Information Sharing Platform)',
+    category: 'Security',
+    summary: 'Plataforma open-source para coleta, correlação e compartilhamento de IoCs, eventos de ameaça e feeds STIX/TAXII.',
+    details:
+      'Permite que SOCs e CSIRTs recebam feeds de ISACs, apliquem TLP e exportem indicadores estruturados para SIEM, NDR e firewalls.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['MISP']
+  },
+  {
+    id: 'dns-sinkhole-rpz',
+    term: 'DNS Sinkhole & RPZ (Response Policy Zone)',
+    category: 'Security',
+    summary: 'Técnica que redireciona consultas DNS para domínios maliciosos (sinkhole) usando regras de política no resolvedor (RPZ).',
+    details:
+      'Interrompe canais de C2 baseados em DNS e identifica imediatamente quais hosts internos tentaram resolver o domínio comprometido.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['RPZ', 'sinkhole']
+  },
+  {
+    id: 'smb-wmi-lateral',
+    term: 'SMB & WMI (Movimento Lateral)',
+    category: 'Security',
+    summary: 'Protocolos administrativos Windows (SMB para compartilhamentos e WMI para execução remota) frequentemente abusados em movimento lateral.',
+    details:
+      'Mapeados no MITRE ATT&CK (T1021.002 SMB e T1047 WMI), permitem que atacantes com credenciais válidas executem comandos entre estações e servidores.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['SMB', 'WMI']
+  },
+  {
+    id: 'krbtgt-tier-0',
+    term: 'KRBTGT & Tier 0 (Active Directory)',
+    category: 'Security',
+    summary: 'Tier 0 reúne ativos críticos de identidade (Domain Controllers); KRBTGT é a conta cujo segredo assina tickets TGT do Kerberos.',
+    details:
+      'Se o hash da conta KRBTGT for comprometido (Golden Ticket), exige rotação dupla da senha durante a erradicação para invalidar tickets forjados.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['KRBTGT', 'Tier 0', 'TGT']
+  },
+  {
+    id: 'kri-key-risk-indicator',
+    term: 'KRI (Key Risk Indicator)',
+    category: 'Security',
+    summary: 'Indicador-Chave de Risco usado para alertar a governança quando a exposição a risco se aproxima do limite tolerado.',
+    details:
+      'Exemplo em Defesa Cibernética: percentual de servidores críticos sem envio de logs ao SIEM ou tempo médio de correção acima da meta definida.',
+    lessonSlug: 'cti-purple-incident-response',
+    aliases: ['KRI', 'KRIs']
   }
 ];

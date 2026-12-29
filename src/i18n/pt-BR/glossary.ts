@@ -620,5 +620,119 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Lei Geral de Proteção de Dados (13.709/2018) e regulamento de comunicação de incidentes à ANPD em 3 dias úteis.',
     details:
       'Estabelece bases legais (Art. 7º e 11), direitos dos titulares, papel do Encarregado (Res. 18/2024) e comunicação de incidentes com risco relevante em até 3 dias úteis.'
+  },
+  'red-blue-purple-team': {
+    term: 'Red Team, Blue Team & Purple Team',
+    summary: 'Simulação ofensiva (Red), defesa operacional 24x7 (Blue) e colaboração ataque-defesa em ciclo fechado (Purple).',
+    details:
+      'O Red Team emula adversários reais para testar pessoas, processos e tecnologia; o Blue Team monitora, detecta e contém no SOC/CSIRT; o Purple Team une ambos em tempo real para validar e calibrar regras de detecção.'
+  },
+  'bas-breach-simulation': {
+    term: 'BAS (Breach and Attack Simulation)',
+    summary: 'Simulação automatizada e contínua de ataques e TTPs para testar se alertas de SIEM, EDR e NDR continuam funcionando.',
+    details:
+      'Plataformas de BAS executam cenários seguros inspirados no MITRE ATT&CK em produção/homologação para detectar regressões de telemetria após mudanças de rede ou regras.'
+  },
+  'ioc-vs-ttp': {
+    term: 'IoC vs TTP (Pirâmide da Dor)',
+    summary: 'IoCs são artefatos estáticos (hashes, IPs, domínios) na base da Pirâmide da Dor; TTPs são comportamentos adversários no topo.',
+    details:
+      'Na Pirâmide da Dor (David Bianco), alterar hashes MD5 ou IPs custa quase nada ao atacante, enquanto mudar TTPs (Tactics, Techniques, and Procedures) impõe alto custo operacional.'
+  },
+  'ndr-network-detection': {
+    term: 'NDR (Network Detection and Response)',
+    summary: 'Análise comportamental de tráfego de rede (Leste-Oeste e Norte-Sul) para detectar C2, beaconing e movimento lateral sem agente.',
+    details:
+      'Recebe cópias de tráfego via SPAN/TAP ou fluxos e identifica anomalias mesmo em ativos legados ou IoT onde não é possível instalar EDR.'
+  },
+  'csirt-soc': {
+    term: 'CSIRT & SOC',
+    summary: 'SOC realiza monitoramento contínuo 24x7; CSIRT (Computer Security Incident Response Team) conduz investigação, contenção e recuperação.',
+    details:
+      'O SOC tria alertas e correlaciona eventos no SIEM; quando um alerta escala para incidente confirmado, o CSIRT assume contenção, coleta forense, erradicação e lições aprendidas.'
+  },
+  'mttd-mttr': {
+    term: 'MTTD & MTTR',
+    summary: 'MTTD mede o tempo médio para detectar um comprometimento; MTTR mede o tempo médio para conter e responder ao incidente.',
+    details:
+      'Exercícios Purple Team e NDR reduzem o MTTD (Mean Time to Detect); playbooks SOAR bem calibrados e CSIRT treinado reduzem o MTTR (Mean Time to Respond).'
+  },
+  'c2-beaconing': {
+    term: 'C2 (Command and Control) & Beaconing',
+    summary: 'Canal pelo qual o atacante controla máquinas comprometidas (C2) e sinais periódicos enviados pelo malware ao servidor remoto (beaconing).',
+    details:
+      'O beaconing ocorre em intervalos regulares (com ou sem jitter) via HTTP/HTTPS ou DNS e é detectado por sensores NDR e logs de proxy/DNS.'
+  },
+  'apt-threat': {
+    term: 'APT (Advanced Persistent Threat)',
+    summary: 'Adversário sofisticado e persistente com recursos elevados que mantém acesso furtivo prolongado a alvos estratégicos.',
+    details:
+      'Campanhas APT combinam engenharia social direcionada, técnicas fileless, movimentação lateral e exfiltração lenta para evadir controles baseados apenas em assinaturas.'
+  },
+  'isac-tlp': {
+    term: 'ISAC & TLP (Traffic Light Protocol)',
+    summary: 'ISACs são centros setoriais de troca de CTI (ex.: FS-ISAC); TLP classifica com quem a inteligência pode ser compartilhada.',
+    details:
+      'O TLP (RED, AMBER+STRICT, AMBER, GREEN, CLEAR) define os limites de distribuição ao compartilhar informações de ameaças conforme o NIST SP 800-150 (2016), após sanitização de PII.'
+  },
+  'worm-ntp-utc': {
+    term: 'WORM, NTP & UTC (NIST SP 800-92)',
+    summary: 'Armazenamento imutável (WORM) e sincronização de relógios via NTP em UTC para preservar integridade e cronologia de logs.',
+    details:
+      'O NIST SP 800-92 (set/2006) recomenda centralizar logs com proteção em trânsito (TLS), sincronização via NTP em UTC e guarda íntegra (assinatura ou mídia WORM — Write Once Read Many).'
+  },
+  'ja3-ja4': {
+    term: 'JA3 / JA4 (TLS Fingerprinting)',
+    summary: 'Impressões digitais extraídas dos parâmetros do ClientHello/ServerHello TLS para identificar clientes e malwares mesmo em tráfego cifrado.',
+    details:
+      'Sem descriptografar o payload, sensores NDR calculam hashes JA3/JA4 a partir de versão TLS, cipher suites e extensões, revelando ferramentas de C2 conhecidas.'
+  },
+  'nist-sp-800-61-r3': {
+    term: 'NIST SP 800-61 Rev. 3 (2025)',
+    summary: 'Revisão 3 do guia de resposta a incidentes do NIST (abr/2025), estruturada como Perfil Comunitário das 6 funções do CSF 2.0.',
+    details:
+      'Substitui a visão isolada de 4 fases da Rev. 2 (2012) integrando Govern, Identify, Protect, Detect, Respond e Recover ao ciclo contínuo de gestão de riscos.'
+  },
+  'nist-sp-800-150': {
+    term: 'NIST SP 800-150 (2016)',
+    summary: 'Guia do NIST (out/2016) para compartilhamento de Cyber Threat Intelligence, governança, confiança entre pares e sanitização.',
+    details:
+      'Define objetivos, papéis, sanitização de dados sensíveis e modelos de troca em redes como ISACs; na prática atual, é combinado com padrões OASIS STIX 2.1 e TAXII 2.1 (jun/2021).'
+  },
+  'nist-sp-800-92': {
+    term: 'NIST SP 800-92 (2006)',
+    summary: 'Guia do NIST (set/2006) para gestão segura de logs: geração, transmissão cifrada, sincronização temporal e retenção.',
+    details:
+      'Estabelece controles para evitar perda ou adulteração de trilhas de auditoria usadas por SIEM, NDR e equipes forenses.'
+  },
+  'misp-platform': {
+    term: 'MISP (Malware Information Sharing Platform)',
+    summary: 'Plataforma open-source para coleta, correlação e compartilhamento de IoCs, eventos de ameaça e feeds STIX/TAXII.',
+    details:
+      'Permite que SOCs e CSIRTs recebam feeds de ISACs, apliquem TLP e exportem indicadores estruturados para SIEM, NDR e firewalls.'
+  },
+  'dns-sinkhole-rpz': {
+    term: 'DNS Sinkhole & RPZ (Response Policy Zone)',
+    summary: 'Técnica que redireciona consultas DNS para domínios maliciosos (sinkhole) usando regras de política no resolvedor (RPZ).',
+    details:
+      'Interrompe canais de C2 baseados em DNS e identifica imediatamente quais hosts internos tentaram resolver o domínio comprometido.'
+  },
+  'smb-wmi-lateral': {
+    term: 'SMB & WMI (Movimento Lateral)',
+    summary: 'Protocolos administrativos Windows (SMB para compartilhamentos e WMI para execução remota) frequentemente abusados em movimento lateral.',
+    details:
+      'Mapeados no MITRE ATT&CK (T1021.002 SMB e T1047 WMI), permitem que atacantes com credenciais válidas executem comandos entre estações e servidores.'
+  },
+  'krbtgt-tier-0': {
+    term: 'KRBTGT & Tier 0 (Active Directory)',
+    summary: 'Tier 0 reúne ativos críticos de identidade (Domain Controllers); KRBTGT é a conta cujo segredo assina tickets TGT do Kerberos.',
+    details:
+      'Se o hash da conta KRBTGT for comprometido (Golden Ticket), exige rotação dupla da senha durante a erradicação para invalidar tickets forjados.'
+  },
+  'kri-key-risk-indicator': {
+    term: 'KRI (Key Risk Indicator)',
+    summary: 'Indicador-Chave de Risco usado para alertar a governança quando a exposição a risco se aproxima do limite tolerado.',
+    details:
+      'Exemplo em Defesa Cibernética: percentual de servidores críticos sem envio de logs ao SIEM ou tempo médio de correção acima da meta definida.'
   }
 };

@@ -147,7 +147,7 @@ export const CTI_PURPLE_INCIDENT_RESPONSE_DIAGRAM: LessonDiagramSpec = {
       title: '2. CTI, IoCs, MITRE ATT&CK & NIST SP 800-150',
       summary: [
         'IoCs (hashes, IPs, domínios) têm vida útil curta; TTPs mapeados no MITRE ATT&CK revelam o comportamento do atacante.',
-        'O NIST SP 800-150 padroniza o compartilhamento de CTI via STIX/TAXII.'
+        'O NIST SP 800-150 (2016) orienta o compartilhamento de CTI, operacionalizado hoje com os padrões OASIS STIX/TAXII 2.1 (2021).'
       ],
       metrics: [
         { id: 'cti', label: 'Padrão CTI', value: 'STIX / TAXII', tone: 'good' },
