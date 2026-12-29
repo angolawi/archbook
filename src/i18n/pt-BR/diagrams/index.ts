@@ -81,6 +81,7 @@ import { overlay as webApisLanguagesTranslators } from './web-apis-languages-tra
 import { overlay as databasesSqliteLogsNosql } from './databases-sqlite-logs-nosql';
 import { overlay as aiMlDlNlpLlms } from './ai-ml-dl-nlp-llms';
 import { overlay as torAnonymityNetworkSecurity } from './tor-anonymity-network-security';
+import { overlay as coesaoConectoresRelacoesLogicas } from './coesao-conectores-relacoes-logicas';
 
 export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'requirements-constraints': requirementsConstraints,
@@ -164,5 +165,6 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'web-apis-languages-translators': webApisLanguagesTranslators,
   'databases-sqlite-logs-nosql': databasesSqliteLogsNosql,
   'ai-ml-dl-nlp-llms': aiMlDlNlpLlms,
-  'tor-anonymity-network-security': torAnonymityNetworkSecurity
+  'tor-anonymity-network-security': torAnonymityNetworkSecurity,
+  'coesao-conectores-relacoes-logicas': coesaoConectoresRelacoesLogicas
 };

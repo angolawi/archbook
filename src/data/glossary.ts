@@ -1263,5 +1263,23 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Cobre métodos EAP (EAP-TLS, PEAP, EAP-TTLS), ocultação de SSID, proteção de quadros de gerenciamento (PMF) e controle contextual (NAC/BYOD).',
     lessonSlug: 'wireless-security',
     aliases: ['WEP', 'WPA', 'WPA2', 'WPA2-PSK', 'WPA3', 'WPA3-SAE', 'AES-CCMP', 'GCMP-256', 'CBC-MAC', 'CRC-32', 'ICV', 'FMS', 'PTW', 'TKIP', 'MIC', 'SAE', 'PMF', 'OWE', 'EAP', 'EAP-TLS', 'EAP-TTLS', 'PEAP', 'TTLS', 'RADIUS', 'FQDN', 'SSID', 'NAC', 'BYOD', 'AP', 'CA']
+  },
+  {
+    id: 'coesao-referencial-fgv',
+    term: 'Coesão Referencial (Anáfora, Catáfora, Dêixis & Elipse)',
+    category: 'Foundations & Traffic',
+    summary: 'Mecanismos de retomada (anáfora), antecipação (catáfora), referência situacional (dêixis), omissão recuperável (elipse) e hiperonímia.',
+    details:
+      'Garantem continuidade semântica sem ambiguidade ou repetição excessiva: esse retoma (anáfora), este antecipa (catáfora) ou aponta o mais próximo, e aquele aponta o mais distante.',
+    lessonSlug: 'coesao-conectores-relacoes-logicas'
+  },
+  {
+    id: 'conectores-logicos-fgv',
+    term: 'Conectores Lógicos (Causa × Explicação / Concessão × Adversidade)',
+    category: 'Foundations & Traffic',
+    summary: 'Relações lógicas entre orações coordenadas e subordinadas e regras de comutação com manutenção de sentido na FGV.',
+    details:
+      'Distingue causa (motivo real) de explicação (justificativa da fala), consequência (efeito) de conclusão (dedução) e adversidade (indicativo) de concessão (subjuntivo).',
+    lessonSlug: 'coesao-conectores-relacoes-logicas'
   }
 ];

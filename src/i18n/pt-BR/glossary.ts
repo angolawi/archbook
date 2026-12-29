@@ -866,5 +866,17 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Evolução Wi-Fi (WEP RC4/CRC-32/ICV/FMS/PTW, TKIP/MIC, WPA2 AES-CCMP, WPA3 SAE/GCMP-256/PMF/OWE), 802.1X (AP/RADIUS/FQDN) e NAC.',
     details:
       'Cobre métodos EAP (EAP-TLS, PEAP, EAP-TTLS), ocultação de SSID, proteção de quadros de gerenciamento (PMF) e controle contextual (NAC/BYOD).'
+  },
+  'coesao-referencial-fgv': {
+    term: 'Coesão Referencial (Anáfora, Catáfora, Dêixis & Elipse)',
+    summary: 'Mecanismos de retomada (anáfora), antecipação (catáfora), referência situacional (dêixis), omissão recuperável (elipse) e hiperonímia.',
+    details:
+      'Garantem continuidade semântica sem ambiguidade ou repetição excessiva: esse retoma (anáfora), este antecipa (catáfora) ou aponta o mais próximo, e aquele aponta o mais distante.'
+  },
+  'conectores-logicos-fgv': {
+    term: 'Conectores Lógicos (Causa × Explicação / Concessão × Adversidade)',
+    summary: 'Relações lógicas entre orações coordenadas e subordinadas e regras de comutação com manutenção de sentido na FGV.',
+    details:
+      'Distingue causa (motivo real) de explicação (justificativa da fala), consequência (efeito) de conclusão (dedução) e adversidade (indicativo) de concessão (subjuntivo).'
   }
 };

@@ -152,6 +152,14 @@ export const MODULES: ModuleMeta[] = [
     shortTitle: 'Software, IA & TOR',
     color: '#4f46e5',
     description: 'Dev Web/APIs, C/Java/JS/Python, Tradutores, SQLite/Logs/NoSQL/OLAP, ML/DL/PLN/LLMs e Redes TOR.'
+  },
+  {
+    id: 'fgv-portuguese',
+    number: '17',
+    title: 'Língua Portuguesa (BACEN 2026 — Banca FGV)',
+    shortTitle: 'Português FGV',
+    color: '#0d9488',
+    description: 'Coesão, conectores lógicos, semântica, reescrita, norma culta (Celso Cunha) e argumentação/interpretação FGV (Othon M. Garcia).'
   }
 ];
 
@@ -1390,6 +1398,24 @@ export const LESSONS: LessonMeta[] = [
       'Relacionar sniffers, traffic shaping, IPsec/DNSSEC/e-mail seguro e 802.1X/WPA3 à proteção de dados e perícia'
     ],
     tags: ['tor', 'onion-routing', 'anonymity', 'sniffers', 'traffic-shaping', 'ipsec', 'dnssec']
+  },
+
+  // 17. Língua Portuguesa (BACEN 2026 — Banca FGV)
+  {
+    slug: 'coesao-conectores-relacoes-logicas',
+    moduleId: 'fgv-portuguese',
+    order: 1,
+    title: 'Coesão, Conectores e Relações Lógicas',
+    subtitle: 'Referenciação (anáfora, catáfora, dêixis), sequenciação, conectores coordenativos e subordinativos, contrastes (causa × explicação, concessão × adversidade) e reescrita FGV.',
+    duration: '20 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Distinguir referenciação anafórica, catafórica, dêitica, elipse e substituição lexical sem gerar ambiguidade',
+      'Diferenciar relações lógicas próximas (causa × explicação, concessão × adversidade, consequência × conclusão) na troca de conectores e pontuação'
+    ],
+    tags: ['portugues-fgv', 'coesao', 'conectores', 'relacoes-logicas', 'reescrita', 'bacen']
   }
 ];
 

@@ -33,7 +33,8 @@ const AUDITED_SLUGS = [
   'network-defense-soc',
   'network-app-attacks',
   'network-email-security-protocols',
-  'wireless-security'
+  'wireless-security',
+  'coesao-conectores-relacoes-logicas'
 ] as const;
 
 /**
@@ -250,6 +251,10 @@ const NON_TECH_ALLOWLIST = new Set([
   'T1190',
   'T1566',
   'UNION',
+  'CORRETA',
+  'ERRADA',
+  'MAS',
+  'EMBORA',
   'Leste',
   'Oeste'
 ]);

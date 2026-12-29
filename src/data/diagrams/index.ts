@@ -81,6 +81,7 @@ import { WEB_APIS_LANGUAGES_TRANSLATORS_DIAGRAM } from '@/data/diagrams/web-apis
 import { DATABASES_SQLITE_LOGS_NOSQL_DIAGRAM } from '@/data/diagrams/databases-sqlite-logs-nosql';
 import { AI_ML_DL_NLP_LLMS_DIAGRAM } from '@/data/diagrams/ai-ml-dl-nlp-llms';
 import { TOR_ANONYMITY_NETWORK_SECURITY_DIAGRAM } from '@/data/diagrams/tor-anonymity-network-security';
+import { COESAO_CONECTORES_RELACOES_LOGICAS_DIAGRAM } from '@/data/diagrams/coesao-conectores-relacoes-logicas';
 
 export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'requirements-constraints': REQUIREMENTS_CONSTRAINTS_DIAGRAM,
@@ -164,7 +165,8 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'web-apis-languages-translators': WEB_APIS_LANGUAGES_TRANSLATORS_DIAGRAM,
   'databases-sqlite-logs-nosql': DATABASES_SQLITE_LOGS_NOSQL_DIAGRAM,
   'ai-ml-dl-nlp-llms': AI_ML_DL_NLP_LLMS_DIAGRAM,
-  'tor-anonymity-network-security': TOR_ANONYMITY_NETWORK_SECURITY_DIAGRAM
+  'tor-anonymity-network-security': TOR_ANONYMITY_NETWORK_SECURITY_DIAGRAM,
+  'coesao-conectores-relacoes-logicas': COESAO_CONECTORES_RELACOES_LOGICAS_DIAGRAM
 };
 
 export function getDiagramForLesson(slug: string): LessonDiagramSpec | undefined {

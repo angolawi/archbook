@@ -96,6 +96,12 @@ export const PT_BR_MODULES: Record<string, ModuleTranslation> = {
     shortTitle: 'Software, IA & TOR',
     description:
       'Dev Web/APIs, C/Java/JS/Python, Tradutores, SQLite/Logs/NoSQL/OLAP, ML/DL/PLN/LLMs e Redes TOR.'
+  },
+  'fgv-portuguese': {
+    title: 'Língua Portuguesa (BACEN 2026 — Banca FGV)',
+    shortTitle: 'Português FGV',
+    description:
+      'Coesão, conectores lógicos, semântica, reescrita, norma culta (Celso Cunha) e argumentação/interpretação FGV (Othon M. Garcia).'
   }
 };
 
@@ -879,6 +885,17 @@ export const PT_BR_LESSONS: Record<string, LessonMetaTranslation> = {
     objectives: [
       'Descrever o funcionamento interno das Redes TOR (circuitos em 3 saltos, criptografia em camadas e serviços .onion)',
       'Relacionar sniffers, traffic shaping, IPsec/DNSSEC/e-mail seguro e 802.1X/WPA3 à proteção de dados e perícia'
+    ]
+  },
+
+  // 17. Língua Portuguesa (BACEN 2026 — Banca FGV)
+  'coesao-conectores-relacoes-logicas': {
+    title: 'Coesão, Conectores e Relações Lógicas',
+    subtitle:
+      'Referenciação (anáfora, catáfora, dêixis), sequenciação, conectores coordenativos e subordinativos, contrastes (causa × explicação, concessão × adversidade) e reescrita FGV.',
+    objectives: [
+      'Distinguir referenciação anafórica, catafórica, dêitica, elipse e substituição lexical sem gerar ambiguidade',
+      'Diferenciar relações lógicas próximas (causa × explicação, concessão × adversidade, consequência × conclusão) na troca de conectores e pontuação'
     ]
   }
 };

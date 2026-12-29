@@ -81,6 +81,7 @@ import { postDiagramPtBr as webApisLanguagesTranslators } from './web-apis-langu
 import { postDiagramPtBr as databasesSqliteLogsNosql } from './databases-sqlite-logs-nosql';
 import { postDiagramPtBr as aiMlDlNlpLlms } from './ai-ml-dl-nlp-llms';
 import { postDiagramPtBr as torAnonymityNetworkSecurity } from './tor-anonymity-network-security';
+import { postDiagramPtBr as coesaoConectoresRelacoesLogicas } from './coesao-conectores-relacoes-logicas';
 
 export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'requirements-constraints': requirementsConstraints,
@@ -164,5 +165,6 @@ export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'web-apis-languages-translators': webApisLanguagesTranslators,
   'databases-sqlite-logs-nosql': databasesSqliteLogsNosql,
   'ai-ml-dl-nlp-llms': aiMlDlNlpLlms,
-  'tor-anonymity-network-security': torAnonymityNetworkSecurity
+  'tor-anonymity-network-security': torAnonymityNetworkSecurity,
+  'coesao-conectores-relacoes-logicas': coesaoConectoresRelacoesLogicas
 };
