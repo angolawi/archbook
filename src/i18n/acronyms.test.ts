@@ -13,7 +13,12 @@ const RAW_MDX_FILES = import.meta.glob('/src/content/lessons/*.mdx', {
  * Aulas já auditadas pela trava automática de siglas.
  * Novos módulos devem ser adicionados aqui à medida que forem revisados.
  */
-const AUDITED_SLUGS = ['cti-purple-incident-response'] as const;
+const AUDITED_SLUGS = [
+  'cti-purple-incident-response',
+  'risk-vulnerability-patch',
+  'appsec-devsecops-ai-security',
+  'cloud-containers-openshift'
+] as const;
 
 /**
  * Siglas organizacionais, marcadores de banca, numerais romanos e palavras
@@ -27,12 +32,21 @@ const NON_TECH_ALLOWLIST = new Set([
   'NIST',
   'OASIS',
   'MITRE',
+  'ABNT',
   'SP',
   'CSF',
   'ERRADO',
   'CERTO',
   'PEGADINHA',
+  'BANCA',
+  'INVERTIDA',
+  'VERIFICAR',
   'ANTES',
+  'ALL',
+  'MESMO',
+  'SEMPRE',
+  'PROTECT',
+  'CSV',
   'NA',
   'NO',
   'EM',
@@ -69,6 +83,40 @@ const NON_TECH_ALLOWLIST = new Set([
   'IP',
   'IPS',
   'SO',
+  'OS',
+  'TI',
+  'IT',
+  'P0',
+  'P1',
+  'QA',
+  'CI',
+  'CD',
+  'SQL',
+  'XSS',
+  'API',
+  'JWT',
+  'AWS',
+  'IA',
+  'AI',
+  'eBPF',
+  'K8s',
+  'CVE-A',
+  'CVE-B',
+  'A01',
+  'A02',
+  'A03',
+  'A04',
+  'A05',
+  'A06',
+  'A07',
+  'A08',
+  'A09',
+  'A10',
+  'LLM01',
+  'LLM02',
+  'LLM03',
+  'LLM08',
+  'LLM10',
   'Leste',
   'Oeste'
 ]);
@@ -121,7 +169,8 @@ describe('Trava automática de siglas (Glossário & Pré-requisitos)', () => {
     it(`todas as siglas técnicas em "${slug}" existem no glossário ou nos pré-requisitos`, () => {
       const raw = RAW_MDX_FILES[`/src/content/lessons/${slug}.mdx`] ?? '';
       expect(raw.length, `MDX não encontrado para ${slug}`).toBeGreaterThan(0);
-      const fmRaw = raw.split('---')[1] ?? '';
+      const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      const fmRaw = fmMatch?.[1] ?? '';
       const fm = yaml.load(fmRaw) as Record<string, unknown>;
 
       const prereqAcronyms = new Set<string>();

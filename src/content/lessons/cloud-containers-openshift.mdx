@@ -1,266 +1,318 @@
 ---
-slug: "cloud-containers-openshift"
-title: "Segurança em Nuvem (Entra ID/Multicloud) & Contêineres/OpenShift"
-subtitle: "NIST SP 800-145, responsabilidade compartilhada, Microsoft Entra ID, NIST SP 800-190, Kubernetes, Red Hat OpenShift (SCC), NetworkPolicies e Runtime Security."
-moduleId: "cyber-defense-ops"
+slug: cloud-containers-openshift
+title: Segurança em Nuvem (Entra ID/Multicloud) & Contêineres/OpenShift
+subtitle: NIST SP 800-145, responsabilidade compartilhada, Microsoft Entra ID, NIST SP 800-190, Kubernetes, Red Hat OpenShift (SCC), NetworkPolicies e Runtime Security.
+moduleId: cyber-defense-ops
 theory:
-  - title: "1. Definição Precisa & Problema que Resolve"
-    summary: "A Segurança em Nuvem e de Contêineres resolve a perda do perímetro físico tradicional em infraestruturas elásticas e distribuídas, delimitando responsabilidades entre provedor e contratante, governando identidades em multicloud e isolando cargas de trabalho que compartilham o mesmo kernel."
-    keyPoints:
-      - "Problema em Nuvem: provisionamento via API (IaC) torna erros de configuração (storage público, IAM permissivo, portas expostas) a principal causa de vazamentos em nuvem."
-      - "Problema em Contêineres: diferentemente de máquinas virtuais (VMs) com hipervisor e kernel próprio, contêineres compartilham o kernel Linux do nó host — um escape de contêiner compromete o host e todos os pods vizinhos."
-  - title: "2. Funcionamento Interno Passo a Passo: NIST 800-145, Entra ID, NIST 800-190 & OpenShift"
-    summary: "Modelos de serviço, federação de identidades, as 5 camadas de risco do NIST SP 800-190 e o endurecimento de clusters Kubernetes e Red Hat OpenShift."
-    keyPoints:
-      - "NIST SP 800-145 (Cloud Computing): 5 características essenciais (On-demand self-service, Broad network access, Resource pooling, Rapid elasticity, Measured service); 3 modelos de serviço (IaaS, PaaS, SaaS); 4 modelos de implantação (Privada, Comunitária, Pública, Híbrida + estratégia Multicloud)."
-      - "Responsabilidade Compartilhada: no IaaS o cliente gerencia SO, rede virtual, runtime, apps e dados; no PaaS gerencia apps, configs e dados; no SaaS gerencia usuários, permissões e dados. Invariante de prova: Dados, Identidades (IAM) e Configuração Segura são SEMPRE responsabilidade do contratante."
-      - "Microsoft Entra ID (IAM em Nuvem/Híbrido): centraliza SSO (OIDC/SAML 2.0), Conditional Access (decisão contextual por risco do usuário, conformidade do dispositivo Intune e localização), PIM (Privileged Identity Management com elevação Just-in-Time e aprovação) e Managed Identities / Workload Identity Federation (elimina chaves estáticas)."
-      - "NIST SP 800-190 (Container Security) — 5 Camadas: (1) Imagem (base mínima/distroless, sem root, scan CVE, segredos fora do Dockerfile); (2) Registro/Registry (TLS obrigatório, assinatura Cosign, controle de pull/push); (3) Orquestrador (RBAC mínimo, Admission Controllers OPA/Kyverno, separação de namespaces); (4) Contêiner (drop ALL capabilities, readOnlyRootFilesystem, seccomp/AppArmor); (5) SO Host (kernel endurecido, OS imutável como RHCOS, patches)."
-      - "Kubernetes vs Red Hat OpenShift: o OpenShift adiciona segurança opinativa por padrão — Security Context Constraints (SCC, ex.: `restricted-v2` impede UID 0/root, `privileged: true` e `hostPath`), SELinux em modo Enforcing nos nós RHCOS, OAuth/OIDC integrado e operadores gerenciados."
-      - "Segredos & Isolamento de Rede: Secrets nativos do K8s são apenas Base64 (codificação, NÃO criptografia!) no etcd — exigem EncryptionConfiguration com KMS no etcd ou cofre externo (Vault / External Secrets Operator). NetworkPolicies implementam microsegmentação L3/L4 (modelo default-deny para Ingress e Egress)."
-      - "CI/CD & Runtime Security: pipelines usam tokens OIDC efêmeros (sem client_secret estático) e assinam imagens; em runtime, sensores baseados em eBPF no kernel (Falco, Red Hat ACS) monitoram syscalls em tempo real (execução de shell, leitura de `/etc/shadow`, escrita em `/bin`, escape de namespace)."
-    cebraspeTraps:
-      - "INVERTIDA DE BANCA: 'No modelo SaaS, o provedor de nuvem assume integralmente a responsabilidade pela gestão de acessos dos usuários internos e pela proteção contra compartilhamento indevido de dados.' -> ERRADO! Em IaaS, PaaS e SaaS, identidades (IAM), permissões e dados pertencem sempre ao contratante."
-      - "INVERTIDA DE BANCA: 'Cada contêiner Docker ou Pod Kubernetes executa um sistema operacional completo com kernel próprio isolado por hipervisor, garantindo isolamento equivalente ao de uma VM.' -> ERRADO! Contêineres usam namespaces e cgroups sobre o MESMO kernel do host."
-      - "INVERTIDA DE BANCA: 'Os objetos Secret nativos do Kubernetes armazenam credenciais criptografadas com AES-256-GCM por padrão mediante codificação Base64.' -> ERRADO! Base64 é codificação reversível trivialmente; sem encryption at rest (KMS) no etcd, qualquer acesso ao etcd ou backup lê o segredo em claro."
-  - title: "3. Limitações, Falhas Comuns & Contramedidas"
-    summary: "Erros recorrentes em nuvem e Kubernetes/OpenShift que levam a comprometimento de cluster e exfiltração."
-    keyPoints:
-      - "Buckets/Storage Públicos e SSRF em Metadados (IMDSv1): falhas clássicas de nuvem. Contramedida: CSPM contínuo, políticas de bloqueio público na conta/organização e exigência de IMDSv2 (token de sessão)."
-      - "Cluster sem NetworkPolicies (Rede Plana): qualquer pod comprometido alcança bancos ou APIs internas de outros namespaces. Contramedida: NetworkPolicy `default-deny` + liberação explícita por label/porta."
-      - "Montagem de `/var/run/docker.sock` ou `hostPath` privilegiado: permite escape imediato para o nó host. Contramedida: bloquear via SCC (`restricted-v2`) ou Pod Security Admission (`restricted`)."
+- title: 1. Definição Precisa & Problema que Resolve
+  summary: A Segurança em Nuvem e de Contêineres resolve a perda do perímetro físico tradicional em infraestruturas elásticas e distribuídas, delimitando responsabilidades entre provedor e contratante, governando identidades em multicloud e isolando cargas de trabalho que compartilham o mesmo kernel.
+  keyPoints:
+  - 'Problema em Nuvem: provisionamento via API (IaC) torna erros de configuração (storage público, IAM permissivo, portas expostas) a principal causa de vazamentos em nuvem.'
+  - 'Problema em Contêineres: diferentemente de máquinas virtuais (VMs) com hipervisor e kernel próprio, contêineres compartilham o kernel Linux do nó host — um escape de contêiner compromete o host e todos os pods vizinhos.'
+- title: '2. Funcionamento Interno Passo a Passo: NIST 800-145, Entra ID, NIST 800-190 & OpenShift'
+  summary: Modelos de serviço, federação de identidades, as 5 camadas de risco do NIST SP 800-190 e o endurecimento de clusters Kubernetes e Red Hat OpenShift.
+  keyPoints:
+  - 'NIST SP 800-145 (Cloud Computing): 5 características essenciais (On-demand self-service, Broad network access, Resource pooling, Rapid elasticity, Measured service); 3 modelos de serviço (IaaS, PaaS, SaaS); 4 modelos de implantação (Privada, Comunitária, Pública, Híbrida + estratégia Multicloud).'
+  - 'Responsabilidade Compartilhada: no IaaS o cliente gerencia SO, rede virtual, runtime, apps e dados; no PaaS gerencia apps, configs e dados; no SaaS gerencia usuários, permissões e dados. Invariante de prova: Dados, Identidades (IAM) e Configuração Segura são SEMPRE responsabilidade do contratante.'
+  - 'Microsoft Entra ID (IAM em Nuvem/Híbrido): centraliza SSO (OIDC/SAML 2.0), Conditional Access (decisão contextual por risco do usuário, conformidade do dispositivo Intune e localização), PIM (Privileged Identity Management com elevação Just-in-Time e aprovação) e Managed Identities / Workload Identity Federation (elimina chaves estáticas).'
+  - 'NIST SP 800-190 (Container Security) — 5 Camadas: (1) Imagem (base mínima/distroless, sem root, scan CVE, segredos fora do Dockerfile); (2) Registro/Registry (TLS obrigatório, assinatura Cosign, controle de pull/push); (3) Orquestrador (RBAC mínimo, Admission Controllers OPA/Kyverno, separação de namespaces); (4) Contêiner (drop ALL capabilities, readOnlyRootFilesystem, seccomp/AppArmor); (5) SO Host (kernel endurecido, OS imutável como RHCOS, patches).'
+  - 'Kubernetes vs Red Hat OpenShift: o OpenShift adiciona segurança opinativa por padrão — Security Context Constraints (SCC, ex.: `restricted-v2` impede UID 0/root, `privileged: true` e `hostPath`), SELinux em modo Enforcing nos nós RHCOS, OAuth/OIDC integrado e operadores gerenciados.'
+  - 'Segredos & Isolamento de Rede: Secrets nativos do K8s são apenas Base64 (codificação, NÃO criptografia!) no etcd — exigem EncryptionConfiguration com KMS no etcd ou cofre externo (Vault / External Secrets Operator). NetworkPolicies implementam microsegmentação L3/L4 (modelo default-deny para Ingress e Egress).'
+  - 'CI/CD & Runtime Security: pipelines usam tokens OIDC efêmeros (sem client_secret estático) e assinam imagens; em runtime, sensores baseados em eBPF no kernel (Falco, Red Hat ACS) monitoram syscalls em tempo real (execução de shell, leitura de `/etc/shadow`, escrita em `/bin`, escape de namespace).'
+  cebraspeTraps:
+  - 'INVERTIDA DE BANCA: ''No modelo SaaS, o provedor de nuvem assume integralmente a responsabilidade pela gestão de acessos dos usuários internos e pela proteção contra compartilhamento indevido de dados.'' -> ERRADO! Em IaaS, PaaS e SaaS, identidades (IAM), permissões e dados pertencem sempre ao contratante.'
+  - 'INVERTIDA DE BANCA: ''Cada contêiner Docker ou Pod Kubernetes executa um sistema operacional completo com kernel próprio isolado por hipervisor, garantindo isolamento equivalente ao de uma VM.'' -> ERRADO! Contêineres usam namespaces e cgroups sobre o MESMO kernel do host.'
+  - 'INVERTIDA DE BANCA: ''Os objetos Secret nativos do Kubernetes armazenam credenciais criptografadas com AES-256-GCM por padrão mediante codificação Base64.'' -> ERRADO! Base64 é codificação reversível trivialmente; sem encryption at rest (KMS) no etcd, qualquer acesso ao etcd ou backup lê o segredo em claro.'
+- title: 3. Limitações, Falhas Comuns & Contramedidas
+  summary: Erros recorrentes em nuvem e Kubernetes/OpenShift que levam a comprometimento de cluster e exfiltração.
+  keyPoints:
+  - 'Buckets/Storage Públicos e SSRF em Metadados (IMDSv1): falhas clássicas de nuvem. Contramedida: CSPM contínuo, políticas de bloqueio público na conta/organização e exigência de IMDSv2 (token de sessão).'
+  - 'Cluster sem NetworkPolicies (Rede Plana): qualquer pod comprometido alcança bancos ou APIs internas de outros namespaces. Contramedida: NetworkPolicy `default-deny` + liberação explícita por label/porta.'
+  - 'Montagem de `/var/run/docker.sock` ou `hostPath` privilegiado: permite escape imediato para o nó host. Contramedida: bloquear via SCC (`restricted-v2`) ou Pod Security Admission (`restricted`).'
 comparativeTables:
-  - title: "Tabela Comparativa 1 — Responsabilidade Compartilhada (NIST SP 800-145)"
-    headers: ["Camada", "On-Premises", "IaaS", "PaaS", "SaaS"]
-    rows:
-      - ["Dados, Classificação & IAM", "Cliente", "Cliente", "Cliente", "Cliente"]
-      - ["Aplicação & Configuração", "Cliente", "Cliente", "Cliente (App/Config)", "Cliente (Config/Perm.) / Provedor (App)"]
-      - ["SO, Middleware & Runtime", "Cliente", "Cliente", "Provedor", "Provedor"]
-      - ["Hipervisor, Rede Física & Datacenter", "Cliente", "Provedor", "Provedor", "Provedor"]
-  - title: "Tabela Comparativa 2 — Controles nas 5 Camadas do NIST SP 800-190"
-    headers: ["Camada 800-190", "Ameaça Principal", "Controle Técnico Recomendado"]
-    rows:
-      - ["1. Imagem", "CVEs em pacotes, malware, segredos em camadas", "Imagens distroless/UBI minimal, scan SCA/CVE no CI, multi-stage build"]
-      - ["2. Registro", "Pull de imagem adulterada / não confiável", "TLS, RBAC no registry, assinatura Cosign + Admission Controller (Kyverno/OPA)"]
-      - ["3. Orquestrador", "RBAC excessivo, rede plana, segredo exposto", "Least-privilege RBAC, NetworkPolicy default-deny, KMS no etcd / Vault"]
-      - ["4. Contêiner", "Execução como root, privilege escalation", "OpenShift SCC restricted-v2, drop ALL capabilities, readOnlyRootFilesystem"]
-      - ["5. SO Host", "Container escape no kernel compartilhado", "RHCOS imutável, SELinux Enforcing, Seccomp e monitoramento runtime eBPF"]
+- title: Tabela Comparativa 1 — Responsabilidade Compartilhada (NIST SP 800-145)
+  headers:
+  - Camada
+  - On-Premises
+  - IaaS
+  - PaaS
+  - SaaS
+  rows:
+  - - Dados, Classificação & IAM
+    - Cliente
+    - Cliente
+    - Cliente
+    - Cliente
+  - - Aplicação & Configuração
+    - Cliente
+    - Cliente
+    - Cliente (App/Config)
+    - Cliente (Config/Perm.) / Provedor (App)
+  - - SO, Middleware & Runtime
+    - Cliente
+    - Cliente
+    - Provedor
+    - Provedor
+  - - Hipervisor, Rede Física & Datacenter
+    - Cliente
+    - Provedor
+    - Provedor
+    - Provedor
+- title: Tabela Comparativa 2 — Controles nas 5 Camadas do NIST SP 800-190
+  headers:
+  - Camada 800-190
+  - Ameaça Principal
+  - Controle Técnico Recomendado
+  rows:
+  - - 1. Imagem
+    - CVEs em pacotes, malware, segredos em camadas
+    - Imagens distroless/UBI minimal, scan SCA/CVE no CI, multi-stage build
+  - - 2. Registro
+    - Pull de imagem adulterada / não confiável
+    - TLS, RBAC no registry, assinatura Cosign + Admission Controller (Kyverno/OPA)
+  - - 3. Orquestrador
+    - RBAC excessivo, rede plana, segredo exposto
+    - Least-privilege RBAC, NetworkPolicy default-deny, KMS no etcd / Vault
+  - - 4. Contêiner
+    - Execução como root, privilege escalation
+    - OpenShift SCC restricted-v2, drop ALL capabilities, readOnlyRootFilesystem
+  - - 5. SO Host
+    - Container escape no kernel compartilhado
+    - RHCOS imutável, SELinux Enforcing, Seccomp e monitoramento runtime eBPF
 normativeRefs:
-  - norm: "NIST SP 800-145"
-    item: "The NIST Definition of Cloud Computing"
-    summary: "Define as 5 características essenciais, 3 modelos de serviço (IaaS/PaaS/SaaS) e 4 modelos de implantação em nuvem."
-    url: "https://csrc.nist.gov/pubs/sp/800/145/final"
-  - norm: "NIST SP 800-190"
-    item: "Application Container Security Guide (Seções 3 e 4)"
-    summary: "Detalha riscos e contramedidas nas 5 camadas: Imagem, Registro, Orquestrador, Contêiner e Host OS."
-    url: "https://csrc.nist.gov/pubs/sp/800/190/final"
+- norm: NIST SP 800-145 (set/2011)
+  item: The NIST Definition of Cloud Computing
+  summary: Define as 5 características essenciais, 3 modelos de serviço (IaaS/PaaS/SaaS) e 4 modelos de implantação em nuvem.
+  url: https://csrc.nist.gov/pubs/sp/800/145/final
+- norm: NIST SP 800-190 (set/2017)
+  item: Application Container Security Guide (Seções 3 e 4)
+  summary: 'Detalha riscos e contramedidas nas 5 camadas: Imagem, Registro, Orquestrador, Contêiner e Host OS.'
+  url: https://csrc.nist.gov/pubs/sp/800/190/final
 appliedScenario:
-  title: "7. Cenário Aplicado: Cluster OpenShift Multicloud com Entra ID & Runtime eBPF no Setor Financeiro"
-  context: "Um banco executa microsserviços críticos em Red Hat OpenShift em nuvem pública (arquitetura híbrida) com federação de identidades no Microsoft Entra ID."
+  title: '7. Cenário Aplicado: Cluster OpenShift Multicloud com Entra ID & Runtime eBPF no Setor Financeiro'
+  context: Um banco executa microsserviços críticos em Red Hat OpenShift em nuvem pública (arquitetura híbrida) com federação de identidades no Microsoft Entra ID.
   architectureFlow:
-    - "Identidade & Acesso (Entra ID): Engenheiros autenticam via Entra ID com MFA FIDO2, Conditional Access exigindo dispositivo corporativo gerenciado e elevação Just-in-Time via PIM para atuar como `cluster-admin` por no máximo 1 hora."
-    - "Supply Chain & Admissão (800-190): O pipeline CI/CD autentica por OIDC sem chaves fixas, gera SBOM, assina a imagem com Cosign e um Admission Controller bloqueia qualquer imagem não assinada ou com CVE KEV."
-    - "Execução & Runtime: O OpenShift impõe SCC `restricted-v2` (non-root + SELinux), NetworkPolicies `default-deny`, segredos sincronizados do Vault e sensor eBPF (ACS/Falco) conectado ao SIEM para matar processos anômalos."
-  examTakeaway: "Em provas FGV (BACEN) e Cebraspe (ANPD), lembre-se da cadeia completa: Entra ID (PIM/Conditional Access) -> Imagem assinada/escaneada -> SCC/PodSecurity (non-root) -> NetworkPolicy (default-deny) -> Secrets criptografados (KMS/Vault) -> Runtime eBPF."
+  - 'Identidade & Acesso (Entra ID): Engenheiros autenticam via Entra ID com MFA FIDO2, Conditional Access exigindo dispositivo corporativo gerenciado e elevação Just-in-Time via PIM para atuar como `cluster-admin` por no máximo 1 hora.'
+  - 'Supply Chain & Admissão (800-190): O pipeline CI/CD autentica por OIDC sem chaves fixas, gera SBOM, assina a imagem com Cosign e um Admission Controller bloqueia qualquer imagem não assinada ou com CVE KEV.'
+  - 'Execução & Runtime: O OpenShift impõe SCC `restricted-v2` (non-root + SELinux), NetworkPolicies `default-deny`, segredos sincronizados do Vault e sensor eBPF (ACS/Falco) conectado ao SIEM para matar processos anômalos.'
+  examTakeaway: 'Em provas FGV (BACEN) e Cebraspe (ANPD), lembre-se da cadeia completa: Entra ID (PIM/Conditional Access) -> Imagem assinada/escaneada -> SCC/PodSecurity (non-root) -> NetworkPolicy (default-deny) -> Secrets criptografados (KMS/Vault) -> Runtime eBPF.'
 tradeoffs:
-  - approach: "Kubernetes Vanilla vs Red Hat OpenShift"
-    strengths: "K8s vanilla dá flexibilidade; OpenShift entrega padrões seguros out-of-the-box (SCC, SELinux, OAuth)."
-    weaknesses: "K8s exige montagem manual; OpenShift tem maior footprint e licenciamento."
-    bestFor: "OpenShift em ambientes regulados/financeiros; K8s gerenciado com OPA/Kyverno."
-  - approach: "Secrets no etcd (KMS) vs Cofre Externo (Vault)"
-    strengths: "KMS no etcd é nativo; cofre externo centraliza rotação automática e auditoria."
-    weaknesses: "Cofre externo adiciona dependência de rede na inicialização."
-    bestFor: "Combinar KMS no etcd com External Secrets / Vault para credenciais críticas."
+- approach: Kubernetes Vanilla vs Red Hat OpenShift
+  strengths: K8s vanilla dá flexibilidade; OpenShift entrega padrões seguros out-of-the-box (SCC, SELinux, OAuth).
+  weaknesses: K8s exige montagem manual; OpenShift tem maior footprint e licenciamento.
+  bestFor: OpenShift em ambientes regulados/financeiros; K8s gerenciado com OPA/Kyverno.
+- approach: Secrets no etcd (KMS) vs Cofre Externo (Vault)
+  strengths: KMS no etcd é nativo; cofre externo centraliza rotação automática e auditoria.
+  weaknesses: Cofre externo adiciona dependência de rede na inicialização.
+  bestFor: Combinar KMS no etcd com External Secrets / Vault para credenciais críticas.
 failureModes:
-  - name: "Pod Executando como Root com Docker Socket"
-    symptom: "Container comprometido assume controle total do nó host."
-    mitigation: "Bloquear pods privilegiados e hostPath via SCC ou Pod Security Admission."
-  - name: "Ausência de NetworkPolicies entre Namespaces"
-    symptom: "Frontend comprometido acessa diretamente bancos internos."
-    mitigation: "Aplicar política default-deny de ingress/egress."
+- name: Pod Executando como Root com Docker Socket
+  symptom: Container comprometido assume controle total do nó host.
+  mitigation: Bloquear pods privilegiados e hostPath via SCC ou Pod Security Admission.
+- name: Ausência de NetworkPolicies entre Namespaces
+  symptom: Frontend comprometido acessa diretamente bancos internos.
+  mitigation: Aplicar política default-deny de ingress/egress.
 codeExample:
-  title: "NetworkPolicy Default-Deny & SecurityContext Restrito (Kubernetes / OpenShift)"
-  language: "yaml"
-  summary: "Isolamento padrão de tráfego L3/L4 entre pods e execução sem privilégios conforme NIST SP 800-190."
-  code: |
-    apiVersion: networking.k8s.io/v1
-    kind: NetworkPolicy
-    metadata:
-      name: default-deny-all
-      namespace: pagamentos-prod
-    spec:
-      podSelector: {}
-      policyTypes: ["Ingress", "Egress"]
-    ---
-    # Trecho de PodSpec compatível com OpenShift SCC restricted-v2
-    securityContext:
-      runAsNonRoot: true
-      readOnlyRootFilesystem: true
-      allowPrivilegeEscalation: false
-      seccompProfile:
-        type: RuntimeDefault
-      capabilities:
-        drop: ["ALL"]
+  title: NetworkPolicy Default-Deny & SecurityContext Restrito (Kubernetes / OpenShift)
+  language: yaml
+  summary: Isolamento padrão de tráfego L3/L4 entre pods e execução sem privilégios conforme NIST SP 800-190.
+  code: "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-all\n  namespace: pagamentos-prod\nspec:\n  podSelector: {}\n  policyTypes: [\"Ingress\", \"Egress\"]\n---\n# Trecho de PodSpec compatível com OpenShift SCC restricted-v2\nsecurityContext:\n  runAsNonRoot: true\n  readOnlyRootFilesystem: true\n  allowPrivilegeEscalation: false\n  seccompProfile:\n    type: RuntimeDefault\n  capabilities:\n    drop: [\"ALL\"]\n"
 quiz:
-  - id: "cloud-fgv-1"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Um banco contratou uma plataforma SaaS de atendimento ao cliente em nuvem pública. Durante auditoria, descobriu-se que ex-funcionários continuavam com acesso ativo aos relatórios de clientes e que um grupo amplo possuía permissão para exportar bases inteiras em CSV. À luz do modelo de responsabilidade compartilhada (NIST SP 800-145), a falha decorre de responsabilidade:"
-    options:
-      - "Exclusiva do provedor de nuvem, pois no modelo SaaS o cliente não gerencia acessos"
-      - "Do contratante (banco), pois gestão de identidades, permissões de usuários e governança dos dados permanecem sob sua responsabilidade em IaaS, PaaS e SaaS"
-      - "Do fabricante do hipervisor físico do datacenter"
-      - "Da Autoridade Certificadora Raiz da ICP-Brasil"
-      - "Inexistente, pois em SaaS a criptografia TLS dispensa gestão de identidades"
-    correctIndex: 1
-    explanation: "Em todos os modelos (IaaS, PaaS e SaaS), classificação dos dados, IAM e configuração segura de permissões são responsabilidades do cliente."
-  - id: "cloud-fgv-2"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Para reduzir o risco de comprometimento permanente de contas privilegiadas na gestão de múltiplas assinaturas em nuvem, um arquiteto configura o Microsoft Entra ID exigindo que administradores solicitem ativação temporária da função 'Contributor' por 2 horas, mediante justificativa, aprovação e MFA. Esse recurso é:"
-    options:
-      - "Privileged Identity Management (PIM) com elevação Just-in-Time"
-      - "SNMPv1 Community String"
-      - "AES-ECB"
-      - "Spanning Tree Protocol (STP)"
-      - "OpenFlow Controller"
-    correctIndex: 0
-    explanation: "O Entra ID PIM concede funções privilegiadas sob demanda (Just-in-Time), com fluxo de aprovação, MFA e trilha de auditoria."
-  - id: "cloud-fgv-3"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Em um cluster Red Hat OpenShift corporativo, uma equipe tenta implantar um pod legado configurado com `privileged: true` e execução como usuário `root` (UID 0). O cluster rejeita automaticamente a criação do pod antes mesmo do agendamento devido ao mecanismo nativo:"
-    options:
-      - "Security Context Constraints (SCC), como a política `restricted-v2`"
-      - "BGP Route Reflector"
-      - "ARP Proxy"
-      - "DHCP Relay"
-      - "DNSSEC"
-    correctIndex: 0
-    explanation: "No Red Hat OpenShift, as SCCs impõem restrições de segurança (impedindo root, privileged e capacidades perigosas por padrão)."
-  - id: "cloud-fgv-4"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Durante uma revisão de segurança em Kubernetes, constatou-se que um invasor que explorou uma falha RCE no pod de frontend conseguiu abrir conexão direta na porta 5432 do PostgreSQL em outro namespace. Qual controle nativo de rede faltou para impedir esse movimento lateral?"
-    options:
-      - "NetworkPolicies configuradas em modelo default-deny liberando apenas fluxos autorizados"
-      - "Substituição de imagens distroless por imagens Ubuntu completas"
-      - "Codificação das senhas em Base64 dentro de ConfigMaps"
-      - "Desativação do SELinux nos nós trabalhadores"
-      - "Uso de variáveis de ambiente para guardar chaves privadas"
-    correctIndex: 0
-    explanation: "Sem NetworkPolicies, o tráfego entre pods no Kubernetes é permitido por padrão entre todos os namespaces (rede plana)."
-  - id: "cloud-fgv-5"
-    bank: "FGV"
-    format: "multiple-choice"
-    question: "Um SOC precisa detectar em tempo real se um processo dentro de um contêiner em execução disparar um shell interativo (`/bin/sh`), alterar binários do sistema ou tentar escapar do namespace para o host. Conforme boas práticas do NIST SP 800-190, qual controle atua diretamente nessa camada de execução?"
-    options:
-      - "Apenas SAST durante o commit no Git"
-      - "Runtime Security baseado em monitoramento de chamadas de sistema (syscalls) via eBPF (como Falco ou Red Hat ACS)"
-      - "Bloqueio de cookies no navegador do usuário"
-      - "Protocolo POP3 sobre TLS"
-      - "Configuração de SPF no DNS"
-    correctIndex: 1
-    explanation: "Sensores runtime baseados em eBPF inspecionam syscalls no kernel do host em tempo real para detectar comportamentos anômalos em contêineres."
-  - id: "cloud-ceb-1"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] De acordo com o NIST SP 800-145, a nuvem híbrida é uma composição de duas ou mais infraestruturas de nuvem distintas (privada, comunitária ou pública) que permanecem entidades únicas, mas conectadas por tecnologia padronizada ou proprietária."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Essa é a definição literal de nuvem híbrida no NIST SP 800-145."
-  - id: "cloud-ceb-2"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] No modelo PaaS (Platform as a Service), o cliente mantém controle direto sobre a atualização do sistema operacional subjacente e a manutenção física dos servidores."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. No PaaS, o provedor gerencia infraestrutura física, rede, hipervisor, SO e runtime; o cliente gerencia suas aplicações, configurações e dados."
-  - id: "cloud-ceb-3"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Contêineres compartilham o kernel do sistema operacional do host, o que torna essencial restringir capabilities, aplicar SELinux/Seccomp e evitar execução como root."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Conforme NIST SP 800-190, o compartilhamento de kernel exige defesa em profundidade para prevenir container escape."
-  - id: "cloud-ceb-4"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Os objetos nativos `Secret` do Kubernetes são criptografados por padrão com AES-256 antes de serem gravados no banco `etcd` apenas pelo fato de usarem representação Base64."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. Base64 é apenas codificação (encoding); criptografia no etcd exige configurar EncryptionConfiguration com KMS/provedor."
-  - id: "cloud-ceb-5"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O Acesso Condicional (Conditional Access) no Microsoft Entra ID permite avaliar sinais de contexto — como risco da sessão, localização e conformidade do dispositivo — antes de liberar acesso a recursos em nuvem."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Conditional Access implementa controle de acesso contextual alinhado a Zero Trust."
-  - id: "cloud-ceb-6"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Em pipelines CI/CD modernos para nuvem, a utilização de federação OIDC com tokens de curta duração substitui com vantagem o armazenamento de chaves de acesso estáticas de longa vida."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Tokens OIDC efêmeros eliminam segredos estáticos em variáveis de CI/CD."
-  - id: "cloud-ceb-7"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Montar o socket `/var/run/docker.sock` dentro de um contêiner de aplicação é uma prática segura recomendada para facilitar o monitoramento de logs."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. Acesso ao Docker socket equivale a acesso root no nó host, permitindo criar contêineres privilegiados e escapar do isolamento."
-  - id: "cloud-ceb-8"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] O NIST SP 800-190 estrutura a segurança de contêineres em cinco componentes principais: Imagem, Registro (Registry), Orquestrador, Contêiner e Sistema Operacional do Host."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Essas são exatamente as 5 camadas analisadas no NIST SP 800-190."
-  - id: "cloud-ceb-9"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Imagens de contêiner baseadas em `distroless` reduzem a superfície de ataque por não incluírem shells (`/bin/sh`), gerenciadores de pacotes ou utilitários desnecessários em runtime."
-    options: ["Certo", "Errado"]
-    correctIndex: 0
-    explanation: "CERTO. Sem shell nem pacotes extras, reduzem-se CVEs e ferramentas disponíveis ao atacante após RCE."
-  - id: "cloud-ceb-10"
-    bank: "CEBRASPE"
-    format: "cebraspe-ce"
-    question: "[CEBRASPE] Ferramentas CSPM (Cloud Security Posture Management) atuam exclusivamente inspecionando pacotes TCP na camada física dos switches."
-    options: ["Certo", "Errado"]
-    correctIndex: 1
-    explanation: "ERRADO. CSPM audita continuamente configurações via APIs dos provedores de nuvem (IAM, storage, grupos de segurança, criptografia)."
+- id: cloud-fgv-1
+  bank: FGV
+  format: multiple-choice
+  question: 'Um banco contratou uma plataforma SaaS de atendimento ao cliente em nuvem pública. Durante auditoria, descobriu-se que ex-funcionários continuavam com acesso ativo aos relatórios de clientes e que um grupo amplo possuía permissão para exportar bases inteiras em CSV. À luz do modelo de responsabilidade compartilhada (NIST SP 800-145), a falha decorre de responsabilidade:'
+  options:
+  - Exclusiva do provedor de nuvem, pois no modelo SaaS o cliente não gerencia acessos
+  - Do contratante (banco), pois gestão de identidades, permissões de usuários e governança dos dados permanecem sob sua responsabilidade em IaaS, PaaS e SaaS
+  - Do fabricante do hipervisor físico do datacenter
+  - Da equipe de manutenção física do datacenter do provedor SaaS
+  - Da equipe de operações de datacenter do provedor que gerencia o hipervisor
+  correctIndex: 1
+  explanation: Em todos os modelos (IaaS, PaaS e SaaS), classificação dos dados, IAM e configuração segura de permissões são responsabilidades do cliente.
+- id: cloud-fgv-2
+  bank: FGV
+  format: multiple-choice
+  question: 'Para reduzir o risco de comprometimento permanente de contas privilegiadas na gestão de múltiplas assinaturas em nuvem, um arquiteto configura o Microsoft Entra ID exigindo que administradores solicitem ativação temporária da função ''Contributor'' por 2 horas, mediante justificativa, aprovação e MFA. Esse recurso é:'
+  options:
+  - Spanning Tree Protocol (STP)
+  - SNMPv1 Community String
+  - Autenticação básica HTTP com senha estática em script
+  - Privileged Identity Management (PIM) com elevação Just-in-Time
+  - OpenFlow Controller
+  correctIndex: 3
+  explanation: O Entra ID PIM concede funções privilegiadas sob demanda (Just-in-Time), com fluxo de aprovação, MFA e trilha de auditoria.
+- id: cloud-fgv-3
+  bank: FGV
+  format: multiple-choice
+  question: 'Em um cluster Red Hat OpenShift corporativo, uma equipe tenta implantar um pod legado configurado com `privileged: true` e execução como usuário `root` (UID 0). O cluster rejeita automaticamente a criação do pod antes mesmo do agendamento devido ao mecanismo nativo:'
+  options:
+  - Security Context Constraints (SCC), como a política `restricted-v2`
+  - BGP Route Reflector
+  - ConfigMap em texto claro no namespace default
+  - Secret padrão do Kubernetes codificado apenas em Base64
+  - DNSSEC
+  correctIndex: 0
+  explanation: No Red Hat OpenShift, as SCCs impõem restrições de segurança (impedindo root, privileged e capacidades perigosas por padrão).
+- id: cloud-fgv-4
+  bank: FGV
+  format: multiple-choice
+  question: Durante uma revisão de segurança em Kubernetes, constatou-se que um invasor que explorou uma falha RCE no pod de frontend conseguiu abrir conexão direta na porta 5432 do PostgreSQL em outro namespace. Qual controle nativo de rede faltou para impedir esse movimento lateral?
+  options:
+  - Uso de variáveis de ambiente para guardar chaves privadas
+  - Substituição de imagens distroless por imagens Ubuntu completas
+  - Codificação das senhas em Base64 dentro de ConfigMaps
+  - Desativação do SELinux nos nós trabalhadores
+  - NetworkPolicies configuradas em modelo default-deny liberando apenas fluxos autorizados
+  correctIndex: 4
+  explanation: Sem NetworkPolicies, o tráfego entre pods no Kubernetes é permitido por padrão entre todos os namespaces (rede plana).
+- id: cloud-fgv-5
+  bank: FGV
+  format: multiple-choice
+  question: Um SOC precisa detectar em tempo real se um processo dentro de um contêiner em execução disparar um shell interativo (`/bin/sh`), alterar binários do sistema ou tentar escapar do namespace para o host. Conforme boas práticas do NIST SP 800-190, qual controle atua diretamente nessa camada de execução?
+  options:
+  - Apenas SAST durante o commit no Git
+  - Bloqueio de cookies no navegador do usuário
+  - Runtime Security baseado em monitoramento de chamadas de sistema (syscalls) via eBPF (como Falco ou Red Hat ACS)
+  - Protocolo POP3 sobre TLS
+  - Configuração de SPF no DNS
+  correctIndex: 2
+  explanation: Sensores runtime baseados em eBPF inspecionam syscalls no kernel do host em tempo real para detectar comportamentos anômalos em contêineres.
+- id: cloud-ceb-1
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] De acordo com o NIST SP 800-145, a nuvem híbrida é uma composição de duas ou mais infraestruturas de nuvem distintas (privada, comunitária ou pública) que permanecem entidades únicas, mas conectadas por tecnologia padronizada ou proprietária.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Essa é a definição literal de nuvem híbrida no NIST SP 800-145.
+- id: cloud-ceb-2
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] No modelo PaaS (Platform as a Service), o cliente mantém controle direto sobre a atualização do sistema operacional subjacente e a manutenção física dos servidores.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. No PaaS, o provedor gerencia infraestrutura física, rede, hipervisor, SO e runtime; o cliente gerencia suas aplicações, configurações e dados.
+- id: cloud-ceb-3
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Contêineres compartilham o kernel do sistema operacional do host, o que torna essencial restringir capabilities, aplicar SELinux/Seccomp e evitar execução como root.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Conforme NIST SP 800-190, o compartilhamento de kernel exige defesa em profundidade para prevenir container escape.
+- id: cloud-ceb-4
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Os objetos nativos `Secret` do Kubernetes são criptografados por padrão com AES-256 antes de serem gravados no banco `etcd` apenas pelo fato de usarem representação Base64.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. Base64 é apenas codificação (encoding); criptografia no etcd exige configurar EncryptionConfiguration com KMS/provedor.
+- id: cloud-ceb-5
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O Acesso Condicional (Conditional Access) no Microsoft Entra ID permite avaliar sinais de contexto — como risco da sessão, localização e conformidade do dispositivo — antes de liberar acesso a recursos em nuvem.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Conditional Access implementa controle de acesso contextual alinhado a Zero Trust.
+- id: cloud-ceb-6
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Em pipelines CI/CD modernos para nuvem, a utilização de federação OIDC com tokens de curta duração substitui com vantagem o armazenamento de chaves de acesso estáticas de longa vida.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Tokens OIDC efêmeros eliminam segredos estáticos em variáveis de CI/CD.
+- id: cloud-ceb-7
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Montar o socket `/var/run/docker.sock` dentro de um contêiner de aplicação é uma prática segura recomendada para facilitar o monitoramento de logs.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. Acesso ao Docker socket equivale a acesso root no nó host, permitindo criar contêineres privilegiados e escapar do isolamento.
+- id: cloud-ceb-8
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] O NIST SP 800-190 estrutura a segurança de contêineres em cinco componentes principais: Imagem, Registro (Registry), Orquestrador, Contêiner e Sistema Operacional do Host.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 0
+  explanation: CERTO. Essas são exatamente as 5 camadas analisadas no NIST SP 800-190.
+- id: cloud-ceb-9
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Imagens de contêiner baseadas em `distroless` incluem por padrão interpretadores shell (`/bin/sh`) e gerenciadores de pacotes (`apt`/`dnf`) para facilitar a depuração interativa em produção.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. Imagens distroless removem justamente shells, gerenciadores de pacotes e utilitários desnecessários para reduzir a superfície de ataque.
+- id: cloud-ceb-10
+  bank: CEBRASPE
+  format: cebraspe-ce
+  question: '[CEBRASPE] Ferramentas CSPM (Cloud Security Posture Management) atuam exclusivamente inspecionando pacotes TCP na camada física dos switches.'
+  options:
+  - Certo
+  - Errado
+  correctIndex: 1
+  explanation: ERRADO. CSPM audita continuamente configurações via APIs dos provedores de nuvem (IAM, storage, grupos de segurança, criptografia).
 discursivas:
-  - bank: "FGV"
-    exam: "BACEN 2026 — Auditor, Perfil 4 (Segurança Cibernética)"
-    maxLines: 30
-    prompt: "Um banco está migrando suas APIs críticas para Red Hat OpenShift em nuvem pública (estratégia multicloud), utilizando Microsoft Entra ID para autenticação. Durante o piloto, identificou-se que os pods rodavam como root, não havia NetworkPolicies entre namespaces, segredos de banco estavam em ConfigMaps/Secrets sem criptografia no etcd e pipelines usavam credenciais estáticas. Elabore um plano técnico de adequação (até 30 linhas) baseado no NIST SP 800-145 e NIST SP 800-190, contemplando: (1) governança de identidades e responsabilidade compartilhada na nuvem; (2) endurecimento de imagens, registros, contêineres/OpenShift e segredos; e (3) isolamento de rede, segurança de CI/CD e detecção em runtime."
-    rubric:
-      - criterion: "1. Responsabilidade Compartilhada & IAM (Entra ID)"
-        points: "6,0 pts"
-        expected: "Explicar que dados/IAM/configs são responsabilidade do banco (800-145); usar Entra ID com MFA FIDO2, Conditional Access, PIM (JIT) e CSPM para auditar a nuvem."
-      - criterion: "2. Hardening nas Camadas 800-190 & OpenShift"
-        points: "8,0 pts"
-        expected: "Imagens distroless/mínimas + scan CVE + assinatura Cosign/Admission Controller; OpenShift SCC restricted-v2 (non-root, drop ALL capabilities, readOnlyRootFilesystem, SELinux); criptografia de etcd via KMS e cofre externo (Vault/ESO)."
-      - criterion: "3. Rede, CI/CD & Runtime Security"
-        points: "6,0 pts"
-        expected: "NetworkPolicies default-deny entre namespaces; CI/CD com OIDC efêmero (sem chaves estáticas); monitoramento runtime via eBPF (Falco/ACS) integrado ao SIEM."
-    modelAnswer: |
-      Embora a infraestrutura física em nuvem pública seja gerenciada pelo provedor (NIST SP 800-145), o banco mantém responsabilidade integral sobre identidades, configuração segura dos clusters e proteção dos dados. Para governar o acesso administrativo multicloud, deve-se integrar o OpenShift ao Microsoft Entra ID com MFA resistente a phishing (FIDO2), Acesso Condicional por postura de dispositivo e PIM (Privileged Identity Management) para elevação temporária Just-in-Time, complementados por CSPM contínuo.
+- bank: FGV
+  exam: BACEN 2026 — Auditor, Perfil 4 (Segurança Cibernética)
+  maxLines: 30
+  prompt: 'Um banco está migrando suas APIs críticas para Red Hat OpenShift em nuvem pública (estratégia multicloud), utilizando Microsoft Entra ID para autenticação. Durante o piloto, identificou-se que os pods rodavam como root, não havia NetworkPolicies entre namespaces, segredos de banco estavam em ConfigMaps/Secrets sem criptografia no etcd e pipelines usavam credenciais estáticas. Elabore um plano técnico de adequação (até 30 linhas) baseado no NIST SP 800-145 e NIST SP 800-190, contemplando: (1) governança de identidades e responsabilidade compartilhada na nuvem; (2) endurecimento de imagens, registros, contêineres/OpenShift e segredos; e (3) isolamento de rede, segurança de CI/CD e detecção em runtime.'
+  rubric:
+  - criterion: 1. Responsabilidade Compartilhada & IAM (Entra ID)
+    points: 6,0 pts
+    expected: Explicar que dados/IAM/configs são responsabilidade do banco (800-145); usar Entra ID com MFA FIDO2, Conditional Access, PIM (JIT) e CSPM para auditar a nuvem.
+  - criterion: 2. Hardening nas Camadas 800-190 & OpenShift
+    points: 8,0 pts
+    expected: Imagens distroless/mínimas + scan CVE + assinatura Cosign/Admission Controller; OpenShift SCC restricted-v2 (non-root, drop ALL capabilities, readOnlyRootFilesystem, SELinux); criptografia de etcd via KMS e cofre externo (Vault/ESO).
+  - criterion: 3. Rede, CI/CD & Runtime Security
+    points: 6,0 pts
+    expected: NetworkPolicies default-deny entre namespaces; CI/CD com OIDC efêmero (sem chaves estáticas); monitoramento runtime via eBPF (Falco/ACS) integrado ao SIEM.
+  modelAnswer: 'Embora a infraestrutura física em nuvem pública seja gerenciada pelo provedor (NIST SP 800-145), o banco mantém responsabilidade integral sobre identidades, configuração segura dos clusters e proteção dos dados. Para governar o acesso administrativo multicloud, deve-se integrar o OpenShift ao Microsoft Entra ID com MFA resistente a phishing (FIDO2), Acesso Condicional por postura de dispositivo e PIM (Privileged Identity Management) para elevação temporária Just-in-Time, complementados por CSPM contínuo.
 
-      Nas camadas de imagem, registro e contêiner (NIST SP 800-190), as aplicações devem migrar para imagens mínimas (distroless/UBI), escaneadas contra CVEs no CI e assinadas criptograficamente (Cosign). Um Admission Controller (OPA/Kyverno) no cluster bloqueará imagens não assinadas ou vulneráveis. No OpenShift, deve-se impor a SCC restricted-v2, garantindo execução como usuário não-root, `allowPrivilegeEscalation: false`, remoção de todas as capabilities (`drop: ["ALL"]`), sistema de arquivos raiz somente leitura e SELinux em modo Enforcing nos nós RHCOS. Para os segredos, como Base64 não é criptografia, deve-se habilitar encryption at rest no etcd via KMS e integrar os pods a um cofre externo (Vault / External Secrets Operator).
 
-      Por fim, para eliminar o movimento lateral e proteger a execução, aplicam-se NetworkPolicies em modelo `default-deny` (Ingress e Egress) por namespace, liberando apenas fluxos explícitos. Os pipelines CI/CD devem substituir chaves estáticas por federação OIDC com tokens efêmeros, e sensores de runtime baseados em eBPF (como Falco ou Red Hat ACS) devem monitorar syscalls anômalas em tempo real, enviando alertas ao SIEM/SOC.
+    Nas camadas de imagem, registro e contêiner (NIST SP 800-190), as aplicações devem migrar para imagens mínimas (distroless/UBI), escaneadas contra CVEs no CI e assinadas criptograficamente (Cosign). Um Admission Controller (OPA/Kyverno) no cluster bloqueará imagens não assinadas ou vulneráveis. No OpenShift, deve-se impor a SCC restricted-v2, garantindo execução como usuário não-root, `allowPrivilegeEscalation: false`, remoção de todas as capabilities (`drop: ["ALL"]`), sistema de arquivos raiz somente leitura e SELinux em modo Enforcing nos nós RHCOS. Para os segredos, como Base64 não é criptografia, deve-se habilitar encryption at rest no etcd via KMS e integrar os pods a um cofre externo (Vault / External Secrets Operator).
+
+
+    Por fim, para eliminar o movimento lateral e proteger a execução, aplicam-se NetworkPolicies em modelo `default-deny` (Ingress e Egress) por namespace, liberando apenas fluxos explícitos. Os pipelines CI/CD devem substituir chaves estáticas por federação OIDC com tokens efêmeros, e sensores de runtime baseados em eBPF (como Falco ou Red Hat ACS) devem monitorar syscalls anômalas em tempo real, enviando alertas ao SIEM/SOC.
+
+    '
 interviewQuestions:
-  - prompt: "Como você protegeria um cluster OpenShift/Kubernetes hospedando APIs críticas em nuvem pública contra supply chain e movimento lateral?"
-    strongAnswerHint: "Assinatura de imagens (Cosign) + scan CVE bloqueante no Admission Controller, SCC/PodSecurity restricted (non-root, drop ALL capabilities), NetworkPolicies default-deny, segredos via Vault/KMS no etcd, Entra ID com PIM para acesso ao cluster e monitoramento runtime eBPF (Falco/ACS)."
+- prompt: Como você protegeria um cluster OpenShift/Kubernetes hospedando APIs críticas em nuvem pública contra supply chain e movimento lateral?
+  strongAnswerHint: Assinatura de imagens (Cosign) + scan CVE bloqueante no Admission Controller, SCC/PodSecurity restricted (non-root, drop ALL capabilities), NetworkPolicies default-deny, segredos via Vault/KMS no etcd, Entra ID com PIM para acesso ao cluster e monitoramento runtime eBPF (Falco/ACS).
 furtherReading:
-  - title: "NIST SP 800-190 — Application Container Security Guide"
-    url: "https://csrc.nist.gov/pubs/sp/800/190/final"
-    note: "Guia de segurança para imagens, registros, orquestradores, contêineres e host."
-  - title: "NIST SP 800-145 — The NIST Definition of Cloud Computing"
-    url: "https://csrc.nist.gov/pubs/sp/800/145/final"
-    note: "Definição oficial de IaaS, PaaS, SaaS e modelos de implantação."
+- title: NIST SP 800-190 — Application Container Security Guide
+  url: https://csrc.nist.gov/pubs/sp/800/190/final
+  note: Guia de segurança para imagens, registros, orquestradores, contêineres e host.
+- title: NIST SP 800-145 — The NIST Definition of Cloud Computing
+  url: https://csrc.nist.gov/pubs/sp/800/145/final
+  note: Definição oficial de IaaS, PaaS, SaaS e modelos de implantação.
+prerequisites:
+- term: SSO, OIDC, SAML, MFA & FIDO2
+  summary: Protocolos de federação de identidade (OIDC/SAML 2.0), login único (SSO) e autenticação multifator resistente a phishing (FIDO2).
+  lessonSlug: oauth2-oidc
+- term: Contêineres & Kubernetes (K8s)
+  summary: Isolamento por namespaces/cgroups, Pods, etcd e arquitetura básica de clusters Kubernetes.
+  lessonSlug: containers-kubernetes
+- term: CI/CD, SCA, CVE & SBOM
+  summary: Esteiras automatizadas de build/deploy e verificação de vulnerabilidades em dependências e imagens.
+  lessonSlug: appsec-devsecops-ai-security
+- term: SIEM, TLS, SSRF & L3/L4
+  summary: Correlação centralizada de logs (SIEM), criptografia de transporte (TLS), falsificação de requisição no servidor (SSRF) e filtragem de rede (L3/L4).
+  lessonSlug: network-defense-soc
 ---

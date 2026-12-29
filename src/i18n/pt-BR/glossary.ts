@@ -734,5 +734,41 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Indicador-Chave de Risco usado para alertar a governança quando a exposição a risco se aproxima do limite tolerado.',
     details:
       'Exemplo em Defesa Cibernética: percentual de servidores críticos sem envio de logs ao SIEM ou tempo médio de correção acima da meta definida.'
+  },
+  'cve-cvss-epss-kev': {
+    term: 'CVE, CVSS, EPSS & CISA KEV',
+    summary: 'Identificador único de falha (CVE), gravidade técnica (CVSS), probabilidade de exploração em 30 dias (EPSS) e catálogo de falhas já exploradas (CISA KEV).',
+    details:
+      'Priorização baseada em risco (GAV) combina CVSS com EPSS e CISA KEV para corrigir primeiro o que está sendo ativamente explorado em ativos críticos.'
+  },
+  'patch-sla-cmdb-cspm': {
+    term: 'CMDB, SLA, CSPM & PDCA/SGSI',
+    summary: 'Inventário de ativos (CMDB), prazo de remediação (SLA), postura em nuvem (CSPM) e ciclo de melhoria contínua (PDCA) no SGSI.',
+    details:
+      'O NIST SP 800-40 Rev. 4 (abr/2022) e a ISO/IEC 27001:2022 integram inventário (CMDB), avaliação de risco (NIST SP 800-30 Rev. 1, set/2012) e SLAs de patching.'
+  },
+  'sast-dast-sca-sbom': {
+    term: 'SAST, DAST, SCA & SBOM (DevSecOps)',
+    summary: 'Análise estática de código (SAST), teste dinâmico em execução (DAST), composição de dependências (SCA) e inventário de software (SBOM).',
+    details:
+      'SAST analisa AST/CFG/DFG no código-fonte (ex.: CodeQL, SonarQube); DAST testa a aplicação rodando (ex.: OWASP ZAP); SCA e SBOM rastreiam bibliotecas de terceiros.'
+  },
+  'nist-ssdf-ai-rmf': {
+    term: 'NIST SSDF (800-218 / 800-218A) & AI RMF (AI 100-1)',
+    summary: 'Práticas de desenvolvimento seguro (SSDF v1.1, fev/2022; GenAI 800-218A, jul/2024) e gestão de risco de IA (AI RMF 1.0, jan/2023).',
+    details:
+      'O SSDF organiza práticas em PO, PS, PW e RV; o AI RMF estrutura a governança de IA nas funções GOVERN, MAP, MEASURE e MANAGE frente a riscos de LLM/RAG e OWASP LLM Top 10.'
+  },
+  'cloud-shared-resp-entra': {
+    term: 'NIST 800-145, IaaS/PaaS/SaaS, Entra ID & PIM',
+    summary: 'Modelos de serviço em nuvem (IaaS, PaaS, SaaS) com responsabilidade compartilhada e IAM corporativo (SSO, OIDC, SAML, PIM, IMDSv2).',
+    details:
+      'Em IaaS, PaaS e SaaS, dados e identidades (IAM) permanecem responsabilidade do cliente. Entra ID aplica Conditional Access e elevação Just-in-Time (PIM).'
+  },
+  'k8s-openshift-scc-ebpf': {
+    term: 'NIST 800-190, OpenShift SCC, RBAC, KMS & eBPF',
+    summary: 'Segurança de contêineres nas 5 camadas do NIST 800-190 (set/2017): SCC, SELinux, RBAC, Admission Controllers (OPA), KMS no etcd e eBPF (ACS).',
+    details:
+      'O OpenShift impõe SCC (restricted-v2), RHCOS imutável com SELinux Enforcing, imagens mínimas UBI, controle OPA/Kyverno e detecção de syscalls em runtime via eBPF/ACS.'
   }
 };
