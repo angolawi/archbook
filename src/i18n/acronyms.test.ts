@@ -37,7 +37,10 @@ const AUDITED_SLUGS = [
   'coesao-conectores-relacoes-logicas',
   'ortografia-classes-estrutura-frase',
   'periodo-composto-coordenacao-subordinacao-paralelismo',
-  'pontuacao-tempos-modos-colocacao'
+  'pontuacao-tempos-modos-colocacao',
+  'concordancia-regencia-crase',
+  'semantica-figuras-reescrita-fgv',
+  'tipologia-generos-logica-interpretacao-fgv'
 ] as const;
 
 /**
@@ -266,6 +269,9 @@ const NON_TECH_ALLOWLIST = new Set([
   'DISSO',
   'DEPOIS',
   'MEIO',
+  'SE',
+  'TEM',
+  'CERTO',
   'Leste',
   'Oeste'
 ]);

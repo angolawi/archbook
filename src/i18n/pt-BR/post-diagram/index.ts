@@ -85,6 +85,9 @@ import { postDiagramPtBr as coesaoConectoresRelacoesLogicas } from './coesao-con
 import { postDiagramPtBr as ortografiaClassesEstruturaFrase } from './ortografia-classes-estrutura-frase';
 import { postDiagramPtBr as periodoCompostoCoordenacaoSubordinacaoParalelismo } from './periodo-composto-coordenacao-subordinacao-paralelismo';
 import { postDiagramPtBr as pontuacaoTemposModosColocacao } from './pontuacao-tempos-modos-colocacao';
+import { postDiagramPtBr as concordanciaRegenciaCrase } from './concordancia-regencia-crase';
+import { postDiagramPtBr as semanticaFigurasReescritaFgv } from './semantica-figuras-reescrita-fgv';
+import { postDiagramPtBr as tipologiaGenerosLogicaInterpretacaoFgv } from './tipologia-generos-logica-interpretacao-fgv';
 
 export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'requirements-constraints': requirementsConstraints,
@@ -172,5 +175,8 @@ export const PT_BR_POST_DIAGRAM: Record<string, PostDiagramTranslation> = {
   'coesao-conectores-relacoes-logicas': coesaoConectoresRelacoesLogicas,
   'ortografia-classes-estrutura-frase': ortografiaClassesEstruturaFrase,
   'periodo-composto-coordenacao-subordinacao-paralelismo': periodoCompostoCoordenacaoSubordinacaoParalelismo,
-  'pontuacao-tempos-modos-colocacao': pontuacaoTemposModosColocacao
+  'pontuacao-tempos-modos-colocacao': pontuacaoTemposModosColocacao,
+  'concordancia-regencia-crase': concordanciaRegenciaCrase,
+  'semantica-figuras-reescrita-fgv': semanticaFigurasReescritaFgv,
+  'tipologia-generos-logica-interpretacao-fgv': tipologiaGenerosLogicaInterpretacaoFgv
 };

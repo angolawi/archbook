@@ -1464,6 +1464,54 @@ export const LESSONS: LessonMeta[] = [
       'Empregar tempos e modos verbais (correlação verbal) e colocação de pronomes átonos segundo a norma culta'
     ],
     tags: ['portugues-fgv', 'pontuacao', 'verbos', 'colocacao-pronominal', 'bacen']
+  },
+  {
+    slug: 'concordancia-regencia-crase',
+    moduleId: 'fgv-portuguese',
+    order: 5,
+    title: 'Concordância, Regência e Emprego da Crase',
+    subtitle: 'Concordância verbal e nominal (se apassivador × indeterminador, verbos impessoais), regência verbal/nominal com relativos e crase (Celso Cunha).',
+    duration: '20 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Distinguir partícula apassivadora de índice de indeterminação do sujeito na concordância verbal',
+      'Aplicar regência culta com pronomes relativos e dominar casos obrigatórios, proibidos e facultativos da crase'
+    ],
+    tags: ['portugues-fgv', 'concordancia', 'regencia', 'crase', 'bacen']
+  },
+  {
+    slug: 'semantica-figuras-reescrita-fgv',
+    moduleId: 'fgv-portuguese',
+    order: 6,
+    title: 'Semântica Vocabular, Figuras e Reescrita FGV',
+    subtitle: 'Denotação × conotação, polissemia, figuras de linguagem e sintaxe, vícios, níveis de formalidade e reescrita com manutenção de sentido.',
+    duration: '20 min',
+    difficulty: 'Intermediate',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Diferenciar sentido denotativo, conotativo, polissemia e principais figuras de linguagem e sintaxe',
+      'Avaliar reescritas e substituições lexicais preservando sentido original, clareza e correção gramatical'
+    ],
+    tags: ['portugues-fgv', 'semantica', 'figuras', 'reescrita', 'bacen']
+  },
+  {
+    slug: 'tipologia-generos-logica-interpretacao-fgv',
+    moduleId: 'fgv-portuguese',
+    order: 7,
+    title: 'Tipologia, Gêneros, Lógica Argumentativa e Interpretação FGV',
+    subtitle: 'Tipos e gêneros textuais, dedução × indução, silogismo, consistência de argumentos, falácias e estratégias de interpretação FGV (Othon M. Garcia).',
+    duration: '22 min',
+    difficulty: 'Advanced',
+    stepCount: 4,
+    status: 'published',
+    objectives: [
+      'Distinguir tipologia textual (narração, descrição, dissertação, injunção) e gêneros cobrados pela FGV',
+      'Identificar dedução, indução, falácias argumentativas, pressupostos e inferências válidas sem extrapolação'
+    ],
+    tags: ['portugues-fgv', 'tipologia', 'argumentacao', 'falacias', 'interpretacao', 'bacen']
   }
 ];
 

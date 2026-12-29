@@ -85,6 +85,9 @@ import { COESAO_CONECTORES_RELACOES_LOGICAS_DIAGRAM } from '@/data/diagrams/coes
 import { ORTOGRAFIA_CLASSES_ESTRUTURA_FRASE_DIAGRAM } from '@/data/diagrams/ortografia-classes-estrutura-frase';
 import { PERIODO_COMPOSTO_COORDENACAO_SUBORDINACAO_PARALELISMO_DIAGRAM } from '@/data/diagrams/periodo-composto-coordenacao-subordinacao-paralelismo';
 import { PONTUACAO_TEMPOS_MODOS_COLOCACAO_DIAGRAM } from '@/data/diagrams/pontuacao-tempos-modos-colocacao';
+import { CONCORDANCIA_REGENCIA_CRASE_DIAGRAM } from '@/data/diagrams/concordancia-regencia-crase';
+import { SEMANTICA_FIGURAS_REESCRITA_FGV_DIAGRAM } from '@/data/diagrams/semantica-figuras-reescrita-fgv';
+import { TIPOLOGIA_GENEROS_LOGICA_INTERPRETACAO_FGV_DIAGRAM } from '@/data/diagrams/tipologia-generos-logica-interpretacao-fgv';
 
 export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'requirements-constraints': REQUIREMENTS_CONSTRAINTS_DIAGRAM,
@@ -172,7 +175,10 @@ export const DIAGRAM_REGISTRY: Record<string, LessonDiagramSpec> = {
   'coesao-conectores-relacoes-logicas': COESAO_CONECTORES_RELACOES_LOGICAS_DIAGRAM,
   'ortografia-classes-estrutura-frase': ORTOGRAFIA_CLASSES_ESTRUTURA_FRASE_DIAGRAM,
   'periodo-composto-coordenacao-subordinacao-paralelismo': PERIODO_COMPOSTO_COORDENACAO_SUBORDINACAO_PARALELISMO_DIAGRAM,
-  'pontuacao-tempos-modos-colocacao': PONTUACAO_TEMPOS_MODOS_COLOCACAO_DIAGRAM
+  'pontuacao-tempos-modos-colocacao': PONTUACAO_TEMPOS_MODOS_COLOCACAO_DIAGRAM,
+  'concordancia-regencia-crase': CONCORDANCIA_REGENCIA_CRASE_DIAGRAM,
+  'semantica-figuras-reescrita-fgv': SEMANTICA_FIGURAS_REESCRITA_FGV_DIAGRAM,
+  'tipologia-generos-logica-interpretacao-fgv': TIPOLOGIA_GENEROS_LOGICA_INTERPRETACAO_FGV_DIAGRAM
 };
 
 export function getDiagramForLesson(slug: string): LessonDiagramSpec | undefined {

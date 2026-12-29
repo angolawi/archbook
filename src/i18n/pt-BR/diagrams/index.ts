@@ -85,6 +85,9 @@ import { overlay as coesaoConectoresRelacoesLogicas } from './coesao-conectores-
 import { overlay as ortografiaClassesEstruturaFrase } from './ortografia-classes-estrutura-frase';
 import { overlay as periodoCompostoCoordenacaoSubordinacaoParalelismo } from './periodo-composto-coordenacao-subordinacao-paralelismo';
 import { overlay as pontuacaoTemposModosColocacao } from './pontuacao-tempos-modos-colocacao';
+import { overlay as concordanciaRegenciaCrase } from './concordancia-regencia-crase';
+import { overlay as semanticaFigurasReescritaFgv } from './semantica-figuras-reescrita-fgv';
+import { overlay as tipologiaGenerosLogicaInterpretacaoFgv } from './tipologia-generos-logica-interpretacao-fgv';
 
 export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'requirements-constraints': requirementsConstraints,
@@ -172,5 +175,8 @@ export const PT_BR_DIAGRAMS: Record<string, DiagramTranslationOverlay> = {
   'coesao-conectores-relacoes-logicas': coesaoConectoresRelacoesLogicas,
   'ortografia-classes-estrutura-frase': ortografiaClassesEstruturaFrase,
   'periodo-composto-coordenacao-subordinacao-paralelismo': periodoCompostoCoordenacaoSubordinacaoParalelismo,
-  'pontuacao-tempos-modos-colocacao': pontuacaoTemposModosColocacao
+  'pontuacao-tempos-modos-colocacao': pontuacaoTemposModosColocacao,
+  'concordancia-regencia-crase': concordanciaRegenciaCrase,
+  'semantica-figuras-reescrita-fgv': semanticaFigurasReescritaFgv,
+  'tipologia-generos-logica-interpretacao-fgv': tipologiaGenerosLogicaInterpretacaoFgv
 };

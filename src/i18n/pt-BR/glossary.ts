@@ -896,5 +896,23 @@ export const PT_BR_GLOSSARY: Record<string, GlossaryTermTranslation> = {
     summary: 'Vírgula sintática, correlação entre tempos do subjuntivo e indicativo e regras de próclise, mesóclise e ênclise.',
     details:
       'Nunca se separa sujeito de verbo por vírgula única. Palavras atrativas exigem próclise, mas vírgula após advérbio anteposto pede ênclise.'
+  },
+  'concordancia-regencia-crase-fgv': {
+    term: 'Concordância (PA × IIS), Regência & Crase',
+    summary: 'Distinção entre Partícula Apassivadora (VTD + SE) e Índice de Indeterminação (VTI/VI/VL + SE), regência com relativos e crase.',
+    details:
+      'VTD + SE concorda com o sujeito paciente; VTI/VI + SE fica sempre na 3ª pessoa do singular. Crase funde preposição a + artigo a(s) ou aquele(a).'
+  },
+  'semantica-figuras-reescrita-fgv': {
+    term: 'Semântica Vocabular, Figuras & Reescrita FGV',
+    summary: 'Denotação vs conotação, polissemia, parônimos (ratificar/retificar), figuras (metáfora, metonímia, zeugma, silepse) e reescrita.',
+    details:
+      'Avalia equivalência semântica em voz passiva, discurso indireto e eliminação de ambiguidade e pleonasmos viciosos.'
+  },
+  'tipologia-falacias-fgv': {
+    term: 'Tipologia Textual, Lógica Argumentativa & Falácias',
+    summary: 'Tipos (narração, descrição, dissertação, injunção), dedução vs indução, silogismo, entimema e falácias (falsa causa, falso dilema, ad hominem).',
+    details:
+      'Orienta a leitura crítica FGV evitando erros de extrapolação, redução e contradição frente ao texto-base.'
   }
 };
